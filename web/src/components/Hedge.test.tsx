@@ -158,6 +158,29 @@ describe("Hedge", () => {
     );
   });
 
+  it("counts a key pressed the moment the countries appear", async () => {
+    // The first photo's countries land on the page outside any act(), as they do in a browser
+    // once its record arrives. A key pressed in the same instant, before React's effects
+    // would have run, still puts a chip on: the listener is attached as the countries render.
+    const fr = String(optionsOf(0).indexOf("FR") + 1);
+    let pressed = false;
+    const observer = new MutationObserver(() => {
+      if (pressed || document.querySelectorAll("[data-testid=hedge-option]").length !== 4) return;
+      pressed = true;
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: fr }));
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    try {
+      await setup();
+      await waitFor(() => expect(pressed).toBe(true));
+      await waitFor(() =>
+        expect(screen.getByTestId("hedge-left")).toHaveTextContent("9 chips to place"),
+      );
+    } finally {
+      observer.disconnect();
+    }
+  });
+
   it("plays five photos, totals both sides, and keeps the best", async () => {
     await setup();
     for (let n = 0; n < HEDGE_PHOTOS; n++) {

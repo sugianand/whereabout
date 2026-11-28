@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 
 import { isShortcut } from "@/lib/controls";
 import { countryName } from "@/lib/countries";
@@ -286,8 +294,9 @@ export default function Hedge({ deck, ids, loadRecords, random, daily = false, n
   }, []);
 
   // 1 to 4 put a chip on, Backspace takes the last back, G bets: wherever focus is but a
-  // text field.
-  useEffect(() => {
+  // text field. Attached before paint, so a key pressed the moment the countries appear is
+  // never lost to a listener that hasn't caught up.
+  useLayoutEffect(() => {
     if (!betting) return;
     const onKey = (e: KeyboardEvent) => {
       if (!isShortcut(e)) return;
