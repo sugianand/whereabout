@@ -10,6 +10,9 @@ import { recordTrustRead } from "@/lib/game/trustRead";
 import { BEST_FOOLED_KEY, judgeFooled } from "@/lib/game/fooledAtlas";
 import { rememberFooledDay } from "@/lib/game/fooledDaily";
 import { recordFooledRead } from "@/lib/game/fooledRead";
+import { BEST_HEDGE_KEY, hedgeScore, type HedgeResult } from "@/lib/game/hedge";
+import { rememberHedgeDay } from "@/lib/game/hedgeDaily";
+import { recordHedgeOdds } from "@/lib/game/hedgeOdds";
 import { rememberClimateDay } from "@/lib/game/climateDaily";
 import { rememberGroundDay } from "@/lib/game/groundDaily";
 import { BEST_LEFT_RIGHT_KEY } from "@/lib/game/leftRight";
@@ -43,7 +46,7 @@ beforeEach(() => localStorage.clear());
 describe("Stamps", () => {
   it("shows every stamp uncollected on a first visit, with the next one up", async () => {
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
-    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^0 of 39 collected\.$/);
+    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^0 of 41 collected\.$/);
     expect(screen.getByRole("heading", { name: "Continents cleared" })).toBeInTheDocument();
     expect(screen.getByTestId("stamp-cleared-oceania")).toHaveAttribute("data-earned", "false");
     expect(screen.getByTestId("stamp-cleared-oceania-progress")).toHaveTextContent(
@@ -82,7 +85,7 @@ describe("Stamps", () => {
     );
     const { unmount } = render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     const standing = await screen.findByTestId("stamps-standing");
-    expect(standing).toHaveTextContent("2 of 39 collected. 2 new stamps since you last looked.");
+    expect(standing).toHaveTextContent("2 of 41 collected. 2 new stamps since you last looked.");
     const oceania = screen.getByTestId("stamp-cleared-oceania");
     expect(oceania).toHaveAttribute("data-earned", "true");
     expect(within(oceania).getByText("New")).toBeInTheDocument();
@@ -103,7 +106,7 @@ describe("Stamps", () => {
     // The map forgotten, the stamp stays, no longer new.
     localStorage.removeItem(PLAYED_KEY);
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
-    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^2 of 39 collected\.$/);
+    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^2 of 41 collected\.$/);
     const kept = screen.getByTestId("stamp-cleared-oceania");
     expect(kept).toHaveAttribute("data-earned", "true");
     expect(within(kept).queryByText("New")).toBeNull();
@@ -116,7 +119,7 @@ describe("Stamps", () => {
     rememberOddDay("2026-11-10", { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" });
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(
-      "1 of 39 collected. 1 new stamp since you last looked.",
+      "1 of 41 collected. 1 new stamp since you last looked.",
     );
     expect(screen.getByRole("heading", { name: "Beat Atlas" })).toBeInTheDocument();
     const won = screen.getByTestId("stamp-beat-atlas-name-country");
@@ -168,7 +171,7 @@ describe("Stamps", () => {
     );
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(
-      "4 of 39 collected. 4 new stamps since you last looked.",
+      "4 of 41 collected. 4 new stamps since you last looked.",
     );
     expect(screen.getByRole("heading", { name: "Reading the clues" })).toBeInTheDocument();
     expect(screen.getByTestId("stamp-road-reader")).toHaveAttribute("data-earned", "true");
@@ -430,6 +433,66 @@ describe("Stamps", () => {
     );
     expect(JSON.parse(localStorage.getItem(STAMPS_KEY)!)).toEqual({
       "fooled-blind-spot": "2026-11-10",
+    });
+  });
+
+  /** A bet on photo `id`, the right country first, Atlas with seven chips on it and one on each other. */
+  const hedgeBet = (id: string, chips: number[]): HedgeResult => ({
+    id,
+    options: ["FR", "BE", "CH", "LU"],
+    chips,
+    atlasChips: [7, 1, 1, 1],
+    right: 0,
+    score: hedgeScore(chips, 0)!,
+    atlasScore: hedgeScore([7, 1, 1, 1], 0)!,
+  });
+
+  it("shows Hedge your bets' stamps from the best game kept and the points on Your map", async () => {
+    localStorage.setItem(BEST_HEDGE_KEY, "3400");
+    // All in on the right country beats Atlas's seven; an even spread doesn't.
+    recordHedgeOdds(hedgeBet("a", [10, 0, 0, 0]));
+    recordHedgeOdds(hedgeBet("b", [3, 3, 2, 2]));
+    render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
+    expect(await screen.findByRole("heading", { name: "Hedge your bets" })).toBeInTheDocument();
+    const intro = screen.getByTestId("stamps-hedge-intro");
+    expect(within(intro).getByRole("link", { name: "Hedge your bets" })).toHaveAttribute(
+      "href",
+      "/hedge",
+    );
+    expect(within(intro).getByRole("link", { name: "today's game" })).toHaveAttribute(
+      "href",
+      "/hedge/daily",
+    );
+    expect(within(intro).getByRole("link", { name: /your odds on Your map/ })).toHaveAttribute(
+      "href",
+      "/map",
+    );
+    expect(screen.getByTestId("stamp-hedge-high-roller")).toHaveAttribute("data-earned", "false");
+    expect(screen.getByTestId("stamp-hedge-high-roller-progress")).toHaveTextContent(
+      "3,400 of 4,000 points",
+    );
+    expect(screen.getByTestId("stamp-hedge-bookmaker-progress")).toHaveTextContent(
+      "2 of 25 photos bet on",
+    );
+    const atlas = hedgeScore([7, 1, 1, 1], 0)! * 2;
+    const yours = 1000 + hedgeScore([3, 3, 2, 2], 0)!;
+    expect(screen.getByTestId("stamp-hedge-bookmaker")).toHaveTextContent(
+      `Points so far: yours ${yours.toLocaleString("en-US")}, Atlas's probabilities ${atlas.toLocaleString("en-US")}`,
+    );
+  });
+
+  it("collects High roller from today's game bet through", async () => {
+    rememberHedgeDay(
+      "2026-11-10",
+      ["a", "b", "c", "d", "e"].map((id) => hedgeBet(id, [9, 1, 0, 0])),
+    );
+    render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
+    expect(await screen.findByTestId("stamp-hedge-high-roller")).toHaveAttribute(
+      "data-earned",
+      "true",
+    );
+    expect(JSON.parse(localStorage.getItem(STAMPS_KEY)!)).toEqual({
+      "hedge-high-roller": "2026-11-10",
     });
   });
 });

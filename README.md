@@ -307,7 +307,9 @@ for all ten calls right in one whole free or daily game, and Second opinion for 
 photos right than Atlas's own sureness over at least 50 photos, by your trust on Your map, and two for
 Which fooled Atlas?: Blind spot for ten pairs right in a row in one free or daily run, and Mind over
 model for picking more pairs right than Atlas's own sureness over at least 50 pairs, by what fools
-Atlas on Your map. Each says how it's earned and how close you are (for
+Atlas on Your map, and two for Hedge your bets: High roller for 4,000 points or more in one whole
+free or daily game, and Bookmaker for scoring more points than Atlas's own probabilities over at
+least 25 photos bet on (counted from this release on, beside your odds). Each says how it's earned and how close you are (for
 Atlas, your nearest miss on the days kept; for a leg not yet cleared, your best game there against
 Atlas), the one nearest to done is named next, and a stamp once collected stays.
 

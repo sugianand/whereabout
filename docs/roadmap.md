@@ -490,8 +490,18 @@ odds beside a model's probabilities on the same photos. Still the static site wi
   chart, a free bet landing in its bands and today's game counted once over a reload; e2e on
   desktop and phone bets three photos at 320px, leaves mid-game and finds every band's counts
   from the answer cards with no sideways scroll; Your odds joins the axe audit)
-- [ ] Web: Hedge your bets stamps: one for a whole game of 4,000 points or more, one for
+- [x] Web: Hedge your bets stamps: one for a whole game of 4,000 points or more, one for
   out-scoring Atlas's probabilities over at least 25 photos, in a group on Stamps with progress
+  (`web/src/lib/stamps.ts`: High roller reads the best free game or the most points of a day bet
+  through, and Bookmaker compares both sides' points by the game's own quadratic rule over the
+  same photos. The bands of your odds can't give points back, so `lib/game/hedgeOdds.ts` now keeps
+  `scored`, both sides' points and the photos they cover, added as each bet is placed; reads kept
+  before take it back as none scored, and points that can't be right are dropped. Bets before this
+  release don't count toward Bookmaker. Both show progress with thousands grouped, the second notes
+  both totals, and the group links to both games and to Your map. Unit tests for the stamps, the
+  sources, the points and junk; component tests for the group and a day's game collecting High
+  roller; e2e on desktop and phone goes all in on five photos from the Stamps link, earns High
+  roller, finds both totals on Bookmaker and fits 320px)
 
 ## Beyond
 

@@ -27,6 +27,9 @@ import { BEST_TRUST_KEY, rightCall, type TrustCall, type TrustResult } from "@/l
 import { rememberTrustDay } from "@/lib/game/trustDaily";
 import { BEST_FOOLED_KEY, judgeFooled } from "@/lib/game/fooledAtlas";
 import { rememberFooledDay } from "@/lib/game/fooledDaily";
+import { BEST_HEDGE_KEY, hedgeScore, type HedgeResult } from "@/lib/game/hedge";
+import { rememberHedgeDay } from "@/lib/game/hedgeDaily";
+import { emptyHedgeOdds, recordHedgeOdds, type HedgeOdds } from "@/lib/game/hedgeOdds";
 import { addPair, emptyFooledRead, recordFooledRead, type FooledRead } from "@/lib/game/fooledRead";
 import { addCall, emptyTrustRead, recordTrustRead, type TrustRead } from "@/lib/game/trustRead";
 import type { AtlasLooked } from "@/lib/game/types";
@@ -47,6 +50,8 @@ import {
   TRUST_READ_PHOTOS,
   FOOLED_READ_PAIRS,
   FOOLED_RUN_STAMP,
+  HEDGE_GAME_STAMP,
+  HEDGE_READ_PHOTOS,
   STAMP_IDS,
   albumPageStampId,
   albumShareNeed,
@@ -61,6 +66,7 @@ import {
   loadSpotSources,
   loadTrustSources,
   loadFooledSources,
+  loadHedgeSources,
   loadKeptStamps,
   longestFullRun,
   nextStamp,
@@ -147,6 +153,8 @@ describe("readStamps", () => {
       "trust-second-opinion",
       "fooled-blind-spot",
       "fooled-mind-over-model",
+      "hedge-high-roller",
+      "hedge-bookmaker",
     ]);
     expect(stamps.every((s) => !s.earned)).toBe(true);
     // Every id read is one the store accepts.
@@ -1034,6 +1042,117 @@ describe("loadFooledSources", () => {
     const { read } = loadFooledSources();
     expect(read.bands.map((t) => t.pairs)).toEqual([0, 0, 1]);
     expect(read.ties).toBe(1);
+  });
+});
+
+/** Odds over `photos` photos with both sides' points; the bands play no part in the stamps. */
+const hedgeOdds = (photos: number, you: number, atlas: number, scored = photos): HedgeOdds => ({
+  ...emptyHedgeOdds(),
+  photos,
+  scored: { photos: scored, you, atlas },
+});
+
+describe("Hedge your bets stamps", () => {
+  const hedge = (bestGame: number, odds: HedgeOdds = emptyHedgeOdds()) =>
+    sources({ hedge: { bestGame, odds } });
+
+  it("lists both under Hedge your bets, none earned in a fresh browser", () => {
+    const stamps = readStamps(sources()).filter((s) => s.group === "hedge");
+    expect(stamps.map((s) => s.id)).toEqual(["hedge-high-roller", "hedge-bookmaker"]);
+    expect(stamps.every((s) => !s.earned)).toBe(true);
+    expect(byId(stamps, "hedge-high-roller").progress).toEqual({
+      have: 0,
+      need: HEDGE_GAME_STAMP,
+      unit: ["point", "points"],
+    });
+    expect(byId(stamps, "hedge-high-roller").how).toBe(
+      "Score 4,000 points or more in one whole Hedge your bets game",
+    );
+    expect(byId(stamps, "hedge-bookmaker").progress).toEqual({
+      have: 0,
+      need: HEDGE_READ_PHOTOS,
+      unit: ["photo bet on", "photos bet on"],
+    });
+    expect(byId(stamps, "hedge-bookmaker").note).toBeNull();
+  });
+
+  it("earns High roller at 4,000 points in a game, never counting past it", () => {
+    const short = byId(readStamps(hedge(3999)), "hedge-high-roller");
+    expect(short.earned).toBe(false);
+    expect(toGo(short.progress!)).toBe("1 point to go");
+    expect(toGo(byId(readStamps(hedge(2750)), "hedge-high-roller").progress!)).toBe(
+      "1,250 points to go",
+    );
+    expect(byId(readStamps(hedge(4000)), "hedge-high-roller").earned).toBe(true);
+    expect(byId(readStamps(hedge(4870)), "hedge-high-roller").progress?.have).toBe(4000);
+  });
+
+  it("earns Bookmaker only ahead of Atlas's points over twenty-five photos", () => {
+    const short = byId(readStamps(hedge(0, hedgeOdds(24, 20000, 15000))), "hedge-bookmaker");
+    expect(short.earned).toBe(false);
+    expect(short.progress?.have).toBe(24);
+    expect(short.note).toBe("Points so far: yours 20,000, Atlas's probabilities 15,000");
+
+    const ahead = byId(readStamps(hedge(0, hedgeOdds(25, 20001, 20000))), "hedge-bookmaker");
+    expect(ahead.earned).toBe(true);
+    expect(ahead.progress).toBeNull();
+    expect(ahead.note).toBe("Points over 25 photos: yours 20,001, Atlas's probabilities 20,000");
+
+    const level = byId(readStamps(hedge(0, hedgeOdds(25, 20000, 20000))), "hedge-bookmaker");
+    expect(level.earned).toBe(false);
+    expect(level.note).toBe(
+      "Points over 25 photos: yours 20,000, Atlas's probabilities 20,000. Bet on to pull ahead.",
+    );
+
+    const behind = byId(readStamps(hedge(0, hedgeOdds(40, 20000, 30000))), "hedge-bookmaker");
+    expect(behind.earned).toBe(false);
+  });
+
+  it("counts only photos scored, not bets kept before points were", () => {
+    const stamp = byId(readStamps(hedge(0, hedgeOdds(30, 9000, 8000, 10))), "hedge-bookmaker");
+    expect(stamp.earned).toBe(false);
+    expect(stamp.progress?.have).toBe(10);
+  });
+});
+
+describe("loadHedgeSources", () => {
+  beforeEach(() => localStorage.clear());
+
+  /** A bet on photo `id`, scored by the game's own rule. */
+  const bet = (id: string, chips: number[], atlasChips = [4, 3, 2, 1], right = 0): HedgeResult => ({
+    id,
+    options: ["FR", "BE", "CH", "LU"],
+    chips,
+    atlasChips,
+    right,
+    score: hedgeScore(chips, right)!,
+    atlasScore: hedgeScore(atlasChips, right)!,
+  });
+  const game = (chips: number[], n = 5) => Array.from({ length: n }, (_, i) => bet(`p${i}`, chips));
+
+  it("is empty in a fresh browser", () => {
+    expect(loadHedgeSources()).toEqual({ bestGame: 0, odds: emptyHedgeOdds() });
+  });
+
+  it("takes the most of the free best and today's games bet through, never one half-bet", () => {
+    localStorage.setItem(BEST_HEDGE_KEY, "3100");
+    // Nine chips on the right country, one on another: 990 a photo, 4,950 a game.
+    rememberHedgeDay("2026-11-09", game([9, 1, 0, 0]));
+    expect(loadHedgeSources().bestGame).toBe(4950);
+    // A day still being bet scores more per photo, but isn't a whole game yet.
+    rememberHedgeDay(TODAY, game([10, 0, 0, 0], 4));
+    expect(loadHedgeSources().bestGame).toBe(4950);
+  });
+
+  it("reads both sides' points as your odds keeps them", () => {
+    recordHedgeOdds(bet("a", [10, 0, 0, 0]));
+    recordHedgeOdds(bet("b", [0, 10, 0, 0]));
+    const { odds } = loadHedgeSources();
+    expect(odds.scored).toEqual({
+      photos: 2,
+      you: 1000,
+      atlas: 2 * hedgeScore([4, 3, 2, 1], 0)!,
+    });
   });
 });
 

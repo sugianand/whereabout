@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import type { HedgeResult } from "./hedge";
+import { hedgeScore, type HedgeResult } from "./hedge";
 import {
   HEDGE_ODDS_KEY,
   ODDS,
@@ -8,6 +8,7 @@ import {
   emptyHedgeOdds,
   hedgeOddsLeader,
   hedgeOddsLine,
+  hedgePointsLeader,
   hitRate,
   loadHedgeOdds,
   oddsBandOf,
@@ -20,9 +21,16 @@ import {
 
 beforeEach(() => window.localStorage.clear());
 
-/** A bet on four countries, `right` the photo's own; only the chips matter here. */
-const bet = (chips: number[], atlasChips: number[], right: number) =>
-  ({ id: "x", options: ["A", "B", "C", "D"], chips, atlasChips, right }) as HedgeResult;
+/** A bet on four countries, `right` the photo's own, each side scored by the game's rule. */
+const bet = (chips: number[], atlasChips: number[], right: number): HedgeResult => ({
+  id: "x",
+  options: ["A", "B", "C", "D"],
+  chips,
+  atlasChips,
+  right,
+  score: hedgeScore(chips, right)!,
+  atlasScore: hedgeScore(atlasChips, right)!,
+});
 
 describe("oddsBandOf", () => {
   it("bands every chip count from one to ten, and none for no chips", () => {
@@ -53,7 +61,16 @@ describe("addHedgeOdds", () => {
         { bets: 1, chips: 6, right: 1 },
         { bets: 0, chips: 0, right: 0 },
       ],
+      // 500 × (1 + 1.4 − 0.54) and 500 × (1 + 1.2 − 0.42), by the game's own rule.
+      scored: { photos: 1, you: 930, atlas: 890 },
     });
+  });
+
+  it("adds both sides' points photo by photo", () => {
+    let odds = addHedgeOdds(emptyHedgeOdds(), bet([7, 1, 2, 0], [6, 2, 1, 1], 0));
+    // All in on the wrong country scores nothing; Atlas's spread keeps 1 of 10 on the right one.
+    odds = addHedgeOdds(odds, bet([0, 10, 0, 0], [6, 2, 1, 1], 2));
+    expect(odds.scored).toEqual({ photos: 2, you: 930, atlas: 890 + 390 });
   });
 
   it("counts nothing right when the photo's country had no chips", () => {
@@ -114,6 +131,11 @@ describe("parseHedgeOdds", () => {
     expect(parseHedgeOdds(emptyHedgeOdds())).toEqual(emptyHedgeOdds());
   });
 
+  it("takes back a read kept before points were counted, with none scored yet", () => {
+    const older = { photos: good.photos, you: good.you, atlas: good.atlas };
+    expect(parseHedgeOdds(older)).toEqual({ ...good, scored: { photos: 0, you: 0, atlas: 0 } });
+  });
+
   it("drops counts that can't agree with themselves", () => {
     const with_ = (side: "you" | "atlas", band: number, patch: object) => ({
       ...good,
@@ -135,9 +157,27 @@ describe("parseHedgeOdds", () => {
       // Two right countries on one photo.
       with_("you", 0, { right: 1 }),
       with_("you", 3, { bets: "1" }),
+      // Points over more photos than were bet on, or more than every chip right on each.
+      { ...good, scored: { photos: 2, you: 930, atlas: 890 } },
+      { ...good, scored: { photos: 1, you: 1001, atlas: 890 } },
+      { ...good, scored: { photos: 1, you: 930, atlas: -1 } },
+      { ...good, scored: { photos: 1, you: 930.5, atlas: 890 } },
+      { ...good, scored: null },
     ]) {
       expect(parseHedgeOdds(junk), JSON.stringify(junk)).toBeNull();
     }
+  });
+});
+
+describe("hedgePointsLeader", () => {
+  it("says who has scored more over the photos counted, and nothing before any", () => {
+    expect(hedgePointsLeader(emptyHedgeOdds())).toBeNull();
+    const one = addHedgeOdds(emptyHedgeOdds(), bet([7, 1, 2, 0], [6, 2, 1, 1], 0));
+    expect(hedgePointsLeader(one)).toBe("you");
+    expect(hedgePointsLeader(addHedgeOdds(one, bet([0, 10, 0, 0], [6, 2, 1, 1], 2)))).toBe("atlas");
+    expect(
+      hedgePointsLeader(addHedgeOdds(emptyHedgeOdds(), bet([6, 2, 1, 1], [6, 2, 1, 1], 2))),
+    ).toBe("level");
   });
 });
 

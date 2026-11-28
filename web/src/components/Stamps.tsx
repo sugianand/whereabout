@@ -14,6 +14,7 @@ import {
   loadBullseyeSources,
   loadClueSources,
   loadFooledSources,
+  loadHedgeSources,
   loadSpotSources,
   loadTrustSources,
   nextStamp,
@@ -33,7 +34,8 @@ function progressWords(stamp: Stamp): string | null {
   const p = stamp.progress;
   if (!p) return null;
   const [one, many] = p.unit;
-  return `${Math.min(p.have, p.need)} of ${p.need} ${p.need === 1 ? one : many}`;
+  const n = (x: number) => x.toLocaleString("en-US");
+  return `${n(Math.min(p.have, p.need))} of ${n(p.need)} ${p.need === 1 ? one : many}`;
 }
 
 function StampCard({ stamp, fresh }: { stamp: Stamp; fresh: boolean }) {
@@ -136,6 +138,7 @@ export default function Stamps({
       spot: loadSpotSources(),
       trust: loadTrustSources(),
       fooled: loadFooledSources(),
+      hedge: loadHedgeSources(),
     });
     const { stamps: collected, fresh } = keepStamps(stamps, today);
     // Units change only the closest pin's words, so a new stamp stays new across a switch.
@@ -327,6 +330,26 @@ export default function Stamps({
                   .
                 </p>
               )}
+              {group.id === "hedge" && (
+                <p className="mt-1 text-sm text-chalk-dim" data-testid="stamps-hedge-intro">
+                  From{" "}
+                  <Link href="/hedge" className="underline underline-offset-2 hover:text-chalk">
+                    Hedge your bets
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    href="/hedge/daily"
+                    className="underline underline-offset-2 hover:text-chalk"
+                  >
+                    today&apos;s game
+                  </Link>
+                  . Every photo you bet on is counted in{" "}
+                  <Link href="/map" className="underline underline-offset-2 hover:text-chalk">
+                    your odds on Your map
+                  </Link>
+                  .
+                </p>
+              )}
               <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                 {stamps.map((s) => (
                   <StampCard key={s.id} stamp={s} fresh={view.fresh.includes(s.id)} />
@@ -338,8 +361,8 @@ export default function Stamps({
 
       <p className="mt-10 text-sm text-chalk-dim">
         Stamps come from what you&apos;ve played in this browser: your record, your map and album,
-        the clue games, the World Tour, Bullseye, Spot the clue, Trust Atlas?, Which fooled Atlas?
-        and the days kept on{" "}
+        the clue games, the World Tour, Bullseye, Spot the clue, Trust Atlas?, Which fooled Atlas?,
+        Hedge your bets and the days kept on{" "}
         <Link href="/today" className="underline underline-offset-2 hover:text-chalk">
           Today
         </Link>

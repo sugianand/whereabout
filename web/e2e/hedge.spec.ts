@@ -495,3 +495,61 @@ test("a Hedge your bets challenge's answer card and end buttons fit a 320px phon
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("a whole game all in on the right country earns High roller, with every photo's points counted toward Bookmaker", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+
+  await page.goto("./stamps");
+  await expect(page.getByRole("heading", { name: "Hedge your bets", level: 2 })).toBeVisible();
+  const highRoller = page.getByTestId("stamp-hedge-high-roller");
+  await expect(highRoller).toHaveAttribute("data-earned", "false");
+  await expect(page.getByTestId("stamp-hedge-high-roller-progress")).toHaveText(
+    "0 of 4,000 points",
+  );
+  await expect(page.getByTestId("stamp-hedge-bookmaker-progress")).toHaveText(
+    "0 of 25 photos bet on",
+  );
+
+  await page
+    .getByTestId("stamps-hedge-intro")
+    .getByRole("link", { name: "Hedge your bets", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/hedge\/?$/);
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading", { level: 2 }) });
+  let atlas = 0;
+  for (let n = 0; n < 5; n++) {
+    await expect(page.getByText(`Photo ${n + 1} of 5`, { exact: true })).toBeVisible();
+    const { right } = await onScreen(page);
+    for (let c = 0; c < 10; c++) await page.keyboard.press(String(right + 1));
+    await page.keyboard.press("g");
+    const points = card.getByTestId("hedge-points");
+    await expect(points).toContainText("You scored 1,000 of 1,000");
+    atlas += Number((await points.textContent())!.match(/Atlas ([\d,]+)\./)![1]!.replace(/,/g, ""));
+    await page.keyboard.press("Enter");
+  }
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("5,000 points");
+
+  await page.goto("./stamps");
+  await expect(highRoller).toHaveAttribute("data-earned", "true");
+  await expect(page.getByTestId("stamps-standing")).toContainText("since you last looked");
+  await expect(page.getByTestId("stamp-hedge-bookmaker-progress")).toHaveText(
+    "5 of 25 photos bet on",
+  );
+  await expect(page.getByTestId("stamp-hedge-bookmaker")).toContainText(
+    `Points so far: yours 5,000, Atlas's probabilities ${atlas.toLocaleString("en-US")}`,
+  );
+
+  await page.setViewportSize({ width: 320, height: 700 });
+  await highRoller.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page
+    .getByTestId("stamps-hedge-intro")
+    .getByRole("link", { name: /your odds on Your map/ })
+    .click();
+  await expect(page).toHaveURL(/\/map\/?$/);
+  expect(errors).toEqual([]);
+});

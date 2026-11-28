@@ -35,6 +35,9 @@
  * - Which fooled Atlas? (`lib/game/fooledAtlas.ts`): Blind spot for a run of `FOOLED_RUN_STAMP`
  *   right picks, free or today's, and picking more pairs right than Atlas's own sureness over at
  *   least `FOOLED_READ_PAIRS` pairs, by what fools Atlas on Your map.
+ * - Hedge your bets (`lib/game/hedge.ts`): High roller for `HEDGE_GAME_STAMP` points in one whole
+ *   game, free or today's, and scoring more points than Atlas's own probabilities over at least
+ *   `HEDGE_READ_PHOTOS` photos, from the points your odds on Your map keeps.
  *
  * The days every game keeps are the last `ARCHIVE_DAYS`, and the map's history is capped, so a
  * stamp could otherwise fade once its proof is gone. Each stamp is therefore written down under
@@ -69,6 +72,14 @@ import { loadSpotRead } from "@/lib/game/spotRead";
 import { TRUST_PHOTOS, loadBestTrust, trustTotals } from "@/lib/game/trustAtlas";
 import { loadTrustDays } from "@/lib/game/trustDaily";
 import { loadBestFooled } from "@/lib/game/fooledAtlas";
+import { hedgeTotals, loadBestHedge } from "@/lib/game/hedge";
+import { hedgeDayDone, loadHedgeDays } from "@/lib/game/hedgeDaily";
+import {
+  emptyHedgeOdds,
+  hedgePointsLeader,
+  loadHedgeOdds,
+  type HedgeOdds,
+} from "@/lib/game/hedgeOdds";
 import { loadFooledDays } from "@/lib/game/fooledDaily";
 import {
   emptyFooledRead,
@@ -163,6 +174,15 @@ export const FOOLED_READ_PAIRS = 50;
 export const FOOLED_STAMP_IDS = ["fooled-blind-spot", "fooled-mind-over-model"] as const;
 export type FooledStampId = (typeof FOOLED_STAMP_IDS)[number];
 
+/** Points in one whole Hedge your bets game, of 5,000, that earn a stamp. */
+export const HEDGE_GAME_STAMP = 4000;
+
+/** Photos bet on in Hedge your bets before out-scoring Atlas's probabilities earns a stamp. */
+export const HEDGE_READ_PHOTOS = 25;
+
+export const HEDGE_STAMP_IDS = ["hedge-high-roller", "hedge-bookmaker"] as const;
+export type HedgeStampId = (typeof HEDGE_STAMP_IDS)[number];
+
 export type StampId =
   | BadgeId
   | ContinentStampId
@@ -177,7 +197,8 @@ export type StampId =
   | BullseyeStampId
   | SpotStampId
   | TrustStampId
-  | FooledStampId;
+  | FooledStampId
+  | HedgeStampId;
 
 export type StampGroup =
   | "badges"
@@ -190,7 +211,8 @@ export type StampGroup =
   | "bullseye"
   | "spot"
   | "trust"
-  | "fooled";
+  | "fooled"
+  | "hedge";
 
 export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "badges", title: "Badges" },
@@ -204,6 +226,7 @@ export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "spot", title: "Spot the clue" },
   { id: "trust", title: "Trust Atlas?" },
   { id: "fooled", title: "Which fooled Atlas?" },
+  { id: "hedge", title: "Hedge your bets" },
 ];
 
 /** How far along an unearned stamp is: `have` of `need`, counted in `unit`. */
@@ -257,6 +280,16 @@ export interface StampSources {
   trust?: TrustSources;
   /** What Which fooled Atlas? keeps (`loadFooledSources`); none played if not given. */
   fooled?: FooledSources;
+  /** What Hedge your bets keeps (`loadHedgeSources`); none played if not given. */
+  hedge?: HedgeSources;
+}
+
+/** What Hedge your bets keeps, for its stamps. */
+export interface HedgeSources {
+  /** The most points in one whole game, free or today's. */
+  bestGame: number;
+  /** Every photo bet on, with both sides' points, as your odds on Your map keeps them. */
+  odds: HedgeOdds;
 }
 
 /** What Which fooled Atlas? keeps, for its stamps. */
@@ -363,13 +396,15 @@ export const STAMP_IDS: readonly StampId[] = [
   ...SPOT_STAMP_IDS,
   ...TRUST_STAMP_IDS,
   ...FOOLED_STAMP_IDS,
+  ...HEDGE_STAMP_IDS,
 ];
 
 const KNOWN: ReadonlySet<string> = new Set(STAMP_IDS);
 
 export const isStampId = (v: unknown): v is StampId => typeof v === "string" && KNOWN.has(v);
 
-const count = (n: number, [one, many]: readonly [string, string]) => `${n} ${n === 1 ? one : many}`;
+const count = (n: number, [one, many]: readonly [string, string]) =>
+  `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
 /** "3 countries to go", for the next stamp up. */
 export function toGo(p: StampProgress): string {
@@ -955,6 +990,50 @@ function fooledStamps({ fooled }: StampSources): Stamp[] {
   ];
 }
 
+/**
+ * Hedge your bets' stamps. High roller counts the best whole game kept; Bookmaker compares both
+ * sides' points over the same photos, by the game's own rule (`hedgePointsLeader`), counting
+ * only photos bet on since points were kept. A level score is not out-scoring.
+ */
+function hedgeStamps({ hedge }: StampSources): Stamp[] {
+  const best = Math.min(hedge?.bestGame ?? 0, HEDGE_GAME_STAMP);
+  const odds = hedge?.odds ?? emptyHedgeOdds();
+  const { photos, you, atlas } = odds.scored;
+  const enough = photos >= HEDGE_READ_PHOTOS;
+  const leader = hedgePointsLeader(odds);
+  const ahead = enough && leader === "you";
+  const fmt = (n: number) => n.toLocaleString("en-US");
+  const counts = `yours ${fmt(you)}, Atlas's probabilities ${fmt(atlas)}`;
+  let note: string | null = null;
+  if (ahead) note = `Points over ${photos} photos: ${counts}`;
+  else if (enough) note = `Points over ${photos} photos: ${counts}. Bet on to pull ahead.`;
+  else if (leader !== null) note = `Points so far: ${counts}`;
+  return [
+    {
+      id: "hedge-high-roller",
+      group: "hedge",
+      name: "High roller",
+      how: `Score ${fmt(HEDGE_GAME_STAMP)} points or more in one whole Hedge your bets game`,
+      icon: "🎰",
+      earned: best >= HEDGE_GAME_STAMP,
+      progress: { have: best, need: HEDGE_GAME_STAMP, unit: ["point", "points"] },
+      note: null,
+    },
+    {
+      id: "hedge-bookmaker",
+      group: "hedge",
+      name: "Bookmaker",
+      how: `Score more Hedge your bets points than Atlas's own probabilities, over at least ${HEDGE_READ_PHOTOS} photos`,
+      icon: "⚖️",
+      earned: ahead,
+      progress: enough
+        ? null
+        : { have: photos, need: HEDGE_READ_PHOTOS, unit: ["photo bet on", "photos bet on"] },
+      note,
+    },
+  ];
+}
+
 /** Every stamp as the browser's records stand, before what was kept is added in. */
 export function readStamps(sources: StampSources): Stamp[] {
   return [
@@ -969,6 +1048,7 @@ export function readStamps(sources: StampSources): Stamp[] {
     ...spotStamps(sources),
     ...trustStamps(sources),
     ...fooledStamps(sources),
+    ...hedgeStamps(sources),
   ];
 }
 
@@ -1020,6 +1100,19 @@ export function loadTrustSources(): TrustSources {
 export function loadFooledSources(): FooledSources {
   const days = Object.values(loadFooledDays()).map((d) => d.streak);
   return { bestRun: Math.max(loadBestFooled(), ...days), read: loadFooledRead() };
+}
+
+/**
+ * What Hedge your bets keeps in this browser, for `StampSources.hedge`: the best free game (kept
+ * only once a whole game is bet), or the most points of today's games bet through, and every
+ * photo's points as your odds counts them. A friend's challenge counts toward the photos but not
+ * High roller, as it never counts toward the best either.
+ */
+export function loadHedgeSources(): HedgeSources {
+  const days = Object.values(loadHedgeDays())
+    .filter((d) => hedgeDayDone(d))
+    .map((d) => hedgeTotals(d.results).total);
+  return { bestGame: Math.max(loadBestHedge(), ...days), odds: loadHedgeOdds() };
 }
 
 /**

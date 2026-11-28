@@ -113,11 +113,13 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
   );
   await page.reload();
 
-  // Yesterday's Which climate? was five of five, which is a climate reader as well.
+  // Yesterday's Which climate? was five of five, which is a climate reader as well, and
+  // yesterday's Hedge your bets scored 5,000, which is High roller.
   await expect(page.getByTestId("stamps-standing")).toHaveText(
-    /^3 of \d+ collected\. 3 new stamps since you last looked\.$/,
+    /^4 of \d+ collected\. 4 new stamps since you last looked\.$/,
   );
   await expect(page.getByTestId("stamp-climate-reader")).toHaveAttribute("data-earned", "true");
+  await expect(page.getByTestId("stamp-hedge-high-roller")).toHaveAttribute("data-earned", "true");
   const oceania = page.getByTestId("stamp-cleared-oceania");
   await expect(oceania).toHaveAttribute("data-earned", "true");
   await expect(oceania.getByText("New")).toBeVisible();
@@ -136,7 +138,7 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
   // Kept: back again, the stamps are still there and no longer new, even with the map forgotten.
   await page.evaluate(() => localStorage.removeItem("whereabout:played"));
   await page.reload();
-  await expect(page.getByTestId("stamps-standing")).toHaveText(/^3 of \d+ collected\.$/);
+  await expect(page.getByTestId("stamps-standing")).toHaveText(/^4 of \d+ collected\.$/);
   await expect(oceania).toHaveAttribute("data-earned", "true");
   await expect(oceania.getByText("New")).toHaveCount(0);
   expect(errors).toEqual([]);

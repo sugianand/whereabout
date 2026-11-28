@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import type { HedgeResult } from "@/lib/game/hedge";
+import { hedgeScore } from "@/lib/game/hedge";
 import { recordHedgeOdds } from "@/lib/game/hedgeOdds";
 
 import HedgeOdds from "./HedgeOdds";
@@ -15,7 +15,9 @@ const bet = (chips: number[], atlasChips: number[], right: number) =>
     chips,
     atlasChips,
     right,
-  } as HedgeResult);
+    score: hedgeScore(chips, right)!,
+    atlasScore: hedgeScore(atlasChips, right)!,
+  });
 
 describe("HedgeOdds", () => {
   it("shows nothing until a bet has been placed", () => {

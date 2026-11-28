@@ -133,6 +133,8 @@ describe("Hedge", () => {
         { bets: 1, chips: 6, right: 1 },
         { bets: 0, chips: 0, right: 0 },
       ],
+      // Both sides' points, for the stamp that compares them.
+      scored: { photos: 1, you: hedgeScore(mine, right), atlas: hedgeScore(theirs, right) },
     });
   });
 

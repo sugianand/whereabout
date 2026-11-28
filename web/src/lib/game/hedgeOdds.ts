@@ -16,12 +16,17 @@
  * Atlas's side is its rounded chips on the same four countries (`HedgeResult.atlasChips`), so both
  * are read on the same photos and the same scale.
  *
+ * Beside the bands, `scored` keeps both sides' points from the game's own rule over the same
+ * photos, for Hedge your bets' stamps (`lib/stamps.ts`). Bands can't give those back, as the
+ * rule needs every chip's square. Reads kept before points were counted take them back as none
+ * scored yet, so `scored.photos` can be fewer than `photos`.
+ *
  * Each photo is counted once, as its bet is placed (`recordHedgeOdds`): free games, friends'
  * challenges and today's game alike, so a reload adds nothing. Only counts are kept, never a
  * photo or a country. Storage is best effort, as for the bests.
  */
 
-import { CHIPS, type HedgeResult } from "./hedge";
+import { CHIPS, HEDGE_MAX, type HedgeResult } from "./hedge";
 
 export const HEDGE_ODDS_KEY = "whereabout:hedge-odds";
 
@@ -43,6 +48,16 @@ export interface OddsBand {
   right: number;
 }
 
+/** Both sides' points, by the game's own rule, over the photos they were counted on. */
+export interface HedgePoints {
+  /** Photos scored; fewer than `HedgeOdds.photos` when bets came before points were kept. */
+  photos: number;
+  /** Your points over them. */
+  you: number;
+  /** Atlas's points over the same photos. */
+  atlas: number;
+}
+
 export interface HedgeOdds {
   /** Photos bet on. */
   photos: number;
@@ -50,12 +65,19 @@ export interface HedgeOdds {
   you: OddsBand[];
   /** Atlas's bands on the same photos. */
   atlas: OddsBand[];
+  /** Both sides' points. */
+  scored: HedgePoints;
 }
 
 const emptyBands = (): OddsBand[] => ODDS.map(() => ({ bets: 0, chips: 0, right: 0 }));
 
 export function emptyHedgeOdds(): HedgeOdds {
-  return { photos: 0, you: emptyBands(), atlas: emptyBands() };
+  return {
+    photos: 0,
+    you: emptyBands(),
+    atlas: emptyBands(),
+    scored: { photos: 0, you: 0, atlas: 0 },
+  };
 }
 
 /** The band (an index into `ODDS`) for `chips` on one country, or -1 for none. */
@@ -81,6 +103,11 @@ export function addHedgeOdds(odds: HedgeOdds, result: HedgeResult): HedgeOdds {
     photos: odds.photos + 1,
     you: addBet(odds.you, result.chips, result.right),
     atlas: addBet(odds.atlas, result.atlasChips, result.right),
+    scored: {
+      photos: odds.scored.photos + 1,
+      you: odds.scored.you + result.score,
+      atlas: odds.scored.atlas + result.atlasScore,
+    },
   };
 }
 
@@ -106,14 +133,28 @@ function parseBands(value: unknown, photos: number): OddsBand[] | null {
   return bands;
 }
 
+/**
+ * Both sides' points as stored, none scored when a read kept before points has none, or null
+ * when they can't be right: more photos than were bet on, or more than every chip right on each.
+ */
+function parsePoints(value: unknown, bet: number): HedgePoints | null {
+  if (value === undefined) return { photos: 0, you: 0, atlas: 0 };
+  if (typeof value !== "object" || value === null) return null;
+  const { photos, you, atlas } = value as Record<string, unknown>;
+  if (!count(photos) || !count(you) || !count(atlas) || photos > bet) return null;
+  if (you > photos * HEDGE_MAX || atlas > photos * HEDGE_MAX) return null;
+  return { photos, you, atlas };
+}
+
 /** A stored read taken back only in the shape `recordHedgeOdds` writes, else null. */
 export function parseHedgeOdds(value: unknown): HedgeOdds | null {
   if (typeof value !== "object" || value === null) return null;
-  const { photos, you, atlas } = value as Record<string, unknown>;
+  const { photos, you, atlas, scored } = value as Record<string, unknown>;
   if (!count(photos)) return null;
   const mine = parseBands(you, photos);
   const theirs = parseBands(atlas, photos);
-  return mine && theirs ? { photos, you: mine, atlas: theirs } : null;
+  const points = parsePoints(scored, photos);
+  return mine && theirs && points ? { photos, you: mine, atlas: theirs, scored: points } : null;
 }
 
 function storage(): Storage | null {
@@ -185,6 +226,16 @@ export function hedgeOddsLeader(odds: HedgeOdds): "you" | "atlas" | "level" | nu
   const atlas = oddsGap(odds.atlas);
   if (odds.photos === 0 || you === null || atlas === null) return null;
   return you === atlas ? "level" : you < atlas ? "you" : "atlas";
+}
+
+/**
+ * Who has scored more points over the photos counted, by the game's own rule, or null before
+ * any. This is what Hedge your bets' stamp for out-scoring Atlas reads.
+ */
+export function hedgePointsLeader(odds: HedgeOdds): "you" | "atlas" | "level" | null {
+  const { photos, you, atlas } = odds.scored;
+  if (photos === 0) return null;
+  return you === atlas ? "level" : you > atlas ? "you" : "atlas";
 }
 
 /** One side's line on a band: "Right 3 of 10 · 30%, chips said 34%." */
