@@ -229,3 +229,173 @@ test("today's Match up result fits a 320px phone", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Share today's game" })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+/** Stand in for the share sheet and the clipboard, keeping what was sent on `window.sent`. */
+async function catchShares(page: Page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (t: string) => void ((window as unknown as { sent: string }).sent = t),
+      },
+      configurable: true,
+    });
+  });
+  return () => page.evaluate(() => (window as unknown as { sent: string }).sent);
+}
+
+test("a Match up challenge deals a friend the same boards, with the sender's pairs shown after theirs", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const sent = await catchShares(page);
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading", { level: 2 }) });
+
+  // The sender: every pair right on board 1, photos 1 and 2 swapped on boards 2 and 3: 11.
+  await page.goto("./match-up");
+  const boards: string[][] = [];
+  for (let board = 0; board < 3; board++) {
+    const ids = await boardReady(page);
+    boards.push(ids);
+    const order = board === 0 ? ids : [ids[1], ids[0], ...ids.slice(2)];
+    for (const id of order) await placeOf(page, id).click();
+    await page.getByRole("button", { name: "Lock in" }).click();
+    await expect(card.getByTestId("match-friend-board")).toHaveCount(0);
+    await card.getByRole("button", { name: board === 2 ? "See your score" : "Next board" }).click();
+  }
+  await expect(page.getByRole("heading", { name: "11 of 15 pairs" })).toBeVisible();
+  await page.getByRole("button", { name: "Challenge a friend" }).click();
+  await expect(page.getByText(/^Challenge (sent|link copied)/)).toBeVisible();
+  const message = await sent();
+  expect(message.split("\n")[0]).toMatch(
+    /^Whereabout · Match up: 11 of 15 pairs\. Atlas paired \d+ of 15\.$/,
+  );
+  const link = message.split("\n").at(-1)!;
+  const pairings = ["01234", "10234", "10234"];
+  expect(link).toMatch(
+    new RegExp(
+      `/whereabout/match-up/?\\?challenge=${boards.map((ids, b) => `${ids.join("\\.")}\\.${pairings[b]}`).join("_")}$`,
+    ),
+  );
+  // No place or country rides along: the message spoils no photo.
+  for (const id of boards.flat()) expect(message).not.toContain(BY_ID.get(id)!.place);
+
+  // The friend, with nothing kept, gets the same boards in the same order and pairs every one
+  // right.
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(link);
+  await expect(page.getByTestId("match-challenge")).toHaveText("11");
+  await expect(page.getByText("Best", { exact: true })).toHaveCount(0);
+  for (let board = 0; board < 3; board++) {
+    const ids = await boardReady(page);
+    expect(ids).toEqual(boards[board]);
+    await expect(page.getByTestId("match-friend-score")).toHaveText(String([0, 5, 8][board]));
+    await expect(page.getByTestId("match-friend-pair")).toHaveCount(0);
+    for (const id of ids) await placeOf(page, id).click();
+    await page.getByRole("button", { name: "Lock in" }).click();
+    await expect(card.getByTestId("match-friend-board")).toHaveText(
+      `Your friend paired ${board === 0 ? 5 : 3} of 5 on this board.`,
+    );
+    const friend = page.getByTestId("match-friend-pair");
+    await expect(friend).toHaveCount(5);
+    if (board > 0) {
+      // The letter the friend gave photo 1 is the letter of photo 2's place on this screen.
+      const letters = await page
+        .getByTestId("match-place")
+        .evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.place!));
+      await expect(friend.first()).toHaveText(
+        `. Your friend said ${"ABCDE"[letters.indexOf(ids[1])]}`,
+      );
+    }
+    await expect(friend.last()).toHaveText(". Your friend got it");
+    await card.getByRole("button", { name: board === 2 ? "See your score" : "Next board" }).click();
+  }
+  await expect(page.getByRole("heading", { name: "15 of 15 pairs" })).toBeVisible();
+  await expect(page.getByTestId("match-challenge-line")).toHaveText(
+    "You beat your friend's 11 pairs by 4.",
+  );
+  expect(await page.evaluate(() => localStorage.getItem("whereabout:match-up-best"))).toBeNull();
+
+  await page.getByRole("button", { name: "Send yours back" }).click();
+  await expect(page.getByText(/^Challenge (sent|link copied)/)).toBeVisible();
+  const reply = await sent();
+  expect(reply.split("\n")[1]).toBe("That beats your 11 pairs. Your turn to match them.");
+  expect(reply.split("\n").at(-1)).toMatch(
+    new RegExp(`\\?challenge=${boards.map((ids) => `${ids.join("\\.")}\\.01234`).join("_")}$`),
+  );
+
+  // Head to head: both games as a 1080px picture, saved, with the reply link copied.
+  await page.evaluate(() => ((window as unknown as { sent: string }).sent = ""));
+  const picture = page.getByRole("button", { name: "Share head to head" });
+  const [download] = await Promise.all([page.waitForEvent("download"), picture.click()]);
+  expect(download.suggestedFilename()).toBe("whereabout-match-up-head-to-head.png");
+  const png = readFileSync((await download.path())!);
+  expect(png.subarray(1, 4).toString()).toBe("PNG");
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1080]);
+  expect(await sent()).toBe(reply);
+
+  // A fresh game drops the link.
+  await page.getByRole("button", { name: "Play a fresh game" }).click();
+  await boardReady(page);
+  await expect(page.getByTestId("match-challenge")).toHaveCount(0);
+  expect(new URL(page.url()).search).toBe("");
+  expect(errors).toEqual([]);
+});
+
+test("a broken Match up challenge says so and deals a fresh game", async ({ page }) => {
+  await page.goto("./match-up?challenge=wm001.wm002.01234");
+  await expect(page.getByText(/That challenge link was cut short/)).toBeVisible();
+  await expect(page.getByTestId("match-challenge")).toHaveCount(0);
+  await boardReady(page);
+  expect(new URL(page.url()).search).toBe("");
+});
+
+test("a Match up challenge's answers and end buttons fit a 320px phone", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1000) >= 768, "a phone layout check");
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 320, height: 640 });
+  const sent = await catchShares(page);
+  const fits = async () =>
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      320,
+    );
+  // A free game first, to get a real link; then play it as the friend.
+  await page.goto("./match-up");
+  for (let board = 0; board < 3; board++) {
+    const ids = await boardReady(page);
+    for (const id of ids) await placeOf(page, id).tap();
+    await page.getByRole("button", { name: "Lock in" }).tap();
+    await page.getByRole("button", { name: board === 2 ? "See your score" : "Next board" }).tap();
+  }
+  await page.getByRole("button", { name: "Challenge a friend" }).tap();
+  await expect(page.getByText(/^Challenge (sent|link copied)/)).toBeVisible();
+  await page.goto((await sent()).split("\n").at(-1)!);
+  await expect(page.getByTestId("match-challenge")).toHaveText("15");
+  for (let board = 0; board < 3; board++) {
+    const ids = await boardReady(page);
+    // Photos 1 and 2 swapped.
+    for (const id of [ids[1], ids[0], ...ids.slice(2)]) await placeOf(page, id).tap();
+    await page.getByRole("button", { name: "Lock in" }).tap();
+    await expect(page.getByTestId("match-friend-board")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Next board|See your score/ })).toBeInViewport();
+    for (const line of await page.getByTestId("match-friend-pair").all()) {
+      const box = (await line.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(321);
+    }
+    await fits();
+    await page.getByRole("button", { name: board === 2 ? "See your score" : "Next board" }).tap();
+  }
+  await expect(page.getByTestId("match-challenge-line")).toHaveText(
+    "Your friend's 15 pairs wins, by 6.",
+  );
+  for (const label of ["Play a fresh game", "Send yours back", "Share head to head"]) {
+    const button = page.getByRole("button", { name: label });
+    await button.scrollIntoViewIfNeeded();
+    const box = (await button.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(321);
+  }
+  await fits();
+});

@@ -542,8 +542,21 @@ pins land nearer the right place than the other four. Still the static site with
   settling and the share; component tests play two boards across a reload and show a forged kept
   day with Atlas's real pairing; e2e on desktop and phone plays the day across a reload, checks the
   share names no place, shows the day again after a reload, and fits 320px; axe on the new page)
-- [ ] Web: challenge a friend to Match up: the same boards from a link, with the friend's pairing
+- [x] Web: challenge a friend to Match up: the same boards from a link, with the friend's pairing
   shown beside yours on each answer, *Send yours back* and a head-to-head picture
+  (`web/src/lib/game/matchChallenge.ts`: a link of three boards, each five photo ids and a
+  pairing as five positions `0`–`4`, the photo whose place each photo was given;
+  `parseMatchChallenge` refuses anything but three boards of five different photos, no photo on
+  two boards, and a whole pairing, and sets aside one whose photos the game no longer deals;
+  `matchChallengeBoards` deals them again with a board's continent when all five share one; the
+  friend's right pairs follow from the pairs alone, never from a carried score. On the page the
+  header shows the friend's pairs so far and to beat, each answer adds how the friend paired that
+  photo by the letter on your screen, the board card their count, and the end who won, a board list
+  with the friend's pairs, *Send yours back* and the head-to-head; a challenge never counts as a
+  best. Unit tests for the link, its junk, a real catalog deal round-tripped, the friend's lines,
+  the outcome, the message and the head-to-head; component tests play a challenge by tap, set two
+  broken links aside and send a free game's link; e2e on desktop and phone sends a real game's link,
+  plays it as the friend, sends it back with the picture, sets a broken link aside and fits 320px)
 - [ ] Web: your mix-ups on Match up: on Your map, the places you paired wrong most often against
   each other, with how often Atlas's pins mixed up the same pair, from counts the browser keeps
 - [ ] Web: Match up stamps: one for a whole game of fifteen, and one for out-pairing Atlas over at

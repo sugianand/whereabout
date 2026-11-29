@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { GameRecord } from "@/lib/game/deck";
+import { encodeMatchChallenge } from "@/lib/game/matchChallenge";
 import { MATCH_DAILY_KEY, dailyMatchBoards, loadMatchDay } from "@/lib/game/matchDaily";
 import {
   BEST_MATCH_KEY,
@@ -306,4 +307,171 @@ describe("today's Match up", () => {
       "/match-up/daily",
     );
   });
+});
+
+function useClipboard() {
+  const sent = { text: "" };
+  Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+  Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: async (t: string) => void (sent.text = t) },
+    configurable: true,
+  });
+  return sent;
+}
+
+describe("a Match up challenge", () => {
+  // Five Asian photos besides the ten European ones, so a game has its three boards. Atlas's
+  // pins sit on their own places.
+  const ASIA: (typeof PLACES)[number][] = [
+    ["jp", "JP", 35.7, 139.7],
+    ["kr", "KR", 37.6, 127.0],
+    ["in", "IN", 28.6, 77.2],
+    ["th", "TH", 13.8, 100.5],
+    ["vn", "VN", 21.0, 105.8],
+  ];
+  Object.assign(NAMES, {
+    jp: "Tokyo, Japan",
+    kr: "Seoul, South Korea",
+    in: "Delhi, India",
+    th: "Bangkok, Thailand",
+    vn: "Hanoi, Vietnam",
+  });
+  const all = [...records, ...ASIA.map(record)];
+  const allPool = matchCountries(all);
+  const byId = new Map(all.map((r) => [r.photo.id, r]));
+  const BOARDS_OF = [
+    ["se", "it", "fr", "de", "pl"],
+    ["jp", "kr", "in", "th", "vn"],
+    ["es", "pt", "no", "fi", "at"],
+  ];
+  // The friend: every pair right on board 1, photos 1 and 2 swapped on boards 2 and 3: 11.
+  const FRIEND = encodeMatchChallenge({
+    boards: BOARDS_OF.map((ids, b) => ({
+      ids,
+      pairs: Object.fromEntries(ids.map((id, i) => [id, b > 0 && i < 2 ? ids[1 - i] : id])),
+    })),
+  });
+
+  function renderAll() {
+    return render(<MatchUp {...gameFor(all)} pool={allPool} random={still} />);
+  }
+
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("deals the friend's boards, shows their pairs once yours are in, and sends yours back", async () => {
+    const sent = useClipboard();
+    window.history.replaceState(null, "", `/match-up?challenge=${FRIEND}`);
+    renderAll();
+    await boardReady();
+    expect(screen.getByTestId("match-challenge")).toHaveTextContent("11");
+    expect(screen.queryByText("Best")).toBeNull();
+    for (let b = 0; b < 3; b++) {
+      await boardReady();
+      const ids = BOARDS_OF[b];
+      expect(boardIds()).toEqual(ids);
+      if (b === 1) expect(screen.getByText(/five places in Asia/)).toBeInTheDocument();
+      expect(screen.getByTestId("match-friend-score")).toHaveTextContent(String([0, 5, 8][b]));
+      // The friend's pairs stay hidden until yours are locked in.
+      expect(screen.queryByTestId("match-friend-pair")).toBeNull();
+      // You: every pair right on every board.
+      for (const id of ids) fireEvent.click(placeOf(id));
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Lock in" })));
+      const friend = screen.getAllByTestId("match-friend-pair").map((p) => p.textContent);
+      if (b === 0) {
+        expect(friend).toEqual(Array(5).fill(". Your friend got it"));
+      } else {
+        const letters = screen.getAllByTestId("match-place").map((p) => p.dataset.place);
+        const letter = (id: string) => "ABCDE"[letters.indexOf(id)];
+        expect(friend.slice(0, 2)).toEqual([
+          `. Your friend said ${letter(ids[1])}`,
+          `. Your friend said ${letter(ids[0])}`,
+        ]);
+        expect(friend.slice(2)).toEqual(Array(3).fill(". Your friend got it"));
+      }
+      expect(screen.getByTestId("match-friend-board")).toHaveTextContent(
+        `Your friend paired ${b === 0 ? 5 : 3} of 5 on this board.`,
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: b === 2 ? "See your score" : "Next board" }),
+      );
+    }
+    expect(await screen.findByRole("heading", { name: "15 of 15 pairs" })).toBeInTheDocument();
+    expect(screen.getByTestId("match-challenge-line")).toHaveTextContent(
+      "You beat your friend's 11 pairs by 4.",
+    );
+    expect(screen.getAllByTestId("match-board-score")[1]).toHaveTextContent(
+      "Board 2 (Asia): you 5, friend 3, Atlas",
+    );
+    // A challenge's boards were dealt by a friend's link: never a best.
+    expect(localStorage.getItem(BEST_MATCH_KEY)).toBeNull();
+    expect(screen.queryByText(/new best/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Share head to head" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Send yours back" }));
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    const lines = sent.text.split("\n");
+    expect(lines[0]).toMatch(/^Whereabout · Match up: 15 of 15 pairs\. Atlas paired \d+ of 15\.$/);
+    expect(lines[1]).toBe("That beats your 11 pairs. Your turn to match them.");
+    expect(lines[2]).toBe(
+      `http://localhost:3000/match-up?challenge=${BOARDS_OF.map((ids) => `${ids.join(".")}.01234`).join("_")}`,
+    );
+    for (const r of all) expect(sent.text).not.toContain(r.photo.place);
+
+    fireEvent.click(screen.getByRole("button", { name: "Play a fresh game" }));
+    await waitFor(() => expect(screen.queryByTestId("match-challenge")).toBeNull());
+    expect(window.location.search).toBe("");
+  }, 30_000);
+
+  it.each([
+    [
+      BOARDS_OF.slice(0, 2)
+        .map((ids) => `${ids.join(".")}.01234`)
+        .join("_"),
+      "That challenge link was cut short, so here's a fresh game instead.",
+    ],
+    [
+      `se.it.fr.de.zz.01234_${BOARDS_OF.slice(1)
+        .map((ids) => `${ids.join(".")}.01234`)
+        .join("_")}`,
+      "That challenge's photos aren't in the game any more, so here's a fresh game instead.",
+    ],
+  ])("sets the link %s aside for a fresh game", async (value, notice) => {
+    window.history.replaceState(null, "", `/match-up?challenge=${value}`);
+    renderAll();
+    expect(await screen.findByText(notice)).toBeInTheDocument();
+    expect(screen.queryByTestId("match-challenge")).toBeNull();
+    expect(window.location.search).toBe("");
+    await boardReady();
+    expect(screen.getByText("Best")).toBeInTheDocument();
+  });
+
+  it("offers a whole free game to a friend, with no head to head", async () => {
+    const sent = useClipboard();
+    renderAll();
+    const dealt: string[][] = [];
+    for (let b = 0; b < 3; b++) {
+      await boardReady();
+      const ids = boardIds();
+      dealt.push(ids);
+      // Photos 1 and 2 swapped on each board.
+      for (const id of [ids[1], ids[0], ...ids.slice(2)]) fireEvent.click(placeOf(id));
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Lock in" })));
+      expect(screen.queryByTestId("match-friend-pair")).toBeNull();
+      expect(screen.queryByTestId("match-friend-board")).toBeNull();
+      fireEvent.click(
+        screen.getByRole("button", { name: b === 2 ? "See your score" : "Next board" }),
+      );
+    }
+    expect(await screen.findByRole("heading", { name: "9 of 15 pairs" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Challenge a friend" }));
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    expect(sent.text).toContain(
+      `?challenge=${dealt.map((ids) => `${ids.join(".")}.10234`).join("_")}`,
+    );
+    expect(sent.text).toContain(
+      "Same three boards, same five places on each: can you pair more of them?",
+    );
+    expect(screen.queryByRole("button", { name: "Share head to head" })).toBeNull();
+    for (const id of dealt.flat()) expect(byId.has(id)).toBe(true);
+  }, 30_000);
 });

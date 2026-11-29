@@ -202,6 +202,14 @@ the next board and can't take one back; Atlas's pairs on a kept day are worked o
 pins rather than read from storage. Today sets your pairs against Atlas's, for a *Beat Atlas*
 stamp, and the share line is both counts and a row of squares a board, right or wrong, naming no
 place.
+After a free game, *Challenge a friend* sends a link to the same three boards, the same five photos
+on each in the same order, with how you paired them: each board's photo ids and then, for each
+photo, the position of the photo whose place you gave it, so the link names no place and no letter
+(the letters follow the place names on the friend's screen). Whether a pair is right follows from
+the pairs alone, so a link can't claim pairs it didn't get. The friend sees your pairs to beat, and
+once they lock a board in, how you paired each photo and how many you got; the end says who won and
+offers *Send yours back* and a head-to-head picture of both sides' pairs a board. A challenge never
+counts toward your best.
 **Name the country** (at `/name-country`, in the Games menu) shows one photo and four countries from
 the same continent, drawn from the countries the globe draws: tap the right one, or press 1 to 4,
 and go on until your first miss. Atlas picks too, the name it gave the most of the four, and the

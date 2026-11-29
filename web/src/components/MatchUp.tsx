@@ -16,6 +16,7 @@ import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import {
   BOARD,
+  BOARDS,
   MATCH_MAX,
   PLACE_KEYS,
   atlasPairs,
@@ -38,11 +39,25 @@ import {
   resumeMatch,
   settleMatch,
 } from "@/lib/game/matchDaily";
+import {
+  MATCH_CHALLENGE_PARAM,
+  friendPairLine,
+  friendScores,
+  friendTotal,
+  matchChallengeBoards,
+  matchChallengeLine,
+  matchChallengeText,
+  matchHeadToHead,
+  parseMatchChallenge,
+  type MatchChallenge,
+} from "@/lib/game/matchChallenge";
 import { placeholderUrl, sources } from "@/lib/photoSources";
+import { sendShare, type ShareOutcome } from "@/lib/share";
 
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
+import { HeadToHeadButton } from "./HeadToHeadButton";
 
 type MatchUpProps = {
   deck: Deck;
@@ -62,6 +77,28 @@ type MatchUpProps = {
 };
 
 const LETTERS = PLACE_KEYS.map((k) => k.toUpperCase());
+
+/** Why a challenge link was set aside for a fresh game. */
+export const MATCH_CHALLENGE_NOTICE = {
+  malformed: "That challenge link was cut short, so here's a fresh game instead.",
+  missing: "That challenge's photos aren't in the game any more, so here's a fresh game instead.",
+} as const;
+
+/** Take the challenge out of the address, so a reload deals a fresh game, not the old link. */
+function dropChallengeParam() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has(MATCH_CHALLENGE_PARAM)) return;
+  url.searchParams.delete(MATCH_CHALLENGE_PARAM);
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+const CHALLENGE_NOTE: Record<ShareOutcome, string> = {
+  shared: "Challenge sent.",
+  copied:
+    "Challenge link copied. Whoever opens it pairs these three boards, with the same five places on each.",
+  cancelled: "",
+  failed: "Couldn't copy the link. Your browser blocked the clipboard.",
+};
 
 /**
  * Match up (src/lib/game/matchUp.ts): five photos from five countries of one continent and the
@@ -83,25 +120,46 @@ export default function MatchUp({
   const [error, setError] = useState<string | null>(null);
   // The day today's game was dealt for, kept when the clock passes midnight mid-game.
   const [day, setDay] = useState<string | null>(null);
+  // A friend's challenge this game answers (src/lib/game/matchChallenge.ts): their three boards
+  // and how they paired each, shown once you have locked a board in.
+  const [challenge, setChallenge] = useState<MatchChallenge | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const start = useCallback(() => {
-    if (daily) {
-      const today = runToday(now?.());
-      setDay(today);
-      const boards = dailyMatchBoards(pool, today);
-      const from = resumeMatch(boards, loadMatchDay(today)?.boards);
-      dispatch({ type: "start", boards, from });
-      return;
-    }
-    const stored = loadBestMatch();
-    setBest(stored);
-    setBestBefore(stored);
-    dispatch({ type: "start", boards: dealMatch(pool, random ?? Math.random) });
-  }, [daily, now, pool, random]);
+  /** Deal a game; `fromLink` takes up a challenge the address carries, as the page opens. */
+  const start = useCallback(
+    (fromLink = false) => {
+      if (daily) {
+        const today = runToday(now?.());
+        setDay(today);
+        const boards = dailyMatchBoards(pool, today);
+        const from = resumeMatch(boards, loadMatchDay(today)?.boards);
+        dispatch({ type: "start", boards, from });
+        return;
+      }
+      const stored = loadBestMatch();
+      setBest(stored);
+      setBestBefore(stored);
+      const value = fromLink
+        ? new URLSearchParams(window.location.search).get(MATCH_CHALLENGE_PARAM)
+        : null;
+      const linked = value === null ? null : parseMatchChallenge(value, pool);
+      if (linked?.ok) {
+        setNotice(null);
+        setChallenge(linked.challenge);
+        dispatch({ type: "start", boards: matchChallengeBoards(linked.challenge, pool) });
+        return;
+      }
+      setChallenge(null);
+      setNotice(linked ? MATCH_CHALLENGE_NOTICE[linked.reason] : null);
+      dropChallengeParam();
+      dispatch({ type: "start", boards: dealMatch(pool, random ?? Math.random) });
+    },
+    [daily, now, pool, random],
+  );
 
   // The game is dealt in the browser after hydration, never at build time.
   useEffect(() => {
-    const id = requestAnimationFrame(start);
+    const id = requestAnimationFrame(() => start(true));
     return () => cancelAnimationFrame(id);
   }, [start]);
 
@@ -174,12 +232,13 @@ export default function MatchUp({
       // Kept as each board locks, so a reload can't take a board back. Today's game is played
       // once for the day, apart from the free game's best.
       if (after.phase === "revealed") rememberMatchDay(day, after.locked);
-    } else if (after.phase === "revealed" && after.board + 1 >= after.boards.length) {
-      // A whole game counts toward the best as its last board locks.
+    } else if (!challenge && after.phase === "revealed" && after.board + 1 >= after.boards.length) {
+      // A whole game counts toward the best as its last board locks, but never a challenge: its
+      // boards were dealt by a friend's link, not by the game.
       setBest(rememberMatch(after.total));
     }
     dispatch({ type: "lock", atlas });
-  }, [matching, complete, boardRecords, day]);
+  }, [matching, complete, boardRecords, day, challenge]);
 
   // 1 to 5 select a photo, A to E pair it with a place, G locks the board in. A layout effect,
   // so a key pressed the moment the board appears already counts.
@@ -212,6 +271,7 @@ export default function MatchUp({
   }, [over]);
 
   const letterOf = (place: string) => LETTERS[places.indexOf(place)];
+  const friendSoFar = challenge && playing ? friendTotal(challenge, playing.locked.length) : 0;
 
   if (dayOver && dayOver.length > 0) {
     return (
@@ -226,7 +286,8 @@ export default function MatchUp({
 
   if (state.phase === "over") {
     const none = state.boards.length === 0;
-    const newBest = !none && state.total > bestBefore;
+    const newBest = !none && !challenge && state.total > bestBefore;
+    const theirs = challenge ? friendScores(challenge) : null;
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-6 py-16">
         <p className="text-sm text-gold">Match up</p>
@@ -249,31 +310,44 @@ export default function MatchUp({
                   ? "Atlas out-matched you."
                   : "Level with Atlas."}
             </p>
+            {challenge && (
+              <p className="mt-2 text-chalk" data-testid="match-challenge-line">
+                {matchChallengeLine(
+                  state.scores.map((s) => s.you),
+                  challenge,
+                )}
+              </p>
+            )}
             <ol className="mt-4 space-y-1 text-chalk">
               {state.scores.map((s, i) => (
-                <li key={i} className="tabular">
-                  {`Board ${i + 1}${state.boards[i].continent ? ` (${state.boards[i].continent})` : ""}: you ${s.you}, Atlas ${s.atlas}`}
+                <li key={i} className="tabular" data-testid="match-board-score">
+                  {`Board ${i + 1}${state.boards[i].continent ? ` (${state.boards[i].continent})` : ""}: you ${s.you}${theirs ? `, friend ${theirs[i]}` : ""}, Atlas ${s.atlas}`}
                 </li>
               ))}
             </ol>
-            <p className="mt-2 text-chalk">
-              {newBest
-                ? "That's your new best!"
-                : best > 0
-                  ? `Your best is ${best} of ${MATCH_MAX}.`
-                  : ""}
-            </p>
+            {!challenge && (
+              <p className="mt-2 text-chalk">
+                {newBest
+                  ? "That's your new best!"
+                  : best > 0
+                    ? `Your best is ${best} of ${MATCH_MAX}.`
+                    : ""}
+              </p>
+            )}
           </>
         )}
         <div className="mt-8 flex flex-wrap items-center gap-4">
           {!none && (
             <button
               type="button"
-              onClick={start}
+              onClick={() => start()}
               className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
             >
-              Play again
+              {challenge ? "Play a fresh game" : "Play again"}
             </button>
+          )}
+          {state.locked.length === BOARDS && (
+            <ChallengeButton locked={state.locked} answering={challenge} />
           )}
           <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
             Back to the main game
@@ -319,7 +393,25 @@ export default function MatchUp({
             <dd className="font-sign tabular text-3xl font-bold leading-none" aria-live="polite">
               {total}
             </dd>
-            {!daily && (
+            {challenge && (
+              <>
+                <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
+                  <dt>Friend</dt>
+                  <dd className="tabular text-chalk" data-testid="match-friend-score">
+                    {friendSoFar}
+                  </dd>
+                </div>
+                <div className="flex justify-end gap-1.5 text-sm text-chalk-dim">
+                  <dt>
+                    <span className="sr-only">A friend&apos;s challenge: pairs </span>To beat
+                  </dt>
+                  <dd className="tabular" data-testid="match-challenge">
+                    {friendTotal(challenge)}
+                  </dd>
+                </div>
+              </>
+            )}
+            {!daily && !challenge && (
               <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
                 <dt>Best</dt>
                 <dd className="tabular">{best}</dd>
@@ -328,6 +420,12 @@ export default function MatchUp({
           </dl>
         </div>
       </header>
+
+      {notice && playing && playing.board === 0 && !revealed && (
+        <p role="status" className="px-4 pb-2 text-sm text-chalk-dim md:px-6">
+          {notice}
+        </p>
+      )}
 
       <div className="mx-auto grid w-full max-w-6xl flex-1 gap-3 px-3 pb-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:px-6">
         <ul className="grid grid-cols-2 content-start gap-2 sm:grid-cols-3" aria-label="Photos">
@@ -350,6 +448,9 @@ export default function MatchUp({
                           atlasLetter: letterOf(revealed.atlas[id]),
                           place: r.photo.place,
                           letter: letterOf(id),
+                          friend: challenge
+                            ? friendPairLine(challenge, revealed.board, id, letterOf)
+                            : null,
                         }
                       : null
                   }
@@ -420,6 +521,7 @@ export default function MatchUp({
               key={revealed.board}
               right={revealed.right}
               atlasRight={revealed.atlasRight}
+              friendRight={challenge ? friendScores(challenge)[revealed.board] : undefined}
               last={revealed.board + 1 >= revealed.boards.length}
               onNext={() => dispatch({ type: "next" })}
             />
@@ -457,6 +559,8 @@ function PhotoTile({
     atlasLetter: string;
     place: string;
     letter: string;
+    /** On a friend's challenge: how they paired this photo. */
+    friend: string | null;
   } | null;
   disabled: boolean;
   onSelect: () => void;
@@ -526,6 +630,12 @@ function PhotoTile({
           <span className="text-chalk-dim">
             {answer.atlasRight ? "Atlas got it" : `Atlas said ${answer.atlasLetter}`}
           </span>
+          {answer.friend && (
+            <span
+              className="text-chalk"
+              data-testid="match-friend-pair"
+            >{`. ${answer.friend}`}</span>
+          )}
         </p>
       ) : null}
       {photo && (
@@ -545,11 +655,14 @@ function PhotoTile({
 function BoardCard({
   right,
   atlasRight,
+  friendRight,
   last,
   onNext,
 }: {
   right: number;
   atlasRight: number;
+  /** On a friend's challenge: their right pairs on this board. */
+  friendRight?: number;
   last: boolean;
   onNext: () => void;
 }) {
@@ -583,6 +696,11 @@ function BoardCard({
       <p className="mt-1 text-sm text-chalk-dim">
         {`Atlas paired ${atlasRight} of ${BOARD} by putting its five pins as near the five places as it could.`}
       </p>
+      {friendRight !== undefined && (
+        <p className="mt-1 text-sm text-chalk" data-testid="match-friend-board">
+          {`Your friend paired ${friendRight} of ${BOARD} on this board.`}
+        </p>
+      )}
       <button
         ref={nextRef}
         type="button"
@@ -592,6 +710,53 @@ function BoardCard({
         {last ? "See your score" : "Next board"}
       </button>
     </section>
+  );
+}
+
+/**
+ * Challenge a friend from a whole free game (src/lib/game/matchChallenge.ts): a link to the same
+ * three boards with your pairs on each. Answering a challenge, it sends one back, with the
+ * head-to-head picture beside it.
+ */
+function ChallengeButton({
+  locked,
+  answering,
+}: {
+  locked: readonly LockedBoard[];
+  /** The friend's challenge, when this game answered it. */
+  answering: MatchChallenge | null;
+}) {
+  const [sent, setSent] = useState("");
+  const text = () => matchChallengeText(locked, window.location.href, answering ?? undefined);
+  async function send() {
+    setSent(CHALLENGE_NOTE[await sendShare(text(), navigator)]);
+  }
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="flex flex-wrap gap-x-3 gap-y-2">
+        <button
+          type="button"
+          onClick={send}
+          className="rounded-full border-2 border-gold px-5 py-2.5 font-semibold text-gold transition hover:bg-gold/10"
+        >
+          {answering ? "Send yours back" : "Challenge a friend"}
+        </button>
+        {answering && (
+          <HeadToHeadButton
+            headToHead={matchHeadToHead(
+              locked.map((b) => rightPairs(b.pairs)),
+              answering,
+              window.location.href,
+            )}
+            replyText={text}
+            onNote={setSent}
+          />
+        )}
+      </span>
+      <span role="status" className={sent ? "mt-1 text-xs text-chalk-dim" : "sr-only"}>
+        {sent}
+      </span>
+    </span>
   );
 }
 
