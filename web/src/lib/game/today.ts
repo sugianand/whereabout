@@ -5,7 +5,8 @@
  * and the photos and rows of How far apart?, Hot and cold, Line them up, Close-up, Which climate?,
  * What's on the ground?, Bullseye, Spot the clue and Trust Atlas? (./farDaily.ts, ./hotDaily.ts,
  * ./lineDaily.ts, ./closeDaily.ts, ./climateDaily.ts, ./groundDaily.ts, ./bullseyeDaily.ts,
- * ./spotDaily.ts, ./trustDaily.ts), and the bets of Hedge your bets (./hedgeDaily.ts). Which
+ * ./spotDaily.ts, ./trustDaily.ts), the bets of Hedge your bets (./hedgeDaily.ts) and the boards
+ * of Match up (./matchDaily.ts). Which
  * fooled Atlas? is a streak game too (./fooledDaily.ts). What a game can't read back counts as
  * not started.
  *
@@ -43,6 +44,8 @@ import { loadFooledDay } from "./fooledDaily";
 import { loadGroundDay } from "./groundDaily";
 import { HEDGE_MAX, HEDGE_PHOTOS, hedgeTotals } from "./hedge";
 import { loadHedgeDay } from "./hedgeDaily";
+import { BOARD, BOARDS } from "./matchUp";
+import { loadMatchDay, matchTotals } from "./matchDaily";
 import { HOT_PHOTOS, PHOTO_POINTS, atlasTotal as hotAtlasTotal, hotTotal } from "./hotCold";
 import { loadHotDay } from "./hotDaily";
 import { PAIRS, PAIR_POINTS, atlasTotal, totalPoints } from "./howFar";
@@ -76,7 +79,8 @@ export type TodayGameId =
   | "spot-the-clue"
   | "trust-atlas"
   | "fooled-atlas"
-  | "hedge";
+  | "hedge"
+  | "match-up";
 
 /** One daily game: where it lives, whatever the browser holds. */
 export interface TodayGameInfo {
@@ -240,6 +244,15 @@ export const TODAY_GAMES: readonly TodayGameInfo[] = [
     blurb: "Five photos, four countries each: spread ten chips the way you rate the odds.",
     // From the next UTC day, so a day already played in full isn't left one game short.
     since: "2026-11-28",
+  },
+  {
+    id: "match-up",
+    name: "Match up",
+    href: "/match-up/daily",
+    icon: "🧩",
+    blurb: "Three boards of five photos from one continent: pair each with where it was taken.",
+    // From the next UTC day, so a day already played in full isn't left one game short.
+    since: "2026-11-30",
   },
 ];
 
@@ -472,6 +485,21 @@ function hedge(day: string) {
   return { status: "done" as const, line, atlas: rival, versus: versus(total, atlas, "points") };
 }
 
+function matchUp(day: string) {
+  const boards = loadMatchDay(day)?.boards ?? [];
+  if (boards.length === 0)
+    return { status: "new" as const, line: NOT_STARTED, atlas: null, versus: null };
+  const { total, atlas } = matchTotals(boards);
+  // Atlas pairs every board it is dealt, so it always has pairs beside yours.
+  const rival = `${atlas} ${atlas === 1 ? "pair" : "pairs"}`;
+  if (boards.length < BOARDS) {
+    const line = `${boards.length} of ${BOARDS} boards, ${total} ${total === 1 ? "pair" : "pairs"}`;
+    return { status: "going" as const, line, atlas: rival, versus: null };
+  }
+  const line = `${total} of ${BOARDS * BOARD} pairs`;
+  return { status: "done" as const, line, atlas: rival, versus: versus(total, atlas, "pairs") };
+}
+
 function trustAtlas(day: string) {
   const results = loadTrustDay(day)?.results ?? [];
   const { correct, atlasCorrect } = trustTotals(results);
@@ -528,6 +556,8 @@ export function todayGames(
         return { ...info, ...streakGame(loadFooledDay(day), "pair") };
       case "hedge":
         return { ...info, ...hedge(day) };
+      case "match-up":
+        return { ...info, ...matchUp(day) };
     }
   });
 }

@@ -66,6 +66,7 @@ const FIRST_SCREENS = [
   "./trust-atlas/daily",
   "./fooled-atlas/daily",
   "./hedge/daily",
+  "./match-up/daily",
   "./name-country",
   "./line-up",
   "./close-up",

@@ -18,6 +18,8 @@ import { hotAtlas, hotPin, hotRound } from "./hotCold";
 import { rememberHotDay } from "./hotDaily";
 import { type PairResult } from "./howFar";
 import { rememberLineDay } from "./lineDaily";
+import { rememberMatchDay } from "./matchDaily";
+import type { LockedBoard } from "./matchUp";
 import { type RowResult } from "./lineUp";
 import { rememberNameDay } from "./nameDaily";
 import { rememberNorthDay } from "./northDaily";
@@ -351,6 +353,22 @@ const HEDGE_GAME: HedgeResult[] = Array.from({ length: 5 }, (_, i) => ({
   atlasScore: 490,
 }));
 
+/** A Match up board of photos `${p}0` to `${p}4`: you get `right` pairs, Atlas `atlasRight`. */
+function matchBoard(p: string, right: number, atlasRight: number): LockedBoard {
+  const ids = [0, 1, 2, 3, 4].map((i) => `${p}${i}`);
+  // The first `n` photos on their own place, the rest each on the next one along.
+  const pairing = (n: number) =>
+    Object.fromEntries(ids.map((id, i) => [id, i < n ? id : ids[i + 1 < 5 ? i + 1 : n]]));
+  return { ids, pairs: pairing(right), atlas: pairing(atlasRight) };
+}
+
+/** A whole Match up game: 5, 3 and 2 pairs right, 10 of 15; Atlas 3 a board, 9. */
+const MATCH_GAME: LockedBoard[] = [
+  matchBoard("m", 5, 3),
+  matchBoard("n", 3, 3),
+  matchBoard("o", 2, 3),
+];
+
 /** Finish one game joined later on `day`, as it writes its own store. */
 const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   "line-up": (day) => rememberLineDay(day, { results: Array<RowResult>(5).fill(ROW) }),
@@ -371,6 +389,7 @@ const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   "fooled-atlas": (day) =>
     rememberFooledDay(day, { streak: 3, atlasRight: 2, atlasPlayed: 4, ended: "miss" }),
   hedge: (day) => rememberHedgeDay(day, HEDGE_GAME),
+  "match-up": (day) => rememberMatchDay(day, MATCH_GAME),
 };
 
 /** Every daily game finished on `day` but `except`, each as it writes its own store. */
@@ -723,6 +742,35 @@ describe("today's Hedge your bets on Today", () => {
 
   it("has a Beat Atlas game of its own", () => {
     expect(VERSUS_GAMES.some((g) => g.id === "hedge")).toBe(true);
+  });
+});
+
+describe("today's Match up on Today", () => {
+  const DAY_IN = "2026-11-30";
+  const AT = new Date(`${DAY_IN}T12:00:00Z`);
+  const game = () => todayGames(DAY_IN, IDS, AT).find((g) => g.id === "match-up")!;
+
+  it("reads the boards as they lock, and calls the game against Atlas's pairing", () => {
+    expect(todayGames("2026-11-29", IDS, AT).some((g) => g.id === "match-up")).toBe(false);
+    expect(game()).toMatchObject({ status: "new", line: "Not started", href: "/match-up/daily" });
+    rememberMatchDay(DAY_IN, MATCH_GAME.slice(0, 1));
+    expect(game()).toMatchObject({
+      status: "going",
+      line: "1 of 3 boards, 5 pairs",
+      atlas: "3 pairs",
+      versus: null,
+    });
+    finishJoined["match-up"]!(DAY_IN);
+    expect(game()).toMatchObject({
+      status: "done",
+      line: "10 of 15 pairs",
+      atlas: "9 pairs",
+      versus: { you: 10, atlas: 9, unit: "pairs", call: "you" },
+    });
+  });
+
+  it("has a Beat Atlas game of its own", () => {
+    expect(VERSUS_GAMES.some((g) => g.id === "match-up")).toBe(true);
   });
 });
 

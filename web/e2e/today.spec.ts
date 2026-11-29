@@ -204,6 +204,17 @@ test("full days count up on a calendar that fits the screen", async ({ page }) =
         atlasScore: 1000,
       });
       keep("whereabout:hedge-daily", { results: ["a", "b", "c", "d", "e"].map(hedged) });
+      // And Match up from 2026-11-30 on: photos 1 and 2 swapped on every board, level with Atlas.
+      const board = (p: string) => {
+        const ids = [1, 2, 3, 4, 5].map((n) => `${p}${n}`);
+        const pairs = {
+          ...Object.fromEntries(ids.map((id) => [id, id])),
+          [ids[0]]: ids[1],
+          [ids[1]]: ids[0],
+        };
+        return { ids, pairs, atlas: pairs };
+      };
+      keep("whereabout:match-up-daily", { boards: ["m", "n", "o"].map(board) });
     },
     { full: [before(1), before(2)], partly: before(3) },
   );

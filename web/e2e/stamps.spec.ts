@@ -108,6 +108,17 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
         atlasScore: 1000,
       });
       keep("whereabout:hedge-daily", { results: ["a", "b", "c", "d", "e"].map(hedged) });
+      // And Match up from 2026-11-30 on: photos 1 and 2 swapped on every board, level with Atlas.
+      const board = (p: string) => {
+        const ids = [1, 2, 3, 4, 5].map((n) => `${p}${n}`);
+        const pairs = {
+          ...Object.fromEntries(ids.map((id) => [id, id])),
+          [ids[0]]: ids[1],
+          [ids[1]]: ids[0],
+        };
+        return { ids, pairs, atlas: pairs };
+      };
+      keep("whereabout:match-up-daily", { boards: ["m", "n", "o"].map(board) });
     },
     { played: [pin("p1", "AU", 900), pin("p2", "NZ", 120), pin("p3", "PF", 3000)], day: yesterday },
   );

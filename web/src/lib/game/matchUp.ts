@@ -181,6 +181,28 @@ export function rightPairs(pairs: Pairs): number {
   return Object.entries(pairs).filter(([photo, place]) => photo === place).length;
 }
 
+/**
+ * Atlas's pairs for a board's records, in the order shown: each photo with the place its pin is
+ * paired with by `atlasMatch`, over the places in the order listed (`placeOrder`). Every record
+ * must carry Atlas's pin.
+ */
+export function atlasPairs(records: readonly GameRecord[]): Pairs {
+  const places = placeOrder(records);
+  const byId = new Map(records.map((r) => [r.photo.id, r.photo]));
+  const own = atlasMatch(
+    records.map((r) => r.atlas!),
+    places.map((id) => byId.get(id)!),
+  );
+  return Object.fromEntries(records.map((r, i) => [r.photo.id, places[own[i]]]));
+}
+
+/** A board once locked: its photos in the order shown, your pairs and Atlas's. */
+export interface LockedBoard {
+  ids: readonly string[];
+  pairs: Pairs;
+  atlas: Pairs;
+}
+
 interface Game {
   boards: readonly MatchBoard[];
   /** The board on screen. */
@@ -190,6 +212,8 @@ interface Game {
   atlasTotal: number;
   /** Right pairs on each board locked so far, yours and Atlas's. */
   scores: readonly { you: number; atlas: number }[];
+  /** Each board locked so far, with both sides' pairs. */
+  locked: readonly LockedBoard[];
 }
 
 export type MatchState =
@@ -211,7 +235,7 @@ export type MatchState =
   | (Game & { phase: "over" });
 
 export type MatchAction =
-  | { type: "start"; boards: readonly MatchBoard[] }
+  | { type: "start"; boards: readonly MatchBoard[]; from?: readonly LockedBoard[] }
   | { type: "select"; photo: string }
   | { type: "place"; place: string }
   | { type: "lock"; atlas: Pairs }
@@ -237,8 +261,18 @@ function nextUnpaired(ids: readonly string[], pairs: Pairs, from: string): strin
 export function matchReducer(state: MatchState, action: MatchAction): MatchState {
   switch (action.type) {
     case "start": {
-      const game: Game = { boards: action.boards, board: 0, total: 0, atlasTotal: 0, scores: [] };
-      return action.boards.length === 0 ? { ...game, phase: "over" } : matching(game);
+      // `from` picks a game back up: today's boards locked before a reload, the first of the deal.
+      const locked = (action.from ?? []).slice(0, action.boards.length);
+      const scores = locked.map((b) => ({ you: rightPairs(b.pairs), atlas: rightPairs(b.atlas) }));
+      const game: Game = {
+        boards: action.boards,
+        board: locked.length,
+        total: scores.reduce((sum, s) => sum + s.you, 0),
+        atlasTotal: scores.reduce((sum, s) => sum + s.atlas, 0),
+        scores,
+        locked,
+      };
+      return game.board >= action.boards.length ? { ...game, phase: "over" } : matching(game);
     }
     case "select": {
       if (state.phase !== "matching") return state;
@@ -267,6 +301,7 @@ export function matchReducer(state: MatchState, action: MatchAction): MatchState
       return {
         boards,
         board,
+        locked: [...state.locked, { ids, pairs, atlas: action.atlas }],
         phase: "revealed",
         pairs,
         atlas: action.atlas,
@@ -279,8 +314,8 @@ export function matchReducer(state: MatchState, action: MatchAction): MatchState
     }
     case "next": {
       if (state.phase !== "revealed") return state;
-      const { boards, total, atlasTotal, scores } = state;
-      const game: Game = { boards, board: state.board + 1, total, atlasTotal, scores };
+      const { boards, total, atlasTotal, scores, locked } = state;
+      const game: Game = { boards, board: state.board + 1, total, atlasTotal, scores, locked };
       return game.board >= boards.length ? { ...game, phase: "over" } : matching(game);
     }
   }

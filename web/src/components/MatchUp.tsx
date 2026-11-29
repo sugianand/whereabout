@@ -12,12 +12,13 @@ import {
 } from "react";
 
 import { isShortcut } from "@/lib/controls";
+import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import {
   BOARD,
   MATCH_MAX,
   PLACE_KEYS,
-  atlasMatch,
+  atlasPairs,
   boardVerdict,
   dealMatch,
   initialMatch,
@@ -25,11 +26,22 @@ import {
   matchReducer,
   placeOrder,
   rememberMatch,
-  type Pairs,
+  rightPairs,
+  type LockedBoard,
 } from "@/lib/game/matchUp";
+import {
+  dailyMatchBoards,
+  loadMatchDay,
+  matchDailyShare,
+  matchTotals,
+  rememberMatchDay,
+  resumeMatch,
+  settleMatch,
+} from "@/lib/game/matchDaily";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 
 import ControlsHelp from "./ControlsHelp";
+import { DailyRunResult } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
 
 type MatchUpProps = {
@@ -40,6 +52,13 @@ type MatchUpProps = {
   loadRecords?: (ids: string[]) => Promise<GameRecord[]>;
   /** For tests: the randomness that deals each game. */
   random?: () => number;
+  /**
+   * Today's game (src/lib/game/matchDaily.ts): the day's three boards, one try a day, picked
+   * back up after a reload at the first board not yet locked.
+   */
+  daily?: boolean;
+  /** For tests: the clock that picks today's game. */
+  now?: () => Date;
 };
 
 const LETTERS = PLACE_KEYS.map((k) => k.toUpperCase());
@@ -49,19 +68,36 @@ const LETTERS = PLACE_KEYS.map((k) => k.toUpperCase());
  * five places they were taken. Tap a photo, then its place; lock the board in once every photo
  * has one. Atlas pairs the same photos by its own pins.
  */
-export default function MatchUp({ deck, pool, loadRecords, random }: MatchUpProps) {
+export default function MatchUp({
+  deck,
+  pool,
+  loadRecords,
+  random,
+  daily = false,
+  now,
+}: MatchUpProps) {
   const [state, dispatch] = useReducer(matchReducer, initialMatch);
   const [best, setBest] = useState(0);
   const [bestBefore, setBestBefore] = useState(0);
   const [records, setRecords] = useState<ReadonlyMap<string, GameRecord>>(() => new Map());
   const [error, setError] = useState<string | null>(null);
+  // The day today's game was dealt for, kept when the clock passes midnight mid-game.
+  const [day, setDay] = useState<string | null>(null);
 
   const start = useCallback(() => {
+    if (daily) {
+      const today = runToday(now?.());
+      setDay(today);
+      const boards = dailyMatchBoards(pool, today);
+      const from = resumeMatch(boards, loadMatchDay(today)?.boards);
+      dispatch({ type: "start", boards, from });
+      return;
+    }
     const stored = loadBestMatch();
     setBest(stored);
     setBestBefore(stored);
     dispatch({ type: "start", boards: dealMatch(pool, random ?? Math.random) });
-  }, [pool, random]);
+  }, [daily, now, pool, random]);
 
   // The game is dealt in the browser after hydration, never at build time.
   useEffect(() => {
@@ -76,10 +112,14 @@ export default function MatchUp({ deck, pool, loadRecords, random }: MatchUpProp
 
   // The board on screen and the next, so the next board opens without waiting.
   const playing = state.phase === "matching" || state.phase === "revealed" ? state : null;
+  // A day already over shows its boards' places, so their records are fetched too.
+  const dayOver = state.phase === "over" && day ? state.locked : null;
   const wanted = useMemo(
     () =>
-      playing ? playing.boards.slice(playing.board, playing.board + 2).flatMap((b) => b.ids) : [],
-    [playing],
+      playing
+        ? playing.boards.slice(playing.board, playing.board + 2).flatMap((b) => b.ids)
+        : (dayOver?.flatMap((b) => [...b.ids]) ?? []),
+    [playing, dayOver],
   );
   const missing = wanted.filter((id) => !records.has(id)).join(",");
 
@@ -128,19 +168,18 @@ export default function MatchUp({ deck, pool, loadRecords, random }: MatchUpProp
 
   const lock = useCallback(() => {
     if (!matching || !complete || !boardRecords) return;
-    const pins = boardRecords.map((r) => r.atlas!);
-    const spots = places.map((id) => byId.get(id)!.photo);
-    const own = atlasMatch(pins, spots);
-    const atlas: Pairs = Object.fromEntries(
-      boardRecords.map((r, i) => [r.photo.id, places[own[i]]]),
-    );
+    const atlas = atlasPairs(boardRecords);
     const after = matchReducer(matching, { type: "lock", atlas });
-    // A whole game counts toward the best as its last board locks.
-    if (after.phase === "revealed" && after.board + 1 >= after.boards.length) {
+    if (day) {
+      // Kept as each board locks, so a reload can't take a board back. Today's game is played
+      // once for the day, apart from the free game's best.
+      if (after.phase === "revealed") rememberMatchDay(day, after.locked);
+    } else if (after.phase === "revealed" && after.board + 1 >= after.boards.length) {
+      // A whole game counts toward the best as its last board locks.
       setBest(rememberMatch(after.total));
     }
     dispatch({ type: "lock", atlas });
-  }, [matching, complete, boardRecords, places, byId]);
+  }, [matching, complete, boardRecords, day]);
 
   // 1 to 5 select a photo, A to E pair it with a place, G locks the board in. A layout effect,
   // so a key pressed the moment the board appears already counts.
@@ -165,7 +204,25 @@ export default function MatchUp({ deck, pool, loadRecords, random }: MatchUpProp
     return () => window.removeEventListener("keydown", onKey);
   }, [matching, board, places, lock]);
 
+  // The end opens at its top: on a phone the last board's answer card leaves the page scrolled
+  // down past where the score and the share will be.
+  const over = state.phase === "over";
+  useEffect(() => {
+    if (over) window.scrollTo?.({ top: 0 });
+  }, [over]);
+
   const letterOf = (place: string) => LETTERS[places.indexOf(place)];
+
+  if (dayOver && dayOver.length > 0) {
+    return (
+      <MatchDayResult
+        day={day!}
+        boards={settleMatch(dayOver, records)}
+        records={records}
+        now={now}
+      />
+    );
+  }
 
   if (state.phase === "over") {
     const none = state.boards.length === 0;
@@ -232,7 +289,7 @@ export default function MatchUp({ deck, pool, loadRecords, random }: MatchUpProp
       className="flex min-h-dvh w-full flex-col bg-ocean-deep"
       data-phase={revealed ? "revealed" : "matching"}
     >
-      <h1 className="sr-only">{`Whereabout: Match up, ${total} pairs right`}</h1>
+      <h1 className="sr-only">{`Whereabout: Match up${daily ? ", today" : ""}, ${total} pairs right`}</h1>
 
       <header className="flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6">
         <div className="min-w-0">
@@ -244,9 +301,15 @@ export default function MatchUp({ deck, pool, loadRecords, random }: MatchUpProp
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
             {playing
-              ? `Match up, board ${playing.board + 1} of ${playing.boards.length}${board?.continent ? `: five places in ${board.continent}` : ""}. Pair each photo with where it was taken.`
+              ? `Match up${daily ? " today" : ""}, board ${playing.board + 1} of ${playing.boards.length}${board?.continent ? `: five places in ${board.continent}` : ""}. Pair each photo with where it was taken.`
               : "Match up: pair each photo with where it was taken."}
           </p>
+          <Link
+            href={daily ? "/match-up" : "/match-up/daily"}
+            className="text-sm text-gold underline underline-offset-2 hover:brightness-110"
+          >
+            {daily ? "Free games" : "Today's game"}
+          </Link>
         </div>
         <div className="flex shrink-0 items-start gap-3">
           <GamesMenu screen="match-up" streakHref="/streak" />
@@ -256,10 +319,12 @@ export default function MatchUp({ deck, pool, loadRecords, random }: MatchUpProp
             <dd className="font-sign tabular text-3xl font-bold leading-none" aria-live="polite">
               {total}
             </dd>
-            <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
-              <dt>Best</dt>
-              <dd className="tabular">{best}</dd>
-            </div>
+            {!daily && (
+              <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
+                <dt>Best</dt>
+                <dd className="tabular">{best}</dd>
+              </div>
+            )}
           </dl>
         </div>
       </header>
@@ -527,5 +592,66 @@ function BoardCard({
         {last ? "See your score" : "Next board"}
       </button>
     </section>
+  );
+}
+
+/** Today's Match up once its last board is locked, on this visit or an earlier one. */
+function MatchDayResult({
+  day,
+  boards,
+  records,
+  now,
+}: {
+  day: string;
+  boards: readonly LockedBoard[];
+  records: ReadonlyMap<string, GameRecord>;
+  now?: () => Date;
+}) {
+  const { total, atlas } = matchTotals(boards);
+  const of = boards.length * BOARD;
+  const call =
+    total > atlas
+      ? "You out-matched it."
+      : total < atlas
+        ? "Atlas out-matched you."
+        : "Level with Atlas.";
+  return (
+    <DailyRunResult
+      game="Match up"
+      day={day}
+      unit="game"
+      headline={`${total} of ${of} pairs`}
+      summary={`Atlas paired ${atlas} of ${of} from its own pins. ${call}`}
+      shareText={(href) => matchDailyShare(day, boards, href)}
+      freeHref="/match-up"
+      now={now}
+    >
+      <ol className="mt-6 space-y-3" aria-label="Your boards">
+        {boards.map((b, i) => (
+          <li
+            key={b.ids[0]}
+            className="rounded-xl border border-graticule/70 px-3 py-2 text-sm"
+            data-testid="match-day-board"
+          >
+            <span className="block font-semibold text-chalk">
+              {`Board ${i + 1}: you ${rightPairs(b.pairs)}, Atlas ${rightPairs(b.atlas)}`}
+            </span>
+            <ul className="mt-1 space-y-0.5 text-chalk-dim">
+              {b.ids.map((id, k) => {
+                const place = records.get(id)?.photo.place ?? `Photo ${k + 1}`;
+                const said = records.get(b.pairs[id])?.photo.place;
+                return (
+                  <li key={id}>
+                    {b.pairs[id] === id
+                      ? `${place}: right`
+                      : `${place}: you said ${said ?? "another place"}`}
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </DailyRunResult>
   );
 }

@@ -10,6 +10,7 @@ import {
   BOARDS,
   MATCH_MAX,
   atlasMatch,
+  atlasPairs,
   boardVerdict,
   dealMatch,
   initialMatch,
@@ -128,6 +129,26 @@ describe("the places' order", () => {
       record("z", "FR", { lat: 0, lng: 0 }, null, "Évian, France"),
     ];
     expect(placeOrder(recs)).toEqual(["y", "z", "x"]);
+  });
+});
+
+describe("Atlas's pairs on a board", () => {
+  it("pairs each photo by its pin over the places in listed order", () => {
+    // Atlas pins Oslo's photo on Rome and Rome's on Oslo; the other three on their own places.
+    const recs = [
+      record("oslo", "NO", { lat: 59.9, lng: 10.7 }, { lat: 41.9, lng: 12.5 }, "Oslo"),
+      record("rome", "IT", { lat: 41.9, lng: 12.5 }, { lat: 59.9, lng: 10.7 }, "Rome"),
+      record("lisbon", "PT", { lat: 38.7, lng: -9.1 }, undefined, "Lisbon"),
+      record("athens", "GR", { lat: 37.98, lng: 23.7 }, undefined, "Athens"),
+      record("warsaw", "PL", { lat: 52.2, lng: 21 }, undefined, "Warsaw"),
+    ];
+    expect(atlasPairs(recs)).toEqual({
+      oslo: "rome",
+      rome: "oslo",
+      lisbon: "lisbon",
+      athens: "athens",
+      warsaw: "warsaw",
+    });
   });
 });
 
@@ -291,6 +312,41 @@ describe("a game", () => {
         { you: 5, atlas: 0 },
       ],
     });
+  });
+
+  it("keeps each locked board's photos and both sides' pairs", () => {
+    const yours = { a: "b", b: "a", c: "c", d: "d", e: "e" };
+    const atlas = Object.fromEntries(boards[0].ids.map((id) => [id, id]));
+    const s = run(
+      initialMatch,
+      { type: "start", boards },
+      ...pairAll(boards[0].ids, ["b", "a", "c", "d", "e"]),
+      { type: "lock", atlas },
+      { type: "next" },
+    );
+    expect(s).toMatchObject({ locked: [{ ids: boards[0].ids, pairs: yours, atlas }] });
+  });
+
+  it("picks a game back up after the boards already locked", () => {
+    const same = Object.fromEntries(boards[0].ids.map((id) => [id, id]));
+    const from = [{ ids: boards[0].ids, pairs: { ...same, a: "b", b: "a" }, atlas: same }];
+    const s = run(initialMatch, { type: "start", boards, from });
+    expect(s).toMatchObject({
+      phase: "matching",
+      board: 1,
+      selected: "f",
+      total: 3,
+      atlasTotal: 5,
+      scores: [{ you: 3, atlas: 5 }],
+      locked: from,
+    });
+  });
+
+  it("is over at once when every board was already locked", () => {
+    const pairs = (ids: readonly string[]) => Object.fromEntries(ids.map((id) => [id, id]));
+    const from = boards.map((b) => ({ ids: b.ids, pairs: pairs(b.ids), atlas: pairs(b.ids) }));
+    const s = run(initialMatch, { type: "start", boards, from });
+    expect(s).toMatchObject({ phase: "over", board: 2, total: 10, atlasTotal: 10 });
   });
 
   it("counts right pairs", () => {

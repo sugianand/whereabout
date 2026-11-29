@@ -529,8 +529,19 @@ pins land nearer the right place than the other four. Still the static site with
   phone opens it from the Games menu, plays three boards against the catalog's real places, finds
   the best in the Games menu and fits a 320px phone; it joins the axe audit paired and answered, the
   controls sheets and the Games menu's 360px check)
-- [ ] Web: today's Match up: the same three boards for everyone each UTC day, one try, kept after
+- [x] Web: today's Match up: the same three boards for everyone each UTC day, one try, kept after
   every board so a reload resumes it, shared as a square per pair that names no place, on Today
+  (`/match-up/daily`; `web/src/lib/game/matchDaily.ts`: `dailyMatchBoards` deals with `dealMatch`
+  from a seed hashed from `whereabout:match-up:<day>`; the reducer keeps each locked board's photos
+  and both sides' pairs and `start` takes `from` to pick a game back up; `parseMatchDay` reads a
+  board back only when both pairings are whole pairings of its own five photos and no photo is on
+  two boards; `resumeMatch` keeps kept boards only while they are the boards the day deals in their
+  place; `settleMatch` works Atlas's pairs out again from its pins (`atlasPairs`) once a board's
+  records arrive; the share is both counts and a row of 🟩/🟥 a board. Today lists it from
+  2026-11-30 with a Beat Atlas stamp. Unit tests for the deal, the store and its junk, resuming,
+  settling and the share; component tests play two boards across a reload and show a forged kept
+  day with Atlas's real pairing; e2e on desktop and phone plays the day across a reload, checks the
+  share names no place, shows the day again after a reload, and fits 320px; axe on the new page)
 - [ ] Web: challenge a friend to Match up: the same boards from a link, with the friend's pairing
   shown beside yours on each answer, *Send yours back* and a head-to-head picture
 - [ ] Web: your mix-ups on Match up: on Your map, the places you paired wrong most often against

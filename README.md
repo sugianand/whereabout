@@ -196,6 +196,12 @@ real place, and Atlas pairs the same board from its own pins: of all 120 ways to
 five places, it takes the one that puts its pins nearest their places in total, so it never sees a
 place's name, only where it is. Three boards a game, a different continent each, a point a right
 pair; your best game is kept in your browser and shown in the Games menu.
+**Today's game** (at `/match-up/daily`, on Today from 2026-11-30) deals everyone the same three
+boards on the same UTC day, one try a day. Each board is kept as it locks, so a reload picks up at
+the next board and can't take one back; Atlas's pairs on a kept day are worked out again from its
+pins rather than read from storage. Today sets your pairs against Atlas's, for a *Beat Atlas*
+stamp, and the share line is both counts and a row of squares a board, right or wrong, naming no
+place.
 **Name the country** (at `/name-country`, in the Games menu) shows one photo and four countries from
 the same continent, drawn from the countries the globe draws: tap the right one, or press 1 to 4,
 and go on until your first miss. Atlas picks too, the name it gave the most of the four, and the
