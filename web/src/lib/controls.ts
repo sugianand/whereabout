@@ -40,6 +40,7 @@ export type HelpScreen =
   | "trust-atlas"
   | "hedge"
   | "fooled-atlas"
+  | "match-up"
   | "name-country"
   | "line-up"
   | "close-up"
@@ -425,6 +426,42 @@ export const CONTROLS: Record<HelpScreen, readonly ControlGroup[]> = {
       ],
     },
   ],
+  "match-up": [
+    {
+      title: "Match up",
+      controls: [
+        {
+          id: "photo",
+          does: "Choose the 1st to 5th photo to pair",
+          keys: [k("1"), k("2"), k("3"), k("4"), k("5")],
+          mouse: "Click a photo",
+          touch: "Tap a photo",
+        },
+        {
+          id: "place",
+          does: "Pair the chosen photo with place A to E",
+          keys: [k("A", "a"), k("B", "b"), k("C", "c"), k("D", "d"), k("E", "e")],
+          mouse: "Click a place",
+          touch: "Tap a place",
+        },
+        {
+          id: "lock",
+          does: "Lock the board in, once every photo has a place",
+          keys: [k("G", "g")],
+          mouse: "Lock in",
+          touch: "Lock in",
+        },
+        {
+          id: "next",
+          does: "Next board, from the answer",
+          keys: [k("Enter")],
+          mouse: "Next board",
+          touch: "Next board",
+        },
+        HELP,
+      ],
+    },
+  ],
   "name-country": [
     PHOTO_CONTROLS,
     {
@@ -616,6 +653,7 @@ export const SCREEN_TITLES: Record<HelpScreen, string> = {
   "trust-atlas": "Controls for Trust Atlas?",
   hedge: "Controls for Hedge your bets",
   "fooled-atlas": "Controls for Which fooled Atlas?",
+  "match-up": "Controls for Match up",
   "name-country": "Controls for Name the country",
   "line-up": "Controls for Line them up",
   "close-up": "Controls for Close-up",

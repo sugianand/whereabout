@@ -60,6 +60,7 @@ const FIRST_SCREENS = [
   "./trust-atlas",
   "./hedge",
   "./fooled-atlas",
+  "./match-up",
   "./bullseye/daily",
   "./spot-the-clue/daily",
   "./trust-atlas/daily",
@@ -231,6 +232,18 @@ for (const colorScheme of ["dark", "light"] as const) {
     });
 
     // Which fooled Atlas?'s answer card sits over both photos, each tagged with Atlas's miss.
+    // Match up's answer tags every photo with its place and Atlas's pairing.
+    test("match up passes axe with a board paired and at its first answer", async ({ page }) => {
+      await page.goto("./match-up");
+      const places = page.getByTestId("match-place");
+      await expect(places).toHaveCount(5);
+      for (const place of await places.all()) await place.click();
+      await expectAccessible(page, "match up paired");
+      await page.getByRole("button", { name: "Lock in" }).click();
+      await expect(page.getByTestId("match-answer")).toHaveCount(5);
+      await expectAccessible(page, "match up answer");
+    });
+
     // The pick then shows on Your map's What fools Atlas.
     test("which fooled atlas passes axe at its first answer, and What fools Atlas after it", async ({
       page,

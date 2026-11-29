@@ -11,6 +11,7 @@ import { continentMap } from "./clueMix";
 import { buildDeck, gameRecords } from "./deck";
 import { fooledIds } from "./fooledAtlas";
 import { hedgeIds } from "./hedge";
+import { matchCountries } from "./matchUp";
 import { nameIds } from "./nameCountry";
 import { groundMap } from "./onTheGround";
 import { spotIds } from "./spotClue";
@@ -82,3 +83,10 @@ export const bundledHedgeIds = hedgeIds(bundledRecords);
  * off Atlas was arrives with each photo's record, so the page never carries the answers.
  */
 export const bundledFooledIds = fooledIds(bundledRecords);
+
+/**
+ * The photos Match up can deal, by their country: those Atlas pinned (`matchCountries`), so a
+ * board can be five countries of one continent. Each photo's place and Atlas's pin arrive with
+ * its record.
+ */
+export const bundledMatchCountries = matchCountries(bundledRecords);

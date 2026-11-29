@@ -93,6 +93,11 @@ const BLURBS: Record<QuickMode, { name: string; blurb: string }> = {
     blurb:
       "Four countries and ten chips: spread them the way you rate the odds, scored by a rule that pays an honest hedge. Five photos against Atlas's own probabilities.",
   },
+  "match-up": {
+    name: "Match up",
+    blurb:
+      "Five photos from one continent and the five places they were taken: pair them up. Three boards, against Atlas pairing them by its own pins.",
+  },
   "fooled-atlas": {
     name: "Which fooled Atlas?",
     blurb:
@@ -259,6 +264,7 @@ export default function QuickGames({
           "trust-atlas",
           "hedge",
           "fooled-atlas",
+          "match-up",
           "name-country",
           "line-up",
           "close-up",

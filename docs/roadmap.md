@@ -503,6 +503,41 @@ odds beside a model's probabilities on the same photos. Still the static site wi
   roller; e2e on desktop and phone goes all in on five photos from the Stamps link, earns High
   roller, finds both totals on Bookmaker and fits 320px)
 
+## Milestone 30 — Match up: five photos, five places
+
+A game about telling places apart rather than finding one: five photos from five countries of one
+continent and the five places they were taken, to pair up. Sweden against Italy, not Sweden against
+Peru, so the skill is the small differences in light, building and land within a continent. Atlas
+pairs the same board from its own pins by an optimal assignment, so every board shows whether its
+pins land nearer the right place than the other four. Still the static site with no accounts.
+
+- [x] Web: Match up: `/match-up` deals three boards, each five photos Atlas pinned from five
+  different countries of one continent (a different continent a board while enough have five
+  countries) and their five places listed A to E by name; tap a photo then a place, or 1 to 5 then
+  A to E, and G locks the board in once every photo has one. The answer marks each pair with its
+  real place and Atlas's pairing; a point a right pair, fifteen a game, the best kept and shown in
+  the Games menu (`web/src/lib/game/matchUp.ts`: `matchCountries` keeps the photos Atlas pinned, by
+  country, into `bundledMatchCountries` at build time; `dealMatch` shuffles continents with five or
+  more countries and draws one photo each from five of their countries, never a photo twice, falling
+  back to the whole world; `placeOrder` lists the places by name; `atlasMatch` tries all 120
+  pairings of five pins with five places and keeps the least total great-circle distance, ties to
+  the first; a pure `matchReducer` where pairing a place again moves it and the selection moves to
+  the next unpaired photo; the best under `whereabout:match-up-best`. Unit tests for the pool, the
+  deal over the real catalog and small pools, the order, Atlas's pairing (including a case where
+  each pin's nearest place isn't the best pairing), the reducer and the best; component tests play
+  two boards by tap and one by keys, refuse to lock early and keep a better best; e2e on desktop and
+  phone opens it from the Games menu, plays three boards against the catalog's real places, finds
+  the best in the Games menu and fits a 320px phone; it joins the axe audit paired and answered, the
+  controls sheets and the Games menu's 360px check)
+- [ ] Web: today's Match up: the same three boards for everyone each UTC day, one try, kept after
+  every board so a reload resumes it, shared as a square per pair that names no place, on Today
+- [ ] Web: challenge a friend to Match up: the same boards from a link, with the friend's pairing
+  shown beside yours on each answer, *Send yours back* and a head-to-head picture
+- [ ] Web: your mix-ups on Match up: on Your map, the places you paired wrong most often against
+  each other, with how often Atlas's pins mixed up the same pair, from counts the browser keeps
+- [ ] Web: Match up stamps: one for a whole game of fifteen, and one for out-pairing Atlas over at
+  least ten boards, in a group on Stamps with progress
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

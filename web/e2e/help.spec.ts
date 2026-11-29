@@ -409,6 +409,36 @@ test.describe("on a keyboard", () => {
     await expect(card).toBeVisible();
   });
 
+  test("? lists Match up's controls, and every one of its keys works", async ({ page }) => {
+    await page.goto("./match-up");
+    const places = page.getByTestId("match-place");
+    await expect(places).toHaveCount(5);
+    await expect(places.first()).toBeEnabled();
+    const sheet = await openWithKey(page, "Controls for Match up");
+    await expectSheetLists(sheet, "match-up", false);
+    // A pressed in the sheet doesn't pair a photo behind it.
+    await page.keyboard.press("a");
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(page.getByTestId("match-place").filter({ hasText: /Photo \d$/ })).toHaveCount(0);
+
+    // 1 to 5 choose a photo and A to E pair it; G locks the board in, Enter moves on.
+    const photos = keysOf("match-up", "photo");
+    const letters = keysOf("match-up", "place");
+    expect(photos).toEqual(["1", "2", "3", "4", "5"]);
+    expect(letters).toEqual(["a", "b", "c", "d", "e"]);
+    for (let i = 0; i < 5; i++) {
+      await page.keyboard.press(photos[4 - i]);
+      await page.keyboard.press(letters[i]);
+    }
+    await expect(page.getByTestId("match-place").filter({ hasText: /Photo \d$/ })).toHaveCount(5);
+    const card = page.getByRole("region").filter({ has: page.getByRole("heading", { level: 2 }) });
+    await page.keyboard.press(keysOf("match-up", "lock")[0]);
+    await expect(card.getByRole("button", { name: "Next board" })).toBeFocused();
+    await page.keyboard.press(keysOf("match-up", "next")[0]);
+    await expect(page.getByText(/board 2 of 3/)).toBeVisible();
+  });
+
   test("? lists Left or right?'s controls, and every one of its keys works", async ({ page }) => {
     await page.goto("./left-right");
     await expect(page.getByRole("button", { name: "Left: they drive on the left" })).toBeEnabled();
@@ -647,6 +677,7 @@ test.describe("on a touch screen", () => {
     ["trust-atlas", "./trust-atlas", "Controls for Trust Atlas?"],
     ["hedge", "./hedge", "Controls for Hedge your bets"],
     ["fooled-atlas", "./fooled-atlas", "Controls for Which fooled Atlas?"],
+    ["match-up", "./match-up", "Controls for Match up"],
   ] as const) {
     test(`the help button lists ${screen}'s gestures on screen`, async ({ page }) => {
       await page.goto(path);

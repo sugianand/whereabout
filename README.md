@@ -188,6 +188,14 @@ run to beat and Atlas's tally beside it; on the pair that ended your run the fri
 you picked once they have, a friend who gets past it plays on through the rest of the photos Atlas
 pinned, and the end offers *Send yours back* and a head-to-head picture. A challenge never counts
 toward your best.
+**Match up** (at `/match-up`, in the Games menu) deals five photos from five different countries
+of one continent and lists the five places they were taken, A to E by name: tap a photo (or press 1
+to 5), then its place (or A to E), and lock the board in once every photo has one (G). Pairing a
+place again moves it to the new photo. The answer marks each pair right or wrong with the photo's
+real place, and Atlas pairs the same board from its own pins: of all 120 ways to pair five pins with
+five places, it takes the one that puts its pins nearest their places in total, so it never sees a
+place's name, only where it is. Three boards a game, a different continent each, a point a right
+pair; your best game is kept in your browser and shown in the Games menu.
 **Name the country** (at `/name-country`, in the Games menu) shows one photo and four countries from
 the same continent, drawn from the countries the globe draws: tap the right one, or press 1 to 4,
 and go on until your first miss. Atlas picks too, the name it gave the most of the four, and the

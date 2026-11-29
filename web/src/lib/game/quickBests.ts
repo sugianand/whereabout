@@ -4,7 +4,7 @@
  *
  * Nothing new is stored here. Each mode keeps its own best under its own key (blitz.ts,
  * streak.ts, survival.ts, furtherNorth.ts, oddOneOut.ts, howFar.ts, whichWay.ts, hotCold.ts, bullseye.ts,
- * spotClue.ts, trustAtlas.ts, hedge.ts, fooledAtlas.ts, nameCountry.ts, lineUp.ts, closeUp.ts, leftRight.ts,
+ * spotClue.ts, trustAtlas.ts, hedge.ts, fooledAtlas.ts, matchUp.ts, nameCountry.ts, lineUp.ts, closeUp.ts, leftRight.ts,
  * whichClimate.ts, clueMix.ts, onTheGround.ts); this only reads them back through the
  * same loaders, so a value a mode would refuse (a negative streak, junk JSON) is refused here too.
  */
@@ -26,6 +26,7 @@ import { loadBestOdd } from "./oddOneOut";
 import { GROUND_PHOTOS, loadBestGround } from "./onTheGround";
 import { loadBestFooled } from "./fooledAtlas";
 import { loadBestHedge } from "./hedge";
+import { MATCH_MAX, loadBestMatch } from "./matchUp";
 import { regionSlug } from "./regions";
 import { loadBestSpot } from "./spotClue";
 import { loadBestStreak } from "./streak";
@@ -49,6 +50,7 @@ export const QUICK_MODES = [
   "trust-atlas",
   "hedge",
   "fooled-atlas",
+  "match-up",
   "name-country",
   "line-up",
   "close-up",
@@ -92,6 +94,8 @@ export interface QuickBests {
   hedge: number | null;
   /** The longest run of pairs called. */
   "fooled-atlas": number | null;
+  /** The most pairs right in a whole game. */
+  "match-up": number | null;
   /** The longest run of countries named. */
   "name-country": number | null;
   /** The most photos put in place in a whole game. */
@@ -122,6 +126,7 @@ export const NO_BESTS: QuickBests = {
   "trust-atlas": null,
   hedge: null,
   "fooled-atlas": null,
+  "match-up": null,
   "name-country": null,
   "line-up": null,
   "close-up": null,
@@ -165,6 +170,7 @@ export function loadQuickBests(): QuickBests {
     "trust-atlas": positive(loadBestTrust()),
     hedge: positive(loadBestHedge()),
     "fooled-atlas": positive(loadBestFooled()),
+    "match-up": positive(loadBestMatch()),
     "name-country": positive(loadBestName()),
     "line-up": positive(loadBestLine()),
     "close-up": positive(loadBestClose()),
@@ -212,6 +218,10 @@ export function bestLine(mode: QuickMode, bests: QuickBests): string | null {
     case "on-the-ground": {
       const n = bests[mode];
       return n === null ? null : `Best: ${n} of ${GROUND_PHOTOS} right`;
+    }
+    case "match-up": {
+      const n = bests[mode];
+      return n === null ? null : `Best: ${n} of ${MATCH_MAX} pairs`;
     }
     case "trust-atlas": {
       const n = bests[mode];

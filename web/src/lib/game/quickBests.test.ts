@@ -20,6 +20,7 @@ import { BEST_SPOT_KEY } from "./spotClue";
 import { BEST_HEDGE_KEY } from "./hedge";
 import { BEST_TRUST_KEY } from "./trustAtlas";
 import { BEST_FOOLED_KEY } from "./fooledAtlas";
+import { BEST_MATCH_KEY } from "./matchUp";
 import { BEST_WAY_KEY } from "./whichWay";
 
 afterEach(() => localStorage.clear());
@@ -44,6 +45,7 @@ describe("loadQuickBests", () => {
     localStorage.setItem(BEST_TRUST_KEY, "8");
     localStorage.setItem(BEST_HEDGE_KEY, "3640");
     localStorage.setItem(BEST_FOOLED_KEY, "6");
+    localStorage.setItem(BEST_MATCH_KEY, "12");
     localStorage.setItem(BEST_NAME_KEY, "7");
     localStorage.setItem(BEST_LINE_KEY, "14");
     localStorage.setItem(BEST_CLOSE_KEY, "11");
@@ -65,6 +67,7 @@ describe("loadQuickBests", () => {
       "trust-atlas": 8,
       hedge: 3640,
       "fooled-atlas": 6,
+      "match-up": 12,
       "name-country": 7,
       "line-up": 14,
       "close-up": 11,
@@ -136,6 +139,7 @@ describe("bestLine", () => {
     "trust-atlas": 8,
     hedge: 3640,
     "fooled-atlas": 6,
+    "match-up": 12,
     "name-country": 7,
     "line-up": 14,
     "close-up": 11,
@@ -159,6 +163,7 @@ describe("bestLine", () => {
     expect(bestLine("trust-atlas", bests)).toBe("Best: 8 of 10 called right");
     expect(bestLine("hedge", bests)).toBe("Best: 3,640 points");
     expect(bestLine("fooled-atlas", bests)).toBe("Best: 6 in a row");
+    expect(bestLine("match-up", bests)).toBe("Best: 12 of 15 pairs");
     expect(bestLine("name-country", bests)).toBe("Best: 7 in a row");
     expect(bestLine("line-up", bests)).toBe("Best: 14 of 20 in place");
     expect(bestLine("close-up", bests)).toBe("Best: 11 of 15 points");
