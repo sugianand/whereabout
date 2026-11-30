@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -259,8 +260,9 @@ export default function SpotClue({
     dispatch({ type: "next" });
   }, []);
 
-  // The arrow keys move the square and G locks it in, wherever focus is but a text field.
-  useEffect(() => {
+  // The arrow keys move the square and G locks it in, wherever focus is but a text field. A
+  // layout effect, so a key pressed the moment the grid appears already counts.
+  useLayoutEffect(() => {
     if (!ready || !looked) return;
     const onKey = (e: KeyboardEvent) => {
       if (!isShortcut(e)) return;

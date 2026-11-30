@@ -100,6 +100,34 @@ describe("SpotClue", () => {
     expect(screen.getByText("1,000", { selector: "dd" })).toBeInTheDocument();
   });
 
+  it("counts an arrow pressed the moment the grid appears", async () => {
+    // The first photo's grid lands on the page outside any act(), as it does in a browser once
+    // its record arrives. An arrow pressed in the same instant, before React's passive effects
+    // would have run, still moves the square: the listener is attached as the grid renders.
+    let pressed = false;
+    const observer = new MutationObserver(() => {
+      const lock = [...document.querySelectorAll("button")].find(
+        (b) => b.textContent === "Lock in row 2, column 2",
+      );
+      if (pressed || !lock) return;
+      pressed = true;
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    try {
+      const game = gameFor(RECORDS);
+      render(
+        <SpotClue deck={game.deck} ids={IDS} loadRecords={game.loadRecords} random={() => 0} />,
+      );
+      await waitFor(() => expect(pressed).toBe(true));
+      expect(
+        await screen.findByRole("button", { name: "Lock in row 3, column 2" }),
+      ).toBeInTheDocument();
+    } finally {
+      observer.disconnect();
+    }
+  });
+
   it("scores a tapped square by how much it told Atlas, and marks the hottest apart", async () => {
     await setup();
     fireEvent.click(screen.getByRole("button", { name: "Row 1, column 1" }));
