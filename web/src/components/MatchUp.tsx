@@ -51,6 +51,7 @@ import {
   parseMatchChallenge,
   type MatchChallenge,
 } from "@/lib/game/matchChallenge";
+import { keepMatchBoard } from "@/lib/game/matchMixUps";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 import { sendShare, type ShareOutcome } from "@/lib/share";
 
@@ -228,6 +229,8 @@ export default function MatchUp({
     if (!matching || !complete || !boardRecords) return;
     const atlas = atlasPairs(boardRecords);
     const after = matchReducer(matching, { type: "lock", atlas });
+    // Every board counts toward your mix-ups on Your map as it locks, whatever the game.
+    if (after.phase === "revealed") keepMatchBoard(after.locked[after.locked.length - 1], pool);
     if (day) {
       // Kept as each board locks, so a reload can't take a board back. Today's game is played
       // once for the day, apart from the free game's best.
@@ -238,7 +241,7 @@ export default function MatchUp({
       setBest(rememberMatch(after.total));
     }
     dispatch({ type: "lock", atlas });
-  }, [matching, complete, boardRecords, day, challenge]);
+  }, [matching, complete, boardRecords, day, challenge, pool]);
 
   // 1 to 5 select a photo, A to E pair it with a place, G locks the board in. A layout effect,
   // so a key pressed the moment the board appears already counts.

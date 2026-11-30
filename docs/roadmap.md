@@ -557,8 +557,19 @@ pins land nearer the right place than the other four. Still the static site with
   the outcome, the message and the head-to-head; component tests play a challenge by tap, set two
   broken links aside and send a free game's link; e2e on desktop and phone sends a real game's link,
   plays it as the friend, sends it back with the picture, sets a broken link aside and fits 320px)
-- [ ] Web: your mix-ups on Match up: on Your map, the places you paired wrong most often against
+- [x] Web: your mix-ups on Match up: on Your map, the places you paired wrong most often against
   each other, with how often Atlas's pins mixed up the same pair, from counts the browser keeps
+  (*Places you mix up*; `web/src/lib/game/matchMixUps.ts`: every board is kept once as it locks,
+  free games, challenges and today's alike, under `whereabout:match-up-boards`, as its five
+  countries in the order shown and both pairings as positions, the newest 200 kept; places are
+  read as countries, since a place is one photo and rarely comes back while two countries meet on
+  board after board; two countries count as mixed up once on a board when either was given the
+  other's place, out of the boards both were on, and the same from Atlas's pairing of that board;
+  ties go to the higher share, then the pair Atlas got right. Unit tests for the log, its junk and
+  cap, every real catalog deal, a swap counted once and a ring as each of its pairs, the ties and
+  the words; component tests for the empty, all-right and mixed-up sections and that the game and
+  today's game keep each board once across a reload; e2e on desktop and phone swaps a pair on two
+  boards, finds both pairs and Atlas's on Your map and fits 320px; axe on the section)
 - [ ] Web: Match up stamps: one for a whole game of fifteen, and one for out-pairing Atlas over at
   least ten boards, in a group on Stamps with progress
 

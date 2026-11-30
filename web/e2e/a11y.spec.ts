@@ -234,7 +234,10 @@ for (const colorScheme of ["dark", "light"] as const) {
 
     // Which fooled Atlas?'s answer card sits over both photos, each tagged with Atlas's miss.
     // Match up's answer tags every photo with its place and Atlas's pairing.
-    test("match up passes axe with a board paired and at its first answer", async ({ page }) => {
+    // The locked board then shows on Your map's Places you mix up.
+    test("match up passes axe with a board paired, at its first answer, and Places you mix up after it", async ({
+      page,
+    }) => {
       await page.goto("./match-up");
       const places = page.getByTestId("match-place");
       await expect(places).toHaveCount(5);
@@ -243,6 +246,9 @@ for (const colorScheme of ["dark", "light"] as const) {
       await page.getByRole("button", { name: "Lock in" }).click();
       await expect(page.getByTestId("match-answer")).toHaveCount(5);
       await expectAccessible(page, "match up answer");
+      await page.goto("./map");
+      await expect(page.getByTestId("match-mix-ups-line")).toBeVisible();
+      await expectAccessible(page, "places you mix up");
     });
 
     // The pick then shows on Your map's What fools Atlas.

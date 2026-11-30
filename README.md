@@ -412,7 +412,11 @@ right; each call counted once as it is made, in every kind of game (only counts 
 **your odds**: over every Hedge your bets photo, how often a country was the right one by how many
 chips you put on it (1–2, 3–4, 5–7 or 8–10), beside Atlas's own chips on the same photos, with how
 many points each side's chips were off the real odds on average (each bet counted once as it is
-placed, in every kind of game; only counts are kept). Then **head to head with friends**: every friend's challenge you've answered from a link,
+placed, in every kind of game; only counts are kept). Then **places you mix up**: the countries
+you've paired wrong against each other most often in Match up, each with how many of the boards
+they were both on you mixed them up and how many Atlas's pins did, over your last 200 boards
+(each board kept once as it locks, in every kind of game, as its five countries and both
+pairings; never a photo). Then **head to head with friends**: every friend's challenge you've answered from a link,
 in any game, won, lost or tied, grouped by game with each result in its own units, a link to
 play theirs again and *Send a rematch*, which sends your result on it back. It is kept only in
 your browser.

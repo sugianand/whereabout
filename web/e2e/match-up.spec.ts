@@ -102,6 +102,67 @@ test("Match up pairs three boards by tap against the catalog's real places, and 
   expect(errors).toEqual([]);
 });
 
+test("a swapped pair shows on Your map's Places you mix up, beside Atlas's pins, and fits a 320px phone", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("./match-up");
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading", { level: 2 }) });
+  // Each board's photos, and the place Atlas gave each, read off its answers.
+  const boards: { ids: string[]; atlas: string[] }[] = [];
+  for (let board = 0; board < 2; board++) {
+    const ids = await boardReady(page);
+    const letters = await page
+      .getByTestId("match-place")
+      .evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.place!));
+    // Photos 1 and 2 swapped on both boards; the rest right.
+    for (const id of [ids[1], ids[0], ...ids.slice(2)]) await placeOf(page, id).click();
+    await page.getByRole("button", { name: "Lock in" }).click();
+    await expect(page.getByTestId("match-answer")).toHaveCount(5);
+    const atlas: string[] = [];
+    for (const [i, id] of ids.entries()) {
+      const text = (await page.getByTestId(`match-photo-${i + 1}`).textContent()) ?? "";
+      const said = /Atlas said ([A-E])/.exec(text);
+      atlas.push(said ? letters["ABCDE".indexOf(said[1])] : id);
+    }
+    boards.push({ ids, atlas });
+    if (board === 0) await card.getByRole("button", { name: "Next board" }).click();
+  }
+
+  // Leave mid-game: both locked boards already count.
+  await page.goto("./map");
+  const section = page.getByTestId("match-mix-ups");
+  await expect(section.getByRole("heading", { name: "Places you mix up" })).toBeVisible();
+  const atlasRight = boards.reduce(
+    (n, b) => n + b.ids.filter((id, i) => b.atlas[i] === id).length,
+    0,
+  );
+  await expect(page.getByTestId("match-mix-ups-line")).toHaveText(
+    `Over 2 boards you paired 6 of 10 right; Atlas's pins, ${atlasRight}.`,
+  );
+  const country = (id: string) => BY_ID.get(id)!.country.toUpperCase();
+  for (const { ids, atlas } of boards) {
+    const pair = [ids[0], ids[1]].map(country).sort().join("|");
+    // Atlas mixed the same two up when it gave either photo the other's place.
+    const mixed = atlas[0] === ids[1] || atlas[1] === ids[0];
+    const item = page.locator(`[data-testid="match-mix-up"][data-pair="${pair}"]`);
+    // The two boards are on different continents, so each pair met on one board.
+    await expect(item).toHaveAttribute("data-boards", "1");
+    await expect(item).toHaveAttribute("data-you", "1");
+    await expect(item).toHaveAttribute("data-atlas", mixed ? "1" : "0");
+    await expect(item).toContainText(
+      mixed ? "Atlas's pins did on every one." : "Atlas's pins never did.",
+    );
+  }
+  const first = (await page.getByTestId("match-mix-up").first().boundingBox())!;
+  expect(first.x + first.width).toBeLessThanOrEqual(321);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await section.getByRole("link", { name: "Play Match up" }).click();
+  await expect(page).toHaveURL(/\/match-up\/?$/);
+});
+
 test("a 320px phone fits a whole board and its answer without scrolling sideways", async ({
   page,
 }) => {

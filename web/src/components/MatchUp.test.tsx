@@ -11,6 +11,7 @@ import {
   matchCountries,
   rightPairs,
 } from "@/lib/game/matchUp";
+import { loadMatchBoards } from "@/lib/game/matchMixUps";
 import { gameFor } from "@/test/deck";
 
 import MatchUp from "./MatchUp";
@@ -149,6 +150,14 @@ describe("Match up", () => {
     expect(screen.getByTestId("match-final")).toHaveTextContent("Atlas paired 8 of 10");
     expect(screen.getByText("That's your new best!")).toBeInTheDocument();
     expect(loadBestMatch()).toBe(8);
+    // Both boards count toward Your map's mix-ups: their countries, your pairs and Atlas's.
+    const kept = loadMatchBoards();
+    expect(kept.map((b) => b.countries)).toEqual(
+      [ids, second].map((b) => b.map((id) => id.toUpperCase())),
+    );
+    expect(kept[0].you).toEqual([0, 1, 2, 4, 3]);
+    expect(kept[1].you).toEqual([0, 1, 2, 3, 4]);
+    expect(kept.flatMap((b) => b.atlas.filter((j, i) => i === j)).length).toBe(8);
   });
 
   it("plays a board from the keyboard", async () => {
@@ -277,6 +286,10 @@ describe("today's Match up", () => {
     );
     // The free game's best is untouched.
     expect(loadBestMatch()).toBe(4);
+    // Each board counts toward the mix-ups once, as it locked, the reload adding none.
+    expect(loadMatchBoards().map((b) => b.countries[0])).toEqual(
+      TODAY.map((b) => b.ids[0].toUpperCase()),
+    );
   });
 
   it("shows a finished day instead of dealing it again, with Atlas's pairs from its pins", async () => {
