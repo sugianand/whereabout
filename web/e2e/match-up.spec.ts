@@ -460,3 +460,57 @@ test("a Match up challenge's answers and end buttons fit a 320px phone", async (
   }
   await fits();
 });
+
+test("a whole game paired right earns Perfect match, with every board counted toward Fine print", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+
+  await page.goto("./stamps");
+  await expect(page.getByRole("heading", { name: "Match up", level: 2 })).toBeVisible();
+  const perfect = page.getByTestId("stamp-match-perfect");
+  await expect(perfect).toHaveAttribute("data-earned", "false");
+  await expect(page.getByTestId("stamp-match-perfect-progress")).toHaveText("0 of 15 pairs");
+  await expect(page.getByTestId("stamp-match-fine-print-progress")).toHaveText(
+    "0 of 10 boards locked",
+  );
+
+  await page
+    .getByTestId("stamps-match-intro")
+    .getByRole("link", { name: "Match up", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/match-up\/?$/);
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading", { level: 2 }) });
+  for (let board = 0; board < 3; board++) {
+    const ids = await boardReady(page);
+    for (const id of ids) await placeOf(page, id).click();
+    await page.getByRole("button", { name: "Lock in" }).click();
+    await expect(card.getByRole("heading", { level: 2 })).toHaveText(/^Every pair right/);
+    await card.getByRole("button", { name: board === 2 ? "See your score" : "Next board" }).click();
+  }
+  await expect(page.getByRole("heading", { name: "15 of 15 pairs" })).toBeVisible();
+  const final = (await page.getByTestId("match-final").textContent())!;
+  const atlas = Number(final.match(/Atlas paired (\d+) of 15/)![1]);
+
+  await page.goto("./stamps");
+  await expect(perfect).toHaveAttribute("data-earned", "true");
+  await expect(page.getByTestId("stamps-standing")).toContainText("since you last looked");
+  await expect(page.getByTestId("stamp-match-fine-print-progress")).toHaveText(
+    "3 of 10 boards locked",
+  );
+  await expect(page.getByTestId("stamp-match-fine-print")).toContainText(
+    `Right pairs so far: yours 15 of 15, Atlas's pins ${atlas}`,
+  );
+
+  await page.setViewportSize({ width: 320, height: 700 });
+  await perfect.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page
+    .getByTestId("stamps-match-intro")
+    .getByRole("link", { name: /the places you mix up on Your map/ })
+    .click();
+  await expect(page).toHaveURL(/\/map\/?$/);
+  expect(errors).toEqual([]);
+});

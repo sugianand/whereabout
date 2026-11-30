@@ -38,6 +38,9 @@
  * - Hedge your bets (`lib/game/hedge.ts`): High roller for `HEDGE_GAME_STAMP` points in one whole
  *   game, free or today's, and scoring more points than Atlas's own probabilities over at least
  *   `HEDGE_READ_PHOTOS` photos, from the points your odds on Your map keeps.
+ * - Match up (`lib/game/matchUp.ts`): Perfect match for all `MATCH_MAX` pairs right in one whole
+ *   game, free or today's, and pairing more right than Atlas's pins over at least
+ *   `MATCH_READ_BOARDS` boards, from the boards your mix-ups on Your map keeps.
  *
  * The days every game keeps are the last `ARCHIVE_DAYS`, and the map's history is capped, so a
  * stamp could otherwise fade once its proof is gone. Each stamp is therefore written down under
@@ -81,6 +84,9 @@ import {
   type HedgeOdds,
 } from "@/lib/game/hedgeOdds";
 import { loadFooledDays } from "@/lib/game/fooledDaily";
+import { MATCH_MAX, loadBestMatch } from "@/lib/game/matchUp";
+import { loadMatchDays, matchDayDone, matchTotals } from "@/lib/game/matchDaily";
+import { loadMatchBoards, matchLogTotals, type MatchBoardLog } from "@/lib/game/matchMixUps";
 import {
   emptyFooledRead,
   fooledReadLeader,
@@ -183,6 +189,12 @@ export const HEDGE_READ_PHOTOS = 25;
 export const HEDGE_STAMP_IDS = ["hedge-high-roller", "hedge-bookmaker"] as const;
 export type HedgeStampId = (typeof HEDGE_STAMP_IDS)[number];
 
+/** Boards locked in Match up before pairing more right than Atlas's pins earns a stamp. */
+export const MATCH_READ_BOARDS = 10;
+
+export const MATCH_STAMP_IDS = ["match-perfect", "match-fine-print"] as const;
+export type MatchStampId = (typeof MATCH_STAMP_IDS)[number];
+
 export type StampId =
   | BadgeId
   | ContinentStampId
@@ -198,7 +210,8 @@ export type StampId =
   | SpotStampId
   | TrustStampId
   | FooledStampId
-  | HedgeStampId;
+  | HedgeStampId
+  | MatchStampId;
 
 export type StampGroup =
   | "badges"
@@ -212,7 +225,8 @@ export type StampGroup =
   | "spot"
   | "trust"
   | "fooled"
-  | "hedge";
+  | "hedge"
+  | "match";
 
 export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "badges", title: "Badges" },
@@ -227,6 +241,7 @@ export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "trust", title: "Trust Atlas?" },
   { id: "fooled", title: "Which fooled Atlas?" },
   { id: "hedge", title: "Hedge your bets" },
+  { id: "match", title: "Match up" },
 ];
 
 /** How far along an unearned stamp is: `have` of `need`, counted in `unit`. */
@@ -282,6 +297,16 @@ export interface StampSources {
   fooled?: FooledSources;
   /** What Hedge your bets keeps (`loadHedgeSources`); none played if not given. */
   hedge?: HedgeSources;
+  /** What Match up keeps (`loadMatchSources`); none played if not given. */
+  match?: MatchSources;
+}
+
+/** What Match up keeps, for its stamps. */
+export interface MatchSources {
+  /** The most right pairs in one whole game, free or today's. */
+  bestGame: number;
+  /** Every board locked, both sides' pairings, as your mix-ups on Your map keeps them. */
+  boards: readonly MatchBoardLog[];
 }
 
 /** What Hedge your bets keeps, for its stamps. */
@@ -397,6 +422,7 @@ export const STAMP_IDS: readonly StampId[] = [
   ...TRUST_STAMP_IDS,
   ...FOOLED_STAMP_IDS,
   ...HEDGE_STAMP_IDS,
+  ...MATCH_STAMP_IDS,
 ];
 
 const KNOWN: ReadonlySet<string> = new Set(STAMP_IDS);
@@ -1034,6 +1060,49 @@ function hedgeStamps({ hedge }: StampSources): Stamp[] {
   ];
 }
 
+/**
+ * Match up's stamps. Perfect match counts the best whole game kept; Fine print compares your
+ * right pairs with Atlas's pins' over the same boards, as your mix-ups on Your map keeps them. A
+ * level count is not out-pairing.
+ */
+function matchStamps({ match }: StampSources): Stamp[] {
+  const best = Math.min(match?.bestGame ?? 0, MATCH_MAX);
+  const { boards, pairs, you, atlas } = matchLogTotals(match?.boards ?? []);
+  const enough = boards >= MATCH_READ_BOARDS;
+  const ahead = enough && you > atlas;
+  const fmt = (n: number) => n.toLocaleString("en-US");
+  const counts = `yours ${fmt(you)} of ${fmt(pairs)}, Atlas's pins ${fmt(atlas)}`;
+  let note: string | null = null;
+  if (ahead) note = `Right pairs over ${fmt(boards)} boards: ${counts}`;
+  else if (enough)
+    note = `Right pairs over ${fmt(boards)} boards: ${counts}. Pair on to pull ahead.`;
+  else if (boards > 0) note = `Right pairs so far: ${counts}`;
+  return [
+    {
+      id: "match-perfect",
+      group: "match",
+      name: "Perfect match",
+      how: `Pair all ${MATCH_MAX} photos right in one whole Match up game`,
+      icon: "🧩",
+      earned: best >= MATCH_MAX,
+      progress: { have: best, need: MATCH_MAX, unit: ["pair", "pairs"] },
+      note: null,
+    },
+    {
+      id: "match-fine-print",
+      group: "match",
+      name: "Fine print",
+      how: `Pair more Match up photos right than Atlas's pins do, over at least ${MATCH_READ_BOARDS} boards`,
+      icon: "🔍",
+      earned: ahead,
+      progress: enough
+        ? null
+        : { have: boards, need: MATCH_READ_BOARDS, unit: ["board locked", "boards locked"] },
+      note,
+    },
+  ];
+}
+
 /** Every stamp as the browser's records stand, before what was kept is added in. */
 export function readStamps(sources: StampSources): Stamp[] {
   return [
@@ -1049,6 +1118,7 @@ export function readStamps(sources: StampSources): Stamp[] {
     ...trustStamps(sources),
     ...fooledStamps(sources),
     ...hedgeStamps(sources),
+    ...matchStamps(sources),
   ];
 }
 
@@ -1113,6 +1183,19 @@ export function loadHedgeSources(): HedgeSources {
     .filter((d) => hedgeDayDone(d))
     .map((d) => hedgeTotals(d.results).total);
   return { bestGame: Math.max(loadBestHedge(), ...days), odds: loadHedgeOdds() };
+}
+
+/**
+ * What Match up keeps in this browser, for `StampSources.match`: the best free game (kept only
+ * once a whole game is locked), or the most right pairs of today's games locked through, and every
+ * board as your mix-ups counts them. A friend's challenge counts toward the boards but not
+ * Perfect match, as it never counts toward the best either.
+ */
+export function loadMatchSources(): MatchSources {
+  const days = Object.values(loadMatchDays())
+    .filter((d) => matchDayDone(d))
+    .map((d) => matchTotals(d.boards).total);
+  return { bestGame: Math.max(loadBestMatch(), ...days), boards: loadMatchBoards() };
 }
 
 /**

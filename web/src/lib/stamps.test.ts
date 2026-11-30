@@ -30,6 +30,9 @@ import { rememberFooledDay } from "@/lib/game/fooledDaily";
 import { BEST_HEDGE_KEY, hedgeScore, type HedgeResult } from "@/lib/game/hedge";
 import { rememberHedgeDay } from "@/lib/game/hedgeDaily";
 import { emptyHedgeOdds, recordHedgeOdds, type HedgeOdds } from "@/lib/game/hedgeOdds";
+import { BEST_MATCH_KEY, type LockedBoard } from "@/lib/game/matchUp";
+import { rememberMatchDay } from "@/lib/game/matchDaily";
+import { keepMatchBoard, type MatchBoardLog } from "@/lib/game/matchMixUps";
 import { addPair, emptyFooledRead, recordFooledRead, type FooledRead } from "@/lib/game/fooledRead";
 import { addCall, emptyTrustRead, recordTrustRead, type TrustRead } from "@/lib/game/trustRead";
 import type { AtlasLooked } from "@/lib/game/types";
@@ -67,6 +70,7 @@ import {
   loadTrustSources,
   loadFooledSources,
   loadHedgeSources,
+  loadMatchSources,
   loadKeptStamps,
   longestFullRun,
   nextStamp,
@@ -156,6 +160,8 @@ describe("readStamps", () => {
       "fooled-mind-over-model",
       "hedge-high-roller",
       "hedge-bookmaker",
+      "match-perfect",
+      "match-fine-print",
     ]);
     expect(stamps.every((s) => !s.earned)).toBe(true);
     // Every id read is one the store accepts.
@@ -1154,6 +1160,123 @@ describe("loadHedgeSources", () => {
       you: 1000,
       atlas: 2 * hedgeScore([4, 3, 2, 1], 0)!,
     });
+  });
+});
+
+/** `n` logged boards with `you` and `atlas` right pairs on each (0 to 5, the first ones right). */
+const matchLog = (n: number, you: number, atlas: number): MatchBoardLog[] => {
+  // The first `right` photos keep their own place; the rest pass theirs along in a ring.
+  const pairing = (right: number) =>
+    [0, 1, 2, 3, 4].map((i) => (i < right ? i : right + ((i - right + 1) % (5 - right))));
+  return Array.from({ length: n }, () => ({
+    countries: ["SE", "NO", "FI", "DK", "IS"],
+    you: pairing(you),
+    atlas: pairing(atlas),
+  }));
+};
+
+describe("Match up stamps", () => {
+  const match = (bestGame: number, boards: MatchBoardLog[] = []) =>
+    sources({ match: { bestGame, boards } });
+
+  it("lists both under Match up, none earned in a fresh browser", () => {
+    const stamps = readStamps(sources()).filter((s) => s.group === "match");
+    expect(stamps.map((s) => s.id)).toEqual(["match-perfect", "match-fine-print"]);
+    expect(stamps.every((s) => !s.earned)).toBe(true);
+    expect(byId(stamps, "match-perfect").progress).toEqual({
+      have: 0,
+      need: 15,
+      unit: ["pair", "pairs"],
+    });
+    expect(byId(stamps, "match-perfect").how).toBe(
+      "Pair all 15 photos right in one whole Match up game",
+    );
+    expect(byId(stamps, "match-fine-print").progress).toEqual({
+      have: 0,
+      need: 10,
+      unit: ["board locked", "boards locked"],
+    });
+    expect(byId(stamps, "match-fine-print").note).toBeNull();
+  });
+
+  it("earns Perfect match only for all fifteen pairs", () => {
+    const short = byId(readStamps(match(14)), "match-perfect");
+    expect(short.earned).toBe(false);
+    expect(toGo(short.progress!)).toBe("1 pair to go");
+    expect(byId(readStamps(match(15)), "match-perfect").earned).toBe(true);
+  });
+
+  it("builds the ring pairings the tests rely on", () => {
+    const [b] = matchLog(1, 2, 0);
+    expect(b.you).toEqual([0, 1, 3, 4, 2]);
+    expect(b.atlas).toEqual([1, 2, 3, 4, 0]);
+    expect(new Set(b.you).size).toBe(5);
+  });
+
+  it("waits for ten boards before Fine print, counting the right pairs so far", () => {
+    const stamp = byId(readStamps(match(0, matchLog(9, 5, 2))), "match-fine-print");
+    expect(stamp.earned).toBe(false);
+    expect(stamp.progress?.have).toBe(9);
+    expect(stamp.note).toBe("Right pairs so far: yours 45 of 45, Atlas's pins 18");
+  });
+
+  it("earns Fine print once your right pairs beat Atlas's pins over ten boards", () => {
+    const boards = [...matchLog(9, 3, 3), ...matchLog(1, 5, 3)];
+    const stamp = byId(readStamps(match(0, boards)), "match-fine-print");
+    expect(stamp.earned).toBe(true);
+    expect(stamp.progress).toBeNull();
+    expect(stamp.note).toBe("Right pairs over 10 boards: yours 32 of 50, Atlas's pins 30");
+  });
+
+  it("doesn't count a level score, or one behind, as out-pairing", () => {
+    const level = byId(readStamps(match(0, matchLog(10, 3, 3))), "match-fine-print");
+    expect(level.earned).toBe(false);
+    expect(level.progress).toBeNull();
+    expect(level.note).toBe(
+      "Right pairs over 10 boards: yours 30 of 50, Atlas's pins 30. Pair on to pull ahead.",
+    );
+    expect(byId(readStamps(match(0, matchLog(12, 2, 4))), "match-fine-print").earned).toBe(false);
+  });
+});
+
+describe("loadMatchSources", () => {
+  beforeEach(() => localStorage.clear());
+
+  const ids = (b: number) => [0, 1, 2, 3, 4].map((i) => `p${b}${i}`);
+  /** A locked board with `right` of your pairs right (the first ones) and Atlas's all right. */
+  const board = (b: number, right: number): LockedBoard => {
+    const own = ids(b);
+    const pairs = Object.fromEntries(
+      own.map((id, i) => [id, own[i < right ? i : right + ((i - right + 1) % (5 - right))]]),
+    );
+    return { ids: own, pairs, atlas: Object.fromEntries(own.map((id) => [id, id])) };
+  };
+
+  it("is empty in a fresh browser", () => {
+    expect(loadMatchSources()).toEqual({ bestGame: 0, boards: [] });
+  });
+
+  it("takes the most of the free best and today's games locked through, never one half-done", () => {
+    localStorage.setItem(BEST_MATCH_KEY, "11");
+    rememberMatchDay("2026-11-09", [board(0, 5), board(1, 5), board(2, 3)]);
+    expect(loadMatchSources().bestGame).toBe(13);
+    // Two perfect boards today, but the third isn't locked yet.
+    rememberMatchDay(TODAY, [board(3, 5), board(4, 5)]);
+    expect(loadMatchSources().bestGame).toBe(13);
+    rememberMatchDay(TODAY, [board(3, 5), board(4, 5), board(5, 5)]);
+    expect(loadMatchSources().bestGame).toBe(15);
+  });
+
+  it("reads every board as your mix-ups keeps them", () => {
+    const pool = Object.fromEntries(ids(0).map((id, i) => [id, ["se", "no", "fi", "dk", "is"][i]]));
+    keepMatchBoard(board(0, 2), pool);
+    expect(loadMatchSources().boards).toEqual([
+      {
+        countries: ["SE", "NO", "FI", "DK", "IS"],
+        you: [0, 1, 3, 4, 2],
+        atlas: [0, 1, 2, 3, 4],
+      },
+    ]);
   });
 });
 

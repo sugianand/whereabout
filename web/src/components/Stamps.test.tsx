@@ -13,6 +13,9 @@ import { recordFooledRead } from "@/lib/game/fooledRead";
 import { BEST_HEDGE_KEY, hedgeScore, type HedgeResult } from "@/lib/game/hedge";
 import { rememberHedgeDay } from "@/lib/game/hedgeDaily";
 import { recordHedgeOdds } from "@/lib/game/hedgeOdds";
+import { BEST_MATCH_KEY, type LockedBoard } from "@/lib/game/matchUp";
+import { rememberMatchDay } from "@/lib/game/matchDaily";
+import { MATCH_BOARDS_KEY } from "@/lib/game/matchMixUps";
 import { rememberClimateDay } from "@/lib/game/climateDaily";
 import { rememberGroundDay } from "@/lib/game/groundDaily";
 import { BEST_LEFT_RIGHT_KEY } from "@/lib/game/leftRight";
@@ -46,7 +49,7 @@ beforeEach(() => localStorage.clear());
 describe("Stamps", () => {
   it("shows every stamp uncollected on a first visit, with the next one up", async () => {
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
-    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^0 of 42 collected\.$/);
+    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^0 of 44 collected\.$/);
     expect(screen.getByRole("heading", { name: "Continents cleared" })).toBeInTheDocument();
     expect(screen.getByTestId("stamp-cleared-oceania")).toHaveAttribute("data-earned", "false");
     expect(screen.getByTestId("stamp-cleared-oceania-progress")).toHaveTextContent(
@@ -85,7 +88,7 @@ describe("Stamps", () => {
     );
     const { unmount } = render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     const standing = await screen.findByTestId("stamps-standing");
-    expect(standing).toHaveTextContent("2 of 42 collected. 2 new stamps since you last looked.");
+    expect(standing).toHaveTextContent("2 of 44 collected. 2 new stamps since you last looked.");
     const oceania = screen.getByTestId("stamp-cleared-oceania");
     expect(oceania).toHaveAttribute("data-earned", "true");
     expect(within(oceania).getByText("New")).toBeInTheDocument();
@@ -106,7 +109,7 @@ describe("Stamps", () => {
     // The map forgotten, the stamp stays, no longer new.
     localStorage.removeItem(PLAYED_KEY);
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
-    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^2 of 42 collected\.$/);
+    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^2 of 44 collected\.$/);
     const kept = screen.getByTestId("stamp-cleared-oceania");
     expect(kept).toHaveAttribute("data-earned", "true");
     expect(within(kept).queryByText("New")).toBeNull();
@@ -119,7 +122,7 @@ describe("Stamps", () => {
     rememberOddDay("2026-11-10", { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" });
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(
-      "1 of 42 collected. 1 new stamp since you last looked.",
+      "1 of 44 collected. 1 new stamp since you last looked.",
     );
     expect(screen.getByRole("heading", { name: "Beat Atlas" })).toBeInTheDocument();
     const won = screen.getByTestId("stamp-beat-atlas-name-country");
@@ -171,7 +174,7 @@ describe("Stamps", () => {
     );
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(
-      "4 of 42 collected. 4 new stamps since you last looked.",
+      "4 of 44 collected. 4 new stamps since you last looked.",
     );
     expect(screen.getByRole("heading", { name: "Reading the clues" })).toBeInTheDocument();
     expect(screen.getByTestId("stamp-road-reader")).toHaveAttribute("data-earned", "true");
@@ -493,6 +496,55 @@ describe("Stamps", () => {
     );
     expect(JSON.parse(localStorage.getItem(STAMPS_KEY)!)).toEqual({
       "hedge-high-roller": "2026-11-10",
+    });
+  });
+
+  it("shows Match up's stamps from the best game kept and the boards on Your map", async () => {
+    localStorage.setItem(BEST_MATCH_KEY, "12");
+    // Two boards: yours all right on one and two right on the other; Atlas's three right on each.
+    localStorage.setItem(
+      MATCH_BOARDS_KEY,
+      JSON.stringify([
+        { countries: ["SE", "NO", "FI", "DK", "IS"], you: [0, 1, 2, 3, 4], atlas: [0, 1, 2, 4, 3] },
+        { countries: ["FR", "BE", "CH", "LU", "NL"], you: [0, 1, 3, 4, 2], atlas: [0, 1, 2, 4, 3] },
+      ]),
+    );
+    render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
+    expect(await screen.findByRole("heading", { name: "Match up" })).toBeInTheDocument();
+    const intro = screen.getByTestId("stamps-match-intro");
+    expect(within(intro).getByRole("link", { name: "Match up" })).toHaveAttribute(
+      "href",
+      "/match-up",
+    );
+    expect(within(intro).getByRole("link", { name: "today's game" })).toHaveAttribute(
+      "href",
+      "/match-up/daily",
+    );
+    expect(
+      within(intro).getByRole("link", { name: /the places you mix up on Your map/ }),
+    ).toHaveAttribute("href", "/map");
+    expect(screen.getByTestId("stamp-match-perfect")).toHaveAttribute("data-earned", "false");
+    expect(screen.getByTestId("stamp-match-perfect-progress")).toHaveTextContent("12 of 15 pairs");
+    expect(screen.getByTestId("stamp-match-fine-print-progress")).toHaveTextContent(
+      "2 of 10 boards locked",
+    );
+    expect(screen.getByTestId("stamp-match-fine-print")).toHaveTextContent(
+      "Right pairs so far: yours 7 of 10, Atlas's pins 6",
+    );
+  });
+
+  it("collects Perfect match from today's game locked through", async () => {
+    const board = (b: number): LockedBoard => {
+      const ids = [0, 1, 2, 3, 4].map((i) => `p${b}${i}`);
+      const all = Object.fromEntries(ids.map((id) => [id, id]));
+      return { ids, pairs: all, atlas: all };
+    };
+    rememberMatchDay("2026-11-10", [board(0), board(1), board(2)]);
+    render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
+    expect(await screen.findByTestId("stamp-match-perfect")).toHaveAttribute("data-earned", "true");
+    // Atlas's pins were all right too, so the day is level and earns no Beat Atlas stamp.
+    expect(JSON.parse(localStorage.getItem(STAMPS_KEY)!)).toEqual({
+      "match-perfect": "2026-11-10",
     });
   });
 });

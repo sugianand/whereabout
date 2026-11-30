@@ -15,6 +15,7 @@ import {
   loadClueSources,
   loadFooledSources,
   loadHedgeSources,
+  loadMatchSources,
   loadSpotSources,
   loadTrustSources,
   nextStamp,
@@ -139,6 +140,7 @@ export default function Stamps({
       trust: loadTrustSources(),
       fooled: loadFooledSources(),
       hedge: loadHedgeSources(),
+      match: loadMatchSources(),
     });
     const { stamps: collected, fresh } = keepStamps(stamps, today);
     // Units change only the closest pin's words, so a new stamp stays new across a switch.
@@ -350,6 +352,26 @@ export default function Stamps({
                   .
                 </p>
               )}
+              {group.id === "match" && (
+                <p className="mt-1 text-sm text-chalk-dim" data-testid="stamps-match-intro">
+                  From{" "}
+                  <Link href="/match-up" className="underline underline-offset-2 hover:text-chalk">
+                    Match up
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    href="/match-up/daily"
+                    className="underline underline-offset-2 hover:text-chalk"
+                  >
+                    today&apos;s game
+                  </Link>
+                  . Every board you lock is counted in{" "}
+                  <Link href="/map" className="underline underline-offset-2 hover:text-chalk">
+                    the places you mix up on Your map
+                  </Link>
+                  .
+                </p>
+              )}
               <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                 {stamps.map((s) => (
                   <StampCard key={s.id} stamp={s} fresh={view.fresh.includes(s.id)} />
@@ -362,7 +384,7 @@ export default function Stamps({
       <p className="mt-10 text-sm text-chalk-dim">
         Stamps come from what you&apos;ve played in this browser: your record, your map and album,
         the clue games, the World Tour, Bullseye, Spot the clue, Trust Atlas?, Which fooled Atlas?,
-        Hedge your bets and the days kept on{" "}
+        Hedge your bets, Match up and the days kept on{" "}
         <Link href="/today" className="underline underline-offset-2 hover:text-chalk">
           Today
         </Link>

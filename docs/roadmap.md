@@ -570,8 +570,17 @@ pins land nearer the right place than the other four. Still the static site with
   the words; component tests for the empty, all-right and mixed-up sections and that the game and
   today's game keep each board once across a reload; e2e on desktop and phone swaps a pair on two
   boards, finds both pairs and Atlas's on Your map and fits 320px; axe on the section)
-- [ ] Web: Match up stamps: one for a whole game of fifteen, and one for out-pairing Atlas over at
-  least ten boards, in a group on Stamps with progress
+- [x] Web: Match up stamps: one for a whole game of fifteen, and one for out-pairing Atlas over at
+  least ten boards, in a group on Stamps with progress (`web/src/lib/stamps.ts`: Perfect match
+  reads the best free game or the most right pairs of a day locked through, and Fine print sums
+  both sides' right pairs over the boards the places you mix up keeps (`matchLogTotals`, the
+  newest 200), earned once yours are ahead after at least ten; a level count is not ahead. A
+  friend's challenge counts toward the boards but never toward Perfect match, as it never counts
+  as a best. Both show progress, the second notes both counts, and the group links to both games
+  and to Your map. Unit tests for the stamps, a level and a behind count, and the sources; component
+  tests for the group and a day's game collecting Perfect match; e2e on desktop and phone pairs a
+  whole game right from the Stamps link, earns Perfect match, finds both counts on Fine print and
+  fits 320px)
 
 ## Beyond
 
