@@ -68,6 +68,7 @@ const FIRST_SCREENS = [
   "./fooled-atlas/daily",
   "./hedge/daily",
   "./match-up/daily",
+  "./think-like-atlas/daily",
   "./name-country",
   "./line-up",
   "./close-up",

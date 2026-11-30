@@ -119,6 +119,15 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
         return { ids, pairs, atlas: pairs };
       };
       keep("whereabout:match-up-daily", { boards: ["m", "n", "o"].map(board) });
+      // And Think like Atlas from 2026-12-01 on: every pin as far from Atlas's as the real place.
+      const pinned = (id: string) => ({
+        id,
+        at: { lng: 0, lat: 9 },
+        atlas: { lng: 0, lat: 0 },
+        km: 1000,
+        missKm: 1000,
+      });
+      keep("whereabout:think-like-atlas-daily", { results: ["a", "b", "c", "d", "e"].map(pinned) });
     },
     { played: [pin("p1", "AU", 900), pin("p2", "NZ", 120), pin("p3", "PF", 3000)], day: yesterday },
   );

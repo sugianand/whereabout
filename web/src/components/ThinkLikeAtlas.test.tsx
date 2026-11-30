@@ -1,9 +1,10 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { seededShuffle } from "@/lib/game/daily";
 import type { GameRecord } from "@/lib/game/deck";
 import { BEST_THINK_KEY } from "@/lib/game/thinkAtlas";
+import { dailyThinkOrder, loadThinkDay } from "@/lib/game/thinkDaily";
 import type { CatalogPhoto } from "@/lib/game/types";
 import { haversineKm, scoreDistance } from "@/lib/geo";
 import { gameFor } from "@/test/deck";
@@ -158,5 +159,103 @@ describe("Think like Atlas", () => {
     fireEvent.click(screen.getByRole("button", { name: "Play again" }));
     expect(await screen.findByText("Think like Atlas: photo 1 of 5")).toBeInTheDocument();
     expect(screen.getByText(fmt(total), { selector: "dd" })).toBeInTheDocument();
+  });
+});
+
+function useClipboard() {
+  const sent = { text: "" };
+  Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+  Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: async (t: string) => void (sent.text = t) },
+    configurable: true,
+  });
+  return sent;
+}
+
+describe("today's Think like Atlas", () => {
+  const DAY = "2026-12-01";
+  const now = () => new Date(`${DAY}T12:00:00Z`);
+  const today = dailyThinkOrder(IDS, DAY).map((id) => byId.get(id)!);
+  const shownId = () => document.querySelector("main")!.getAttribute("data-photo");
+
+  async function setupDay(remount = false) {
+    const game = gameFor(RECORDS);
+    const seen = FakeMap.instances.length;
+    render(
+      <ThinkLikeAtlas deck={game.deck} ids={IDS} loadRecords={game.loadRecords} daily now={now} />,
+    );
+    if (remount) await waitFor(() => expect(FakeMap.instances.length).toBeGreaterThan(seen));
+    else await waitFor(() => expect(FakeMap.instances.length).toBeGreaterThan(0));
+    const map = FakeMap.instances.at(-1)!;
+    act(() => map.emit("load"));
+    await screen.findByRole("button", { name: "Zoom in on the photo" });
+    return map;
+  }
+
+  it("deals the day's photos and picks up after a reload at the next photo", async () => {
+    const map = await setupDay();
+    await waitFor(() => expect(shownId()).toBe(today[0]!.photo.id));
+    expect(screen.getByText("Think like Atlas, today: photo 1 of 5")).toBeInTheDocument();
+    expect(screen.queryByText("Best")).toBeNull();
+    expect(screen.getByRole("link", { name: "Free games" })).toHaveAttribute(
+      "href",
+      "/think-like-atlas",
+    );
+    // Kept the moment the guess is made, before its answer is read.
+    const { atlas } = today[0]!;
+    act(() => map.click(atlas!.lng, atlas!.lat));
+    fireEvent.keyDown(window, { key: "g" });
+    await screen.findByRole("region");
+    expect(loadThinkDay(DAY)?.results).toMatchObject([{ id: today[0]!.photo.id, score: 5000 }]);
+
+    cleanup();
+    await setupDay(true);
+    await waitFor(() => expect(shownId()).toBe(today[1]!.photo.id));
+    expect(screen.getByText("Think like Atlas, today: photo 2 of 5")).toBeInTheDocument();
+    expect(screen.getByTestId("think-score")).toHaveTextContent("5,000");
+  });
+
+  it("ends in the day's result with a share of squares, never dealt again, the free best untouched", async () => {
+    const sent = useClipboard();
+    window.history.replaceState(null, "", "/think-like-atlas/daily");
+    const map = await setupDay();
+    for (const [i, { photo, atlas }] of today.entries()) {
+      await waitFor(() => expect(shownId()).toBe(photo.id));
+      act(() => map.click(atlas!.lng, atlas!.lat));
+      fireEvent.keyDown(window, { key: "g" });
+      const card = await screen.findByRole("region");
+      fireEvent.click(
+        within(card).getByRole("button", { name: i === 4 ? "See your score" : "Next photo" }),
+      );
+    }
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "25,000 points" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/on 5 of 5 photos\. The next game is dealt/)).toBeInTheDocument();
+    const share = screen.getByRole("button", { name: "Share today's game" });
+    expect(share).toHaveFocus();
+    expect(screen.getAllByTestId("think-row")).toHaveLength(5);
+    expect(localStorage.getItem(BEST_THINK_KEY)).toBeNull();
+
+    fireEvent.click(share);
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    const lines = sent.text.split("\n");
+    expect(lines.slice(0, 3)).toEqual([
+      `Whereabout · Think like Atlas · ${DAY}`,
+      "🧠 25,000 of 25,000 · read Atlas on 5 of 5",
+      "🟩🟩🟩🟩🟩",
+    ]);
+    for (const { photo, atlas } of today) {
+      expect(sent.text).not.toContain(photo.place);
+      expect(sent.text).not.toContain(atlas!.guessedPlace!);
+    }
+
+    cleanup();
+    const game = gameFor(RECORDS);
+    render(
+      <ThinkLikeAtlas deck={game.deck} ids={IDS} loadRecords={game.loadRecords} daily now={now} />,
+    );
+    expect(await screen.findByRole("heading", { name: "25,000 points" })).toBeInTheDocument();
+    expect(screen.queryByRole("application")).toBeNull();
   });
 });

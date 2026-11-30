@@ -218,6 +218,13 @@ which is Atlas's own miss on the same curve, so out-scoring it means you read wh
 wrong, not only where the photo was. The answer names the place Atlas guessed and the real one and
 shows both pins on the globe; five photos a game, with your best kept in your browser and shown in
 the Games menu.
+**Today's game** (at `/think-like-atlas/daily`, on Today from 2026-12-01) deals everyone the same
+five photos on the same UTC day, one try a day. Each pin is kept as it is placed, so a reload picks
+up at the next photo and can't take one back; the points are worked out again from the distances
+kept rather than read from storage. Today sets your points against the right answer's, which is
+Atlas's own score on those photos, for a *Beat Atlas* stamp, and the share line is the points, how
+many photos you read nearer Atlas than the truth and a square a photo by how near your pin landed,
+naming no place.
 **Name the country** (at `/name-country`, in the Games menu) shows one photo and four countries from
 the same continent, drawn from the countries the globe draws: tap the right one, or press 1 to 4,
 and go on until your first miss. Atlas picks too, the name it gave the most of the four, and the

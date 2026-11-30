@@ -602,8 +602,19 @@ reading a model's mistakes rather than the photo alone. Still the static site wi
   the real place and play a whole game; e2e on desktop and phone opens it from the Games menu, pins
   near Atlas's real pin on five photos, finds the best in the Games menu, fits a 320px phone, and
   checks the controls sheet and axe on the answer)
-- [ ] Web: today's Think like Atlas: the same five photos for everyone each UTC day, one try, kept
+- [x] Web: today's Think like Atlas: the same five photos for everyone each UTC day, one try, kept
   after every pin so a reload resumes it, shared as a square per photo that names no place, on Today
+  (`/think-like-atlas/daily`; `web/src/lib/game/thinkDaily.ts`: `dailyThinkOrder` shuffles the
+  photos to deal by a seed hashed from `whereabout:think-like-atlas:<day>`; each pin is kept under
+  `whereabout:think-like-atlas-daily` with both pins and both distances, and `parseThinkDay` works
+  every point out again from the distances, so storage can't claim points; the reducer's `start`
+  takes `from` to resume. The share is the points, the photos read and a square a photo by points
+  (🟩 4,000+, 🟨 2,500+, 🟧 1,000+, 🟥 less), no place. Today lists it from 2026-12-01 against the
+  right answer's points, which are Atlas's own score on the photos, adding a *Beat Atlas* stamp.
+  Unit tests for the deal, the kept day, forged points, junk, the squares, the share and Today;
+  component tests resume after a remount and finish and share the day; e2e on desktop and phone
+  plays the day from the free game's link across a reload, shares it, finds it not dealt again and
+  fits 320px; Today's and Stamps' full days seed it; axe on the new page)
 - [ ] Web: challenge a friend to Think like Atlas: the same five photos from a link, the friend's
   distance to Atlas's pin shown beside yours on each answer, *Send yours back* and a head-to-head
 - [ ] Web: how you read Atlas on Your map: over every Think like Atlas photo, how far your pins land

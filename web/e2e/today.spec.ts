@@ -215,6 +215,15 @@ test("full days count up on a calendar that fits the screen", async ({ page }) =
         return { ids, pairs, atlas: pairs };
       };
       keep("whereabout:match-up-daily", { boards: ["m", "n", "o"].map(board) });
+      // And Think like Atlas from 2026-12-01 on: every pin as far from Atlas's as the real place.
+      const pinned = (id: string) => ({
+        id,
+        at: { lng: 0, lat: 9 },
+        atlas: { lng: 0, lat: 0 },
+        km: 1000,
+        missKm: 1000,
+      });
+      keep("whereabout:think-like-atlas-daily", { results: ["a", "b", "c", "d", "e"].map(pinned) });
     },
     { full: [before(1), before(2)], partly: before(3) },
   );

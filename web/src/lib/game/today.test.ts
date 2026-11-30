@@ -14,6 +14,8 @@ import { rememberFooledDay } from "./fooledDaily";
 import { rememberGroundDay } from "./groundDaily";
 import type { HedgeResult } from "./hedge";
 import { rememberHedgeDay } from "./hedgeDaily";
+import { thinkRound } from "./thinkAtlas";
+import { rememberThinkDay } from "./thinkDaily";
 import { hotAtlas, hotPin, hotRound } from "./hotCold";
 import { rememberHotDay } from "./hotDaily";
 import { type PairResult } from "./howFar";
@@ -369,6 +371,17 @@ const MATCH_GAME: LockedBoard[] = [
   matchBoard("o", 2, 3),
 ];
 
+/**
+ * A whole Think like Atlas game: four pins right on Atlas's guess, 5,000 each, and one on the
+ * real place; Atlas missed every photo by the same 1,000 km.
+ */
+const ATLAS_PIN = { lng: 0, lat: 0 };
+const TRUTH = { lng: 0, lat: 8.993 };
+const THINK_GAME = Array.from({ length: 5 }, (_, i) =>
+  thinkRound(`t${i}`, i < 4 ? ATLAS_PIN : TRUTH, ATLAS_PIN, TRUTH),
+);
+const ANSWER = THINK_GAME[0]!.answerScore;
+
 /** Finish one game joined later on `day`, as it writes its own store. */
 const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   "line-up": (day) => rememberLineDay(day, { results: Array<RowResult>(5).fill(ROW) }),
@@ -390,6 +403,7 @@ const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
     rememberFooledDay(day, { streak: 3, atlasRight: 2, atlasPlayed: 4, ended: "miss" }),
   hedge: (day) => rememberHedgeDay(day, HEDGE_GAME),
   "match-up": (day) => rememberMatchDay(day, MATCH_GAME),
+  "think-like-atlas": (day) => rememberThinkDay(day, THINK_GAME),
 };
 
 /** Every daily game finished on `day` but `except`, each as it writes its own store. */
@@ -771,6 +785,44 @@ describe("today's Match up on Today", () => {
 
   it("has a Beat Atlas game of its own", () => {
     expect(VERSUS_GAMES.some((g) => g.id === "match-up")).toBe(true);
+  });
+});
+
+describe("today's Think like Atlas on Today", () => {
+  const DAY_IN = "2026-12-01";
+  const AT = new Date(`${DAY_IN}T12:00:00Z`);
+  const game = () => todayGames(DAY_IN, IDS, AT).find((g) => g.id === "think-like-atlas")!;
+  const fmt = (n: number) => n.toLocaleString("en-US");
+
+  it("reads the pins as they're placed, and calls the game against the right answer", () => {
+    // About 1,000 km on the main game's curve.
+    expect(ANSWER).toBeGreaterThan(2500);
+    expect(ANSWER).toBeLessThan(2600);
+    expect(todayGames("2026-11-30", IDS, AT).some((g) => g.id === "think-like-atlas")).toBe(false);
+    expect(game()).toMatchObject({
+      status: "new",
+      line: "Not started",
+      href: "/think-like-atlas/daily",
+    });
+    rememberThinkDay(DAY_IN, THINK_GAME.slice(0, 2));
+    expect(game()).toMatchObject({
+      status: "going",
+      line: "2 of 5 photos, 10,000 points",
+      atlas: `${fmt(2 * ANSWER)} points`,
+      versus: null,
+    });
+    finishJoined["think-like-atlas"]!(DAY_IN);
+    const total = 20000 + ANSWER;
+    expect(game()).toMatchObject({
+      status: "done",
+      line: `${fmt(total)} of 25,000`,
+      atlas: `${fmt(5 * ANSWER)} points`,
+      versus: { you: total, atlas: 5 * ANSWER, unit: "points", call: "you" },
+    });
+  });
+
+  it("has a Beat Atlas game of its own", () => {
+    expect(VERSUS_GAMES.some((g) => g.id === "think-like-atlas")).toBe(true);
   });
 });
 

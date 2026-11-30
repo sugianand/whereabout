@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { TODAY_GAMES } from "../src/lib/game/today";
+
 const PHOTO = readFileSync(resolve(process.cwd(), "e2e/fixtures/photo.png"));
 type Spot = { lng: number; lat: number };
 const CATALOG = new Map(
@@ -171,4 +173,95 @@ test("? lists Think like Atlas's controls, and G guesses", async ({ page, isMobi
   await expect(card.getByRole("button", { name: "Next photo" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByText("Think like Atlas: photo 2 of 5")).toBeVisible();
+});
+
+test("today's Think like Atlas deals the day's five once, picks up after a reload, and shares squares", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const today = new Date().toISOString().slice(0, 10);
+
+  // The free game links to today's.
+  await page.goto("./think-like-atlas");
+  await page.getByRole("link", { name: "Today's game" }).click();
+  await expect(page).toHaveURL(/\/think-like-atlas\/daily\/?$/, { timeout: 20_000 });
+  await expect(page.getByText("Think like Atlas, today: photo 1 of 5")).toBeVisible();
+  const first = (await page.locator("main[data-photo]").getAttribute("data-photo"))!;
+
+  // Everyone on one day gets the same photos: a fresh player is dealt the same first one.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(page.locator("main[data-photo]")).toHaveAttribute("data-photo", first);
+
+  const score = page.getByTestId("think-score");
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading", { level: 2 }) });
+
+  // Photo 1 near Atlas's pin; once guessed, a reload can't take it back.
+  let { atlas } = await onScreen(page);
+  await pinNear(page, atlas);
+  await page.keyboard.press("g");
+  await expect(card).toBeVisible();
+  const kept = (await score.textContent())!;
+  await page.reload();
+  await expect(page.getByText("Think like Atlas, today: photo 2 of 5")).toBeVisible();
+  await expect(score).toHaveText(kept);
+  await expect(page.getByText("Best", { exact: true })).toHaveCount(0);
+
+  for (let i = 2; i <= 5; i++) {
+    await expect(page.getByText(`Think like Atlas, today: photo ${i} of 5`)).toBeVisible();
+    ({ atlas } = await onScreen(page));
+    await pinNear(page, atlas);
+    await page.keyboard.press("g");
+    await expect(card).toBeVisible();
+    await page.keyboard.press("Enter");
+  }
+
+  // The day's result, again after a reload: never dealt a second time.
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText(/^[\d,]+ points$/);
+  const total = (await heading.textContent())!;
+  await page.reload();
+  await expect(heading).toHaveText(total);
+  await expect(page.getByText(/on 5 of 5 photos\. The next game is dealt in \d+/)).toBeVisible();
+  await expect(page.getByRole("application")).toHaveCount(0);
+  await expect(page.getByTestId("think-row")).toHaveCount(5);
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (t: string) => void ((window as unknown as { sent: string }).sent = t),
+      },
+      configurable: true,
+    });
+  });
+  await page.getByRole("button", { name: "Share today's game" }).click();
+  await expect(page.getByText("Result copied. Paste it anywhere.")).toBeVisible();
+  const sent = await page.evaluate(() => (window as unknown as { sent: string }).sent);
+  expect(sent).toContain(
+    `Whereabout · Think like Atlas · ${today}\n🧠 ${total.replace(" points", "")} of 25,000 · read Atlas on 5 of 5\n🟩🟩🟩🟩🟩\n`,
+  );
+  expect(sent).toMatch(/\/whereabout\/think-like-atlas\/daily\/?$/);
+  expect(sent).not.toContain(first);
+
+  // The free game's best is its own, and Today counts the day once it is one of its games.
+  expect(await page.evaluate(() => localStorage.getItem("whereabout:think-like-atlas-best"))).toBe(
+    null,
+  );
+  const since = TODAY_GAMES.find((g) => g.id === "think-like-atlas")!.since!;
+  if (today >= since) {
+    await page.goto("./today");
+    const row = page.getByTestId("today-think-like-atlas");
+    await expect(row).toHaveAttribute("data-status", "done");
+    await expect(row).toContainText(`${total.replace(" points", "")} of 25,000`);
+  }
+
+  // The result fits a 320px phone.
+  await page.goto("./think-like-atlas/daily");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(page.getByRole("button", { name: "Share today's game" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  expect(errors).toEqual([]);
 });

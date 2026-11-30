@@ -6,7 +6,7 @@
  * What's on the ground?, Bullseye, Spot the clue and Trust Atlas? (./farDaily.ts, ./hotDaily.ts,
  * ./lineDaily.ts, ./closeDaily.ts, ./climateDaily.ts, ./groundDaily.ts, ./bullseyeDaily.ts,
  * ./spotDaily.ts, ./trustDaily.ts), the bets of Hedge your bets (./hedgeDaily.ts) and the boards
- * of Match up (./matchDaily.ts). Which
+ * of Match up (./matchDaily.ts) and the pins of Think like Atlas (./thinkDaily.ts). Which
  * fooled Atlas? is a streak game too (./fooledDaily.ts). What a game can't read back counts as
  * not started.
  *
@@ -46,6 +46,8 @@ import { HEDGE_MAX, HEDGE_PHOTOS, hedgeTotals } from "./hedge";
 import { loadHedgeDay } from "./hedgeDaily";
 import { BOARD, BOARDS } from "./matchUp";
 import { loadMatchDay, matchTotals } from "./matchDaily";
+import { THINK_PHOTOS, THINK_PHOTO_POINTS, thinkTotals } from "./thinkAtlas";
+import { loadThinkDay } from "./thinkDaily";
 import { HOT_PHOTOS, PHOTO_POINTS, atlasTotal as hotAtlasTotal, hotTotal } from "./hotCold";
 import { loadHotDay } from "./hotDaily";
 import { PAIRS, PAIR_POINTS, atlasTotal, totalPoints } from "./howFar";
@@ -80,7 +82,8 @@ export type TodayGameId =
   | "trust-atlas"
   | "fooled-atlas"
   | "hedge"
-  | "match-up";
+  | "match-up"
+  | "think-like-atlas";
 
 /** One daily game: where it lives, whatever the browser holds. */
 export interface TodayGameInfo {
@@ -253,6 +256,15 @@ export const TODAY_GAMES: readonly TodayGameInfo[] = [
     blurb: "Three boards of five photos from one continent: pair each with where it was taken.",
     // From the next UTC day, so a day already played in full isn't left one game short.
     since: "2026-11-30",
+  },
+  {
+    id: "think-like-atlas",
+    name: "Think like Atlas",
+    href: "/think-like-atlas/daily",
+    icon: "🧠",
+    blurb: "Five photos Atlas got wrong: pin where it guessed, not where they were taken.",
+    // From the next UTC day, so a day already played in full isn't left one game short.
+    since: "2026-12-01",
   },
 ];
 
@@ -558,8 +570,28 @@ export function todayGames(
         return { ...info, ...hedge(day) };
       case "match-up":
         return { ...info, ...matchUp(day) };
+      case "think-like-atlas":
+        return { ...info, ...thinkLikeAtlas(day) };
     }
   });
+}
+
+/**
+ * Today's Think like Atlas. Its rival is the right answer: a pin on the real place scores Atlas's
+ * own miss on the main game's curve, which is Atlas's own score on the same photos.
+ */
+function thinkLikeAtlas(day: string) {
+  const results = loadThinkDay(day)?.results ?? [];
+  if (results.length === 0)
+    return { status: "new" as const, line: NOT_STARTED, atlas: null, versus: null };
+  const { total, answer } = thinkTotals(results);
+  const rival = `${formatPoints(answer)} points`;
+  if (results.length < THINK_PHOTOS) {
+    const line = `${results.length} of ${THINK_PHOTOS} photos, ${formatPoints(total)} points`;
+    return { status: "going" as const, line, atlas: rival, versus: null };
+  }
+  const line = `${formatPoints(total)} of ${formatPoints(THINK_PHOTOS * THINK_PHOTO_POINTS)}`;
+  return { status: "done" as const, line, atlas: rival, versus: versus(total, answer, "points") };
 }
 
 /** How many of the day's games are finished. */

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 
 import { ROUND_KEYS, isShortcut } from "@/lib/controls";
 import { seededShuffle } from "@/lib/game/daily";
+import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import {
   THINK_PHOTOS,
@@ -20,12 +21,19 @@ import {
   thinkYouLine,
   type ThinkRound,
 } from "@/lib/game/thinkAtlas";
+import {
+  dailyThinkOrder,
+  loadThinkDay,
+  rememberThinkDay,
+  thinkDailyShare,
+} from "@/lib/game/thinkDaily";
 import { formatDistance, formatPoints, type LngLat } from "@/lib/geo";
 import type { RevealView } from "@/lib/reveal";
 import type { Units } from "@/lib/units";
 import { useUnits } from "@/lib/useUnits";
 
 import ControlsHelp from "./ControlsHelp";
+import { DailyRunResult } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
 import Globe from "./Globe";
 import PhotoViewer from "./PhotoViewer";
@@ -39,6 +47,13 @@ type ThinkLikeAtlasProps = {
   loadRecords?: (ids: string[]) => Promise<GameRecord[]>;
   /** For tests: the randomness that shuffles each game. */
   random?: () => number;
+  /**
+   * Today's game (src/lib/game/thinkDaily.ts): the day's five photos, one try a day, picked back
+   * up after a reload at the first photo not yet pinned.
+   */
+  daily?: boolean;
+  /** For tests: the clock that picks today's game. */
+  now?: () => Date;
 };
 
 /**
@@ -46,22 +61,41 @@ type ThinkLikeAtlasProps = {
  * were taken; pin where Atlas guessed. Each pin scores by its distance to Atlas's, against what a
  * pin on the right place would have scored.
  */
-export default function ThinkLikeAtlas({ deck, ids, loadRecords, random }: ThinkLikeAtlasProps) {
+export default function ThinkLikeAtlas({
+  deck,
+  ids,
+  loadRecords,
+  random,
+  daily = false,
+  now,
+}: ThinkLikeAtlasProps) {
   const [state, dispatch] = useReducer(thinkReducer, initialThink);
   const [best, setBest] = useState(0);
   // The best before this game, so the end screen can say when it was beaten.
   const [bestBefore, setBestBefore] = useState(0);
   const [records, setRecords] = useState<ReadonlyMap<string, GameRecord>>(() => new Map());
   const [error, setError] = useState<string | null>(null);
+  // The day today's game was dealt for, kept when the clock passes midnight mid-game.
+  const [day, setDay] = useState<string | null>(null);
   const units = useUnits();
 
   const start = useCallback(() => {
+    if (daily) {
+      const today = runToday(now?.());
+      setDay(today);
+      dispatch({
+        type: "start",
+        order: dailyThinkOrder(ids, today),
+        from: loadThinkDay(today)?.results,
+      });
+      return;
+    }
     const stored = loadBestThink();
     setBest(stored);
     setBestBefore(stored);
     const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
     dispatch({ type: "start", order: seededShuffle([...ids], seed).slice(0, THINK_PHOTOS) });
-  }, [ids, random]);
+  }, [daily, ids, now, random]);
 
   // The order is shuffled in the browser after hydration, never at build time.
   useEffect(() => {
@@ -115,14 +149,21 @@ export default function ThinkLikeAtlas({ deck, ids, loadRecords, random }: Think
   const guess = useCallback(() => {
     // Every photo dealt was pinned by Atlas; a record without a pin can't be scored.
     if (!guessing?.pin || !current?.atlas) return;
-    dispatch({ type: "guess", atlas: current.atlas, truth: current.photo });
-  }, [current, guessing]);
+    const action = { type: "guess", atlas: current.atlas, truth: current.photo } as const;
+    // Today's pins are kept after every one, so a reload can't take one back.
+    const after = thinkReducer(guessing, action);
+    if (day && after.phase === "answered") rememberThinkDay(day, after.results);
+    dispatch(action);
+  }, [current, day, guessing]);
 
   const next = useCallback(() => {
     const after = thinkReducer(state, { type: "next" });
-    if (after.phase === "finished") setBest(rememberThink(thinkTotals(after.results).total));
+    // Today's game is played once for the day, apart from the free games' best.
+    if (after.phase === "finished" && !day) {
+      setBest(rememberThink(thinkTotals(after.results).total));
+    }
     dispatch({ type: "next" });
-  }, [state]);
+  }, [day, state]);
 
   // G guesses from anywhere on the screen, like a round's guess.
   useEffect(() => {
@@ -145,6 +186,10 @@ export default function ThinkLikeAtlas({ deck, ids, loadRecords, random }: Think
       ],
     };
   }, [answered, current]);
+
+  if (state.phase === "finished" && day && state.results.length > 0) {
+    return <DayResult day={day} results={state.results} units={units} now={now} />;
+  }
 
   if (state.phase === "finished") {
     const { total } = thinkTotals(state.results);
@@ -170,7 +215,7 @@ export default function ThinkLikeAtlas({ deck, ids, loadRecords, random }: Think
       data-phase={answered ? "revealed" : "guessing"}
       data-photo={current?.photo.id}
     >
-      <h1 className="sr-only">{`Whereabout: Think like Atlas, photo ${(playing?.index ?? 0) + 1} of ${of}`}</h1>
+      <h1 className="sr-only">{`Whereabout: Think like Atlas${daily ? ", today" : ""}, photo ${(playing?.index ?? 0) + 1} of ${of}`}</h1>
 
       <div className="wb-photo">
         {current ? (
@@ -198,12 +243,18 @@ export default function ThinkLikeAtlas({ deck, ids, loadRecords, random }: Think
             Whereabout
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
-            {`Think like Atlas: photo ${(playing?.index ?? 0) + 1} of ${of}`}
+            {`Think like Atlas${daily ? ", today" : ""}: photo ${(playing?.index ?? 0) + 1} of ${of}`}
           </p>
           <p className="text-sm text-chalk-dim">Atlas got this one wrong. Where did it guess?</p>
           <div className="pointer-events-auto mt-2 flex items-center gap-2">
             <GamesMenu screen="think-like-atlas" streakHref="/streak" />
             <ControlsHelp screen="think-like-atlas" />
+            <Link
+              href={daily ? "/think-like-atlas" : "/think-like-atlas/daily"}
+              className="whitespace-nowrap text-sm text-gold underline underline-offset-2 hover:brightness-110"
+            >
+              {daily ? "Free games" : "Today's game"}
+            </Link>
           </div>
         </div>
         <div className="pointer-events-auto text-right">
@@ -226,10 +277,12 @@ export default function ThinkLikeAtlas({ deck, ids, loadRecords, random }: Think
                 </dd>
               </div>
             )}
-            <div className="flex justify-end gap-1.5">
-              <dt>Best</dt>
-              <dd className="tabular">{formatPoints(best)}</dd>
-            </div>
+            {!daily && (
+              <div className="flex justify-end gap-1.5">
+                <dt>Best</dt>
+                <dd className="tabular">{formatPoints(best)}</dd>
+              </div>
+            )}
           </dl>
         </div>
       </header>
@@ -355,6 +408,55 @@ function ThinkCard({
   );
 }
 
+/** Each photo: how far your pin landed from Atlas's, how far Atlas missed, and the points. */
+function PhotoList({ results, units }: { results: readonly ThinkRound[]; units: Units }) {
+  return (
+    <ol className="mt-6 space-y-2" aria-label="Your photos">
+      {results.map((r, i) => (
+        <li
+          key={r.id}
+          className="flex items-baseline justify-between gap-4 text-sm"
+          data-testid="think-row"
+        >
+          <span className="text-chalk-dim">
+            {`Photo ${i + 1}: ${formatDistance(r.km, units)} from Atlas's pin, which missed by ${formatDistance(r.missKm, units)}`}
+          </span>
+          <span className="tabular shrink-0 font-semibold">{formatPoints(r.score)}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Today's Think like Atlas once its last photo is pinned, on this visit or an earlier one. */
+function DayResult({
+  day,
+  results,
+  units,
+  now,
+}: {
+  day: string;
+  results: readonly ThinkRound[];
+  units: Units;
+  now?: () => Date;
+}) {
+  const answer = thinkAnswerTotalLine(results);
+  return (
+    <DailyRunResult
+      game="Think like Atlas"
+      day={day}
+      unit="game"
+      headline={`${formatPoints(thinkTotals(results).total)} points`}
+      summary={`Out of ${formatPoints(results.length * THINK_PHOTO_POINTS)}.${answer ? ` ${answer}` : ""}`}
+      shareText={(href) => thinkDailyShare(day, results, href)}
+      freeHref="/think-like-atlas"
+      now={now}
+    >
+      <PhotoList results={results} units={units} />
+    </DailyRunResult>
+  );
+}
+
 function Finished({
   results,
   best,
@@ -393,20 +495,7 @@ function Finished({
               {answer}
             </p>
           )}
-          <ol className="mt-6 space-y-2" aria-label="Your photos">
-            {results.map((r, i) => (
-              <li
-                key={r.id}
-                className="flex items-baseline justify-between gap-4 text-sm"
-                data-testid="think-row"
-              >
-                <span className="text-chalk-dim">
-                  {`Photo ${i + 1}: ${formatDistance(r.km, units)} from Atlas's pin, which missed by ${formatDistance(r.missKm, units)}`}
-                </span>
-                <span className="tabular shrink-0 font-semibold">{formatPoints(r.score)}</span>
-              </li>
-            ))}
-          </ol>
+          <PhotoList results={results} units={units} />
         </>
       )}
       <div className="mt-8 flex flex-wrap items-center gap-4">
