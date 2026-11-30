@@ -5,6 +5,7 @@ import { seededShuffle } from "@/lib/game/daily";
 import type { GameRecord } from "@/lib/game/deck";
 import { BEST_THINK_KEY } from "@/lib/game/thinkAtlas";
 import { dailyThinkOrder, loadThinkDay } from "@/lib/game/thinkDaily";
+import { loadThinkRead, thinkReadTotal } from "@/lib/game/thinkRead";
 import type { CatalogPhoto } from "@/lib/game/types";
 import { haversineKm, scoreDistance } from "@/lib/geo";
 import { gameFor } from "@/test/deck";
@@ -155,6 +156,8 @@ describe("Think like Atlas", () => {
     );
     expect(screen.getAllByTestId("think-row")).toHaveLength(5);
     expect(localStorage.getItem(BEST_THINK_KEY)).toBe(String(total));
+    // Every guess counted once toward how you read Atlas, four of them nearer than the truth.
+    expect(thinkReadTotal(loadThinkRead())).toMatchObject({ photos: 5, nearer: 4 });
 
     fireEvent.click(screen.getByRole("button", { name: "Play again" }));
     expect(await screen.findByText("Think like Atlas: photo 1 of 5")).toBeInTheDocument();
@@ -213,6 +216,8 @@ describe("today's Think like Atlas", () => {
     await waitFor(() => expect(shownId()).toBe(today[1]!.photo.id));
     expect(screen.getByText("Think like Atlas, today: photo 2 of 5")).toBeInTheDocument();
     expect(screen.getByTestId("think-score")).toHaveTextContent("5,000");
+    // A reload doesn't count the kept guess again toward how you read Atlas.
+    expect(thinkReadTotal(loadThinkRead()).photos).toBe(1);
   });
 
   it("ends in the day's result with a share of squares, never dealt again, the free best untouched", async () => {

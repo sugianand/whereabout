@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { continentOf } from "../src/lib/continents";
 import { TODAY_GAMES } from "../src/lib/game/today";
 
 const PHOTO = readFileSync(resolve(process.cwd(), "e2e/fixtures/photo.png"));
@@ -11,8 +12,9 @@ const CATALOG = new Map(
   (
     JSON.parse(readFileSync(resolve(process.cwd(), "src/data/photos.json"), "utf8")) as ({
       id: string;
+      country: string;
     } & Spot)[]
-  ).map((p) => [p.id, { lng: p.lng, lat: p.lat }]),
+  ).map((p) => [p.id, { lng: p.lng, lat: p.lat, country: p.country }]),
 );
 const ATLAS: Record<string, Spot> = JSON.parse(
   readFileSync(resolve(process.cwd(), "src/data/atlas.json"), "utf8"),
@@ -370,4 +372,61 @@ test("a broken Think like Atlas challenge says so and deals a fresh game", async
   await expect(page.getByText(/That challenge link was cut short/)).toBeVisible();
   await expect(page.getByTestId("think-challenge")).toHaveCount(0);
   await expect(page.getByText("Think like Atlas: photo 1 of 5")).toBeVisible();
+});
+
+test("each guess lands on Your map's How you read Atlas, by the photo's continent, and fits a 320px phone", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 320, height: 640 });
+
+  // Nothing to show before a guess.
+  await page.goto("./map");
+  await expect(page.getByRole("heading", { name: "Your map", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("think-read")).toHaveCount(0);
+
+  await page.goto("./think-like-atlas");
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading", { level: 2 }) });
+  const continents: Record<string, { photos: number; nearer: number }> = {};
+  for (let i = 1; i <= 3; i++) {
+    await expect(page.getByText(`Think like Atlas: photo ${i} of 5`)).toBeVisible();
+    const id = (await page.locator("main[data-photo]").getAttribute("data-photo"))!;
+    const { atlas } = await onScreen(page);
+    await pinNear(page, atlas);
+    await page.keyboard.press("g");
+    await expect(card.getByTestId("think-verdict")).toHaveText(
+      "Nearer Atlas's guess than the right answer",
+    );
+    const c = continentOf(CATALOG.get(id)!.country)!;
+    continents[c] = {
+      photos: (continents[c]?.photos ?? 0) + 1,
+      nearer: (continents[c]?.nearer ?? 0) + 1,
+    };
+    await page.keyboard.press("Enter");
+  }
+
+  // Left mid-game: the three guesses are already counted.
+  await page.goto("./map");
+  const section = page.getByTestId("think-read");
+  await expect(section).toBeVisible();
+  await expect(page.getByTestId("think-read-line")).toContainText(
+    /^Over 3 photos your pins landed [\d,]+ km from Atlas's on average; Atlas's were [\d,]+ km from the real places\. You read it nearer than the truth on 3\./,
+  );
+  await expect(page.getByTestId("think-read-line")).toContainText(
+    "You read Atlas better than the right answer does.",
+  );
+  const cards = page.getByTestId("think-read-continent");
+  await expect(cards).toHaveCount(Object.keys(continents).length);
+  for (const [c, { photos, nearer }] of Object.entries(continents)) {
+    const one = page.locator(`[data-testid="think-read-continent"][data-continent="${c}"]`);
+    await expect(one).toHaveAttribute("data-photos", String(photos));
+    await expect(one).toHaveAttribute("data-nearer", String(nearer));
+  }
+  await section.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await section.getByRole("link", { name: "Play Think like Atlas" }).click();
+  await expect(page).toHaveURL(/\/think-like-atlas\/?$/);
+  expect(errors).toEqual([]);
 });

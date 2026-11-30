@@ -37,6 +37,7 @@ import {
   rememberThinkDay,
   thinkDailyShare,
 } from "@/lib/game/thinkDaily";
+import { recordThinkRead } from "@/lib/game/thinkRead";
 import { formatDistance, formatPoints, type LngLat } from "@/lib/geo";
 import type { RevealView } from "@/lib/reveal";
 import { sendShare, type ShareOutcome } from "@/lib/share";
@@ -205,7 +206,11 @@ export default function ThinkLikeAtlas({
     const action = { type: "guess", atlas: current.atlas, truth: current.photo } as const;
     // Today's pins are kept after every one, so a reload can't take one back.
     const after = thinkReducer(guessing, action);
-    if (day && after.phase === "answered") rememberThinkDay(day, after.results);
+    if (after.phase === "answered") {
+      if (day) rememberThinkDay(day, after.results);
+      // Every guess counts once toward how you read Atlas on Your map, whichever game it's in.
+      recordThinkRead(after.round, current.photo.country);
+    }
     dispatch(action);
   }, [current, day, guessing]);
 

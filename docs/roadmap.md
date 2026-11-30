@@ -628,8 +628,17 @@ reading a model's mistakes rather than the photo alone. Still the static site wi
   the words and the head-to-head; component tests answer a challenge, set two broken links aside and
   send a free game; e2e on desktop and phone sends a game, plays it as the friend, replies, saves the
   picture, fits 320px and sets a broken link aside)
-- [ ] Web: how you read Atlas on Your map: over every Think like Atlas photo, how far your pins land
+- [x] Web: how you read Atlas on Your map: over every Think like Atlas photo, how far your pins land
   from Atlas's against how far Atlas was from the truth, by continent
+  (`web/src/lib/game/thinkRead.ts`: `recordThinkRead` counts each guess once as it is made, in free
+  games, challenges and today's game, under `whereabout:think-like-atlas-read`, as a tally a
+  continent of photos, both summed distances and the photos read nearer Atlas than the truth;
+  `parseThinkRead` drops a continent whose counts can't agree with themselves.
+  `components/ThinkRead.tsx` shows *How you read Atlas* once a photo is guessed: the averages, who
+  reads Atlas better, and a card a continent with a bar for each side. Unit tests for adding,
+  storing, junk and the words; component tests for the section and that a game, and today's game
+  across a reload, count each guess once; e2e on desktop and phone guesses three photos at 320px,
+  leaves mid-game and finds each continent's counts with no sideways scroll; axe on the section)
 - [ ] Web: Think like Atlas stamps: one for a whole game over 20,000 points, one for out-scoring the
   right answer over at least 25 photos, in a group on Stamps with progress
 

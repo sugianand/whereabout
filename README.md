@@ -231,6 +231,10 @@ pin; the friend's points to beat are worked out from those distances on the same
 point a photo of yours. Once the friend has guessed a photo they see how near you read Atlas there;
 the end says who won and offers *Send yours back* and a head-to-head picture. A challenge never
 counts toward your best.
+Every guess, in any of the three, also counts toward *How you read Atlas* on Your map: how far your
+pins land from Atlas's on average beside how far Atlas's landed from the real places, overall and by
+the continent each photo was taken on, with how many you read nearer than the truth. Only counts and
+summed distances are kept, never a photo or a pin.
 **Name the country** (at `/name-country`, in the Games menu) shows one photo and four countries from
 the same continent, drawn from the countries the globe draws: tap the right one, or press 1 to 4,
 and go on until your first miss. Atlas picks too, the name it gave the most of the four, and the
