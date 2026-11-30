@@ -673,6 +673,7 @@ test.describe("on a touch screen", () => {
     ["clue-mix", "./clue-mix", "Controls for Clue mix"],
     ["on-the-ground", "./on-the-ground", "Controls for What's on the ground?"],
     ["bullseye", "./bullseye", "Controls for Bullseye"],
+    ["think-like-atlas", "./think-like-atlas", "Controls for Think like Atlas"],
     ["spot-the-clue", "./spot-the-clue", "Controls for Spot the clue"],
     ["trust-atlas", "./trust-atlas", "Controls for Trust Atlas?"],
     ["hedge", "./hedge", "Controls for Hedge your bets"],

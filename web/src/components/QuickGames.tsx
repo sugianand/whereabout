@@ -78,6 +78,11 @@ const BLURBS: Record<QuickMode, { name: string; blurb: string }> = {
     blurb:
       "Pin each photo and bet a ring around your pin: the tighter the ring, the more it pays, but only if the photo is inside. Five photos against Atlas's own bets.",
   },
+  "think-like-atlas": {
+    name: "Think like Atlas",
+    blurb:
+      "Atlas got these photos wrong: pin where it guessed, not where they were taken. Five photos, against what a pin on the right place would score.",
+  },
   "spot-the-clue": {
     name: "Spot the clue",
     blurb:
@@ -260,6 +265,7 @@ export default function QuickGames({
           "which-way",
           "hot-cold",
           "bullseye",
+          "think-like-atlas",
           "spot-the-clue",
           "trust-atlas",
           "hedge",

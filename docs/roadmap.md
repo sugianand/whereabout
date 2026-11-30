@@ -582,6 +582,35 @@ pins land nearer the right place than the other four. Still the static site with
   whole game right from the Stamps link, earns Perfect match, finds both counts on Fine print and
   fits 320px)
 
+## Milestone 31 — Think like Atlas: read where the model went wrong
+
+A game that turns the guess around: every photo is one Atlas missed by 500 km or more, and the
+player pins where *Atlas* guessed. A pin scores by its distance to Atlas's pin, and the rival is
+the right answer itself (a pin on the real place scores Atlas's own miss), so the game rewards
+reading a model's mistakes rather than the photo alone. Still the static site with no accounts.
+
+- [x] Web: Think like Atlas: `/think-like-atlas` deals five photos Atlas pinned at least
+  `THINK_MISS_KM` (500 km) from where they were taken; tap or keyboard-pin the globe where Atlas
+  guessed and *Guess* (or G). The answer names Atlas's guessed place and the real one, shows both
+  pins, and sets your points against what a pin on the right place scores; the end totals both,
+  counts the photos you read nearer Atlas than the truth, and keeps the best, shown in the Games
+  menu and the controls sheet (`web/src/lib/game/thinkAtlas.ts`: `thinkIds` picks the photos at
+  build time into `bundledThinkIds`; `thinkRound` scores your pin's distance to Atlas's pin and
+  the real place's with the main game's `scoreDistance`; a pure `thinkReducer`; the best under
+  `whereabout:think-like-atlas-best`. Unit tests for the deal over the real catalog, the scoring,
+  the verdicts, the lines, the reducer and the best; component tests guess on Atlas's pin and on
+  the real place and play a whole game; e2e on desktop and phone opens it from the Games menu, pins
+  near Atlas's real pin on five photos, finds the best in the Games menu, fits a 320px phone, and
+  checks the controls sheet and axe on the answer)
+- [ ] Web: today's Think like Atlas: the same five photos for everyone each UTC day, one try, kept
+  after every pin so a reload resumes it, shared as a square per photo that names no place, on Today
+- [ ] Web: challenge a friend to Think like Atlas: the same five photos from a link, the friend's
+  distance to Atlas's pin shown beside yours on each answer, *Send yours back* and a head-to-head
+- [ ] Web: how you read Atlas on Your map: over every Think like Atlas photo, how far your pins land
+  from Atlas's against how far Atlas was from the truth, by continent
+- [ ] Web: Think like Atlas stamps: one for a whole game over 20,000 points, one for out-scoring the
+  right answer over at least 25 photos, in a group on Stamps with progress
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

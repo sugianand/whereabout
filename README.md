@@ -210,6 +210,14 @@ the pairs alone, so a link can't claim pairs it didn't get. The friend sees your
 once they lock a board in, how you paired each photo and how many you got; the end says who won and
 offers *Send yours back* and a head-to-head picture of both sides' pairs a board. A challenge never
 counts toward your best.
+**Think like Atlas** (at `/think-like-atlas`, in the Games menu) turns the game around: every photo
+is one Atlas pinned 500 km or more from where it was taken, and you pin where you think *Atlas*
+guessed, not where the photo is. Your pin scores on the main game's curve by its distance to Atlas's
+pin, 5,000 right on it. The rival is the right answer: what a pin on the real place would score,
+which is Atlas's own miss on the same curve, so out-scoring it means you read where the model went
+wrong, not only where the photo was. The answer names the place Atlas guessed and the real one and
+shows both pins on the globe; five photos a game, with your best kept in your browser and shown in
+the Games menu.
 **Name the country** (at `/name-country`, in the Games menu) shows one photo and four countries from
 the same continent, drawn from the countries the globe draws: tap the right one, or press 1 to 4,
 and go on until your first miss. Atlas picks too, the name it gave the most of the four, and the

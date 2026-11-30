@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { BLITZ_BEST_KEY } from "./blitz";
 import { BEST_BULLSEYE_KEY } from "./bullseye";
+import { BEST_THINK_KEY } from "./thinkAtlas";
 import { BEST_NORTH_KEY } from "./furtherNorth";
 import { BEST_HOW_FAR_KEY } from "./howFar";
 import { BEST_LEFT_RIGHT_KEY } from "./leftRight";
@@ -41,6 +42,7 @@ describe("loadQuickBests", () => {
     localStorage.setItem(BEST_WAY_KEY, "4");
     localStorage.setItem(BEST_HOT_KEY, "21500");
     localStorage.setItem(BEST_BULLSEYE_KEY, "2750");
+    localStorage.setItem(BEST_THINK_KEY, "18450");
     localStorage.setItem(BEST_SPOT_KEY, "3420");
     localStorage.setItem(BEST_TRUST_KEY, "8");
     localStorage.setItem(BEST_HEDGE_KEY, "3640");
@@ -63,6 +65,7 @@ describe("loadQuickBests", () => {
       "which-way": 4,
       "hot-cold": 21500,
       bullseye: 2750,
+      "think-like-atlas": 18450,
       "spot-the-clue": 3420,
       "trust-atlas": 8,
       hedge: 3640,
@@ -87,6 +90,7 @@ describe("loadQuickBests", () => {
     localStorage.setItem(BEST_CLIMATE_KEY, "6");
     localStorage.setItem(BEST_GROUND_KEY, "0");
     localStorage.setItem(BEST_BULLSEYE_KEY, "1.5");
+    localStorage.setItem(BEST_THINK_KEY, "25001");
     localStorage.setItem(BEST_SPOT_KEY, "9000");
     localStorage.setItem(BEST_TRUST_KEY, "11");
     const bests = loadQuickBests();
@@ -98,6 +102,7 @@ describe("loadQuickBests", () => {
     expect(bests["odd-one-out"]).toBeNull();
     expect(bests.survival).toBeNull();
     expect(bests.bullseye).toBeNull();
+    expect(bests["think-like-atlas"]).toBeNull();
     // More than five photos can score.
     expect(bests["spot-the-clue"]).toBeNull();
     // Only ten photos can be called.
@@ -135,6 +140,7 @@ describe("bestLine", () => {
     "which-way": 2,
     "hot-cold": 21500,
     bullseye: 2750,
+    "think-like-atlas": 18450,
     "spot-the-clue": 3420,
     "trust-atlas": 8,
     hedge: 3640,
@@ -159,6 +165,7 @@ describe("bestLine", () => {
     expect(bestLine("which-way", bests)).toBe("Best: 2 in a row");
     expect(bestLine("hot-cold", bests)).toBe("Best: 21,500 points");
     expect(bestLine("bullseye", bests)).toBe("Best: 2,750 points");
+    expect(bestLine("think-like-atlas", bests)).toBe("Best: 18,450 points");
     expect(bestLine("spot-the-clue", bests)).toBe("Best: 3,420 points");
     expect(bestLine("trust-atlas", bests)).toBe("Best: 8 of 10 called right");
     expect(bestLine("hedge", bests)).toBe("Best: 3,640 points");

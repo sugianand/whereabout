@@ -56,6 +56,7 @@ const FIRST_SCREENS = [
   "./which-way",
   "./hot-cold",
   "./bullseye",
+  "./think-like-atlas",
   "./spot-the-clue",
   "./trust-atlas",
   "./hedge",
@@ -230,6 +231,17 @@ for (const colorScheme of ["dark", "light"] as const) {
       await page.goto("./map");
       await expect(page.getByTestId("calibration-line")).toBeVisible();
       await expectAccessible(page, "your calibration");
+    });
+
+    // Think like Atlas's answer card names Atlas's guess and the real place over the globe.
+    test("think like atlas passes axe at its first answer", async ({ page }) => {
+      await page.goto("./think-like-atlas");
+      await expect(page.getByRole("button", { name: "Zoom in on the photo" })).toBeVisible();
+      await page.getByRole("application", { name: /Globe/ }).focus();
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("g");
+      await expect(page.getByTestId("think-you")).toBeVisible();
+      await expectAccessible(page, "think like atlas answer");
     });
 
     // Which fooled Atlas?'s answer card sits over both photos, each tagged with Atlas's miss.

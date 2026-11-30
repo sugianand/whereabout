@@ -3,7 +3,7 @@
  * gathered for the results screen's mode cards so a player sees what to beat before opening one.
  *
  * Nothing new is stored here. Each mode keeps its own best under its own key (blitz.ts,
- * streak.ts, survival.ts, furtherNorth.ts, oddOneOut.ts, howFar.ts, whichWay.ts, hotCold.ts, bullseye.ts,
+ * streak.ts, survival.ts, furtherNorth.ts, oddOneOut.ts, howFar.ts, whichWay.ts, hotCold.ts, bullseye.ts, thinkAtlas.ts,
  * spotClue.ts, trustAtlas.ts, hedge.ts, fooledAtlas.ts, matchUp.ts, nameCountry.ts, lineUp.ts, closeUp.ts, leftRight.ts,
  * whichClimate.ts, clueMix.ts, onTheGround.ts); this only reads them back through the
  * same loaders, so a value a mode would refuse (a negative streak, junk JSON) is refused here too.
@@ -14,6 +14,7 @@ import { formatPoints } from "@/lib/geo";
 
 import { loadBlitzBest } from "./blitz";
 import { loadBestBullseye } from "./bullseye";
+import { loadBestThink } from "./thinkAtlas";
 import { loadBestNorth } from "./furtherNorth";
 import { loadBestHot } from "./hotCold";
 import { loadBestHowFar } from "./howFar";
@@ -46,6 +47,7 @@ export const QUICK_MODES = [
   "which-way",
   "hot-cold",
   "bullseye",
+  "think-like-atlas",
   "spot-the-clue",
   "trust-atlas",
   "hedge",
@@ -86,6 +88,8 @@ export interface QuickBests {
   /** The best whole game's points. */
   "hot-cold": number | null;
   bullseye: number | null;
+  /** The most points in a whole Think like Atlas game. */
+  "think-like-atlas": number | null;
   /** The best whole game's points. */
   "spot-the-clue": number | null;
   /** The most correct calls in a whole game. */
@@ -122,6 +126,7 @@ export const NO_BESTS: QuickBests = {
   "which-way": null,
   "hot-cold": null,
   bullseye: null,
+  "think-like-atlas": null,
   "spot-the-clue": null,
   "trust-atlas": null,
   hedge: null,
@@ -166,6 +171,7 @@ export function loadQuickBests(): QuickBests {
     "which-way": positive(loadBestWay()),
     "hot-cold": positive(loadBestHot()),
     bullseye: positive(loadBestBullseye()),
+    "think-like-atlas": positive(loadBestThink()),
     "spot-the-clue": positive(loadBestSpot()),
     "trust-atlas": positive(loadBestTrust()),
     hedge: positive(loadBestHedge()),
@@ -240,6 +246,7 @@ export function bestLine(mode: QuickMode, bests: QuickBests): string | null {
     case "how-far":
     case "hot-cold":
     case "bullseye":
+    case "think-like-atlas":
     case "hedge":
     case "spot-the-clue": {
       const n = bests[mode];

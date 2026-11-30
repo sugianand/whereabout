@@ -95,6 +95,7 @@ test("on a 360px phone the Games button fits every quick game's header", async (
     "./odd-one-out",
     "./hot-cold",
     "./bullseye",
+    "./think-like-atlas",
     "./spot-the-clue",
     "./trust-atlas",
     "./hedge",

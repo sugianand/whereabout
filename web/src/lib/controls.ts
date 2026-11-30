@@ -36,6 +36,7 @@ export type HelpScreen =
   | "which-way"
   | "hot-cold"
   | "bullseye"
+  | "think-like-atlas"
   | "spot-the-clue"
   | "trust-atlas"
   | "hedge"
@@ -305,6 +306,30 @@ export const CONTROLS: Record<HelpScreen, readonly ControlGroup[]> = {
           keys: [k("G", ROUND_KEYS.guess)],
           mouse: "Bet",
           touch: "Bet",
+        },
+        {
+          id: "next",
+          does: "Next photo, from the answer",
+          keys: [k("Enter")],
+          mouse: "Next photo",
+          touch: "Next photo",
+        },
+        HELP,
+      ],
+    },
+  ],
+  "think-like-atlas": [
+    PHOTO_CONTROLS,
+    GLOBE_CONTROLS,
+    {
+      title: "Your guess",
+      controls: [
+        {
+          id: "guess",
+          does: "Guess: your pin scores by how near it is to Atlas's",
+          keys: [k("G", ROUND_KEYS.guess)],
+          mouse: "Guess",
+          touch: "Guess",
         },
         {
           id: "next",
@@ -649,6 +674,7 @@ export const SCREEN_TITLES: Record<HelpScreen, string> = {
   "which-way": "Controls for Which way?",
   "hot-cold": "Controls for Hot and cold",
   bullseye: "Controls for Bullseye",
+  "think-like-atlas": "Controls for Think like Atlas",
   "spot-the-clue": "Controls for Spot the clue",
   "trust-atlas": "Controls for Trust Atlas?",
   hedge: "Controls for Hedge your bets",

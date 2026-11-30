@@ -15,6 +15,7 @@ import { matchCountries } from "./matchUp";
 import { nameIds } from "./nameCountry";
 import { groundMap } from "./onTheGround";
 import { spotIds } from "./spotClue";
+import { thinkIds } from "./thinkAtlas";
 import { trustIds } from "./trustAtlas";
 import type { AtlasData, CatalogPhoto } from "./types";
 import { climateMap } from "./whichClimate";
@@ -90,3 +91,9 @@ export const bundledFooledIds = fooledIds(bundledRecords);
  * its record.
  */
 export const bundledMatchCountries = matchCountries(bundledRecords);
+
+/**
+ * The photos Think like Atlas can deal: those Atlas pinned far from where they were taken
+ * (`thinkIds`). Ids only; Atlas's pin and the real place arrive with each photo's record.
+ */
+export const bundledThinkIds = thinkIds(bundledRecords);

@@ -1,0 +1,428 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+
+import { ROUND_KEYS, isShortcut } from "@/lib/controls";
+import { seededShuffle } from "@/lib/game/daily";
+import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
+import {
+  THINK_PHOTOS,
+  THINK_PHOTO_POINTS,
+  initialThink,
+  loadBestThink,
+  rememberThink,
+  thinkAnswerLine,
+  thinkAnswerTotalLine,
+  thinkReducer,
+  thinkTotals,
+  thinkVerdict,
+  thinkYouLine,
+  type ThinkRound,
+} from "@/lib/game/thinkAtlas";
+import { formatDistance, formatPoints, type LngLat } from "@/lib/geo";
+import type { RevealView } from "@/lib/reveal";
+import type { Units } from "@/lib/units";
+import { useUnits } from "@/lib/useUnits";
+
+import ControlsHelp from "./ControlsHelp";
+import GamesMenu from "./GamesMenu";
+import Globe from "./Globe";
+import PhotoViewer from "./PhotoViewer";
+import UnitsSwitch from "./UnitsSwitch";
+
+type ThinkLikeAtlasProps = {
+  deck: Deck;
+  /** The photos Atlas pinned far from where they were taken (`bundledThinkIds`). */
+  ids: readonly string[];
+  /** For tests: load records without the network. Defaults to fetching the static files. */
+  loadRecords?: (ids: string[]) => Promise<GameRecord[]>;
+  /** For tests: the randomness that shuffles each game. */
+  random?: () => number;
+};
+
+/**
+ * Think like Atlas (src/lib/game/thinkAtlas.ts): five photos Atlas pinned far from where they
+ * were taken; pin where Atlas guessed. Each pin scores by its distance to Atlas's, against what a
+ * pin on the right place would have scored.
+ */
+export default function ThinkLikeAtlas({ deck, ids, loadRecords, random }: ThinkLikeAtlasProps) {
+  const [state, dispatch] = useReducer(thinkReducer, initialThink);
+  const [best, setBest] = useState(0);
+  // The best before this game, so the end screen can say when it was beaten.
+  const [bestBefore, setBestBefore] = useState(0);
+  const [records, setRecords] = useState<ReadonlyMap<string, GameRecord>>(() => new Map());
+  const [error, setError] = useState<string | null>(null);
+  const units = useUnits();
+
+  const start = useCallback(() => {
+    const stored = loadBestThink();
+    setBest(stored);
+    setBestBefore(stored);
+    const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
+    dispatch({ type: "start", order: seededShuffle([...ids], seed).slice(0, THINK_PHOTOS) });
+  }, [ids, random]);
+
+  // The order is shuffled in the browser after hydration, never at build time.
+  useEffect(() => {
+    const id = requestAnimationFrame(() => start());
+    return () => cancelAnimationFrame(id);
+  }, [start]);
+
+  const load = useCallback(
+    (want: string[]) => (loadRecords ? loadRecords(want) : fetchRecords(deck, want)),
+    [deck, loadRecords],
+  );
+
+  // This photo and the next one, so the next photo opens without waiting.
+  const wanted = useMemo(() => {
+    if (state.phase !== "guessing" && state.phase !== "answered") return [];
+    return state.order.slice(state.index, state.index + 2);
+  }, [state]);
+  const missing = wanted.filter((id) => !records.has(id)).join(",");
+
+  useEffect(() => {
+    if (!missing) return;
+    let cancelled = false;
+    load(missing.split(","))
+      .then((loaded) => {
+        if (cancelled) return;
+        setRecords((known) => {
+          const next = new Map(known);
+          for (const r of loaded) next.set(r.photo.id, r);
+          return next;
+        });
+      })
+      .catch((err: Error) => !cancelled && setError(err.message));
+    return () => {
+      cancelled = true;
+    };
+  }, [missing, load]);
+
+  const playing = state.phase === "guessing" || state.phase === "answered" ? state : null;
+  const guessing = state.phase === "guessing" ? state : null;
+  const answered = state.phase === "answered" ? state : null;
+  const current = playing ? records.get(playing.order[playing.index]!) : undefined;
+  const upcoming = answered ? records.get(answered.order[answered.index + 1] ?? "") : undefined;
+
+  // Warm the cache with the next photo while the player reads the answer.
+  useEffect(() => {
+    if (upcoming) new Image().src = upcoming.photo.imageUrl;
+  }, [upcoming]);
+
+  const onPinChange = useCallback((pin: LngLat) => dispatch({ type: "pinned", pin }), []);
+
+  const guess = useCallback(() => {
+    // Every photo dealt was pinned by Atlas; a record without a pin can't be scored.
+    if (!guessing?.pin || !current?.atlas) return;
+    dispatch({ type: "guess", atlas: current.atlas, truth: current.photo });
+  }, [current, guessing]);
+
+  const next = useCallback(() => {
+    const after = thinkReducer(state, { type: "next" });
+    if (after.phase === "finished") setBest(rememberThink(thinkTotals(after.results).total));
+    dispatch({ type: "next" });
+  }, [state]);
+
+  // G guesses from anywhere on the screen, like a round's guess.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!isShortcut(e) || e.key.toLowerCase() !== ROUND_KEYS.guess) return;
+      e.preventDefault();
+      guess();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [guess]);
+
+  const reveal = useMemo<RevealView | null>(() => {
+    if (!answered || !current) return null;
+    return {
+      truth: current.photo,
+      guesses: [
+        { actor: "player", at: answered.round.at },
+        { actor: "atlas", at: answered.round.atlas },
+      ],
+    };
+  }, [answered, current]);
+
+  if (state.phase === "finished") {
+    const { total } = thinkTotals(state.results);
+    return (
+      <Finished
+        results={state.results}
+        best={best}
+        newBest={total > bestBefore}
+        units={units}
+        onAgain={start}
+      />
+    );
+  }
+
+  const results = playing?.results ?? [];
+  const of = playing?.order.length ?? THINK_PHOTOS;
+  const totals = thinkTotals(results);
+  const pin = guessing?.pin ?? answered?.round.at ?? null;
+
+  return (
+    <main
+      className="wb-stage relative h-dvh w-full overflow-hidden bg-ocean-deep"
+      data-phase={answered ? "revealed" : "guessing"}
+      data-photo={current?.photo.id}
+    >
+      <h1 className="sr-only">{`Whereabout: Think like Atlas, photo ${(playing?.index ?? 0) + 1} of ${of}`}</h1>
+
+      <div className="wb-photo">
+        {current ? (
+          <PhotoViewer
+            src={current.photo.imageUrl}
+            roundKey={current.photo.id}
+            width={current.photo.width}
+            height={current.photo.height}
+          />
+        ) : (
+          <div
+            className="wb-photo-placeholder h-full w-full"
+            data-photo-placeholder="showing"
+            aria-hidden="true"
+          />
+        )}
+      </div>
+
+      <header className="wb-header pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 px-4 pt-4 md:px-6">
+        <div className="min-w-0">
+          <Link
+            href="/"
+            className="pointer-events-auto font-sign text-3xl font-extrabold leading-none tracking-tight md:text-4xl"
+          >
+            Whereabout
+          </Link>
+          <p className="mt-1 text-sm text-chalk-dim">
+            {`Think like Atlas: photo ${(playing?.index ?? 0) + 1} of ${of}`}
+          </p>
+          <p className="text-sm text-chalk-dim">Atlas got this one wrong. Where did it guess?</p>
+          <div className="pointer-events-auto mt-2 flex items-center gap-2">
+            <GamesMenu screen="think-like-atlas" streakHref="/streak" />
+            <ControlsHelp screen="think-like-atlas" />
+          </div>
+        </div>
+        <div className="pointer-events-auto text-right">
+          <dl>
+            <dt className="text-sm text-chalk-dim">Score</dt>
+            <dd
+              className="font-sign tabular text-3xl font-bold leading-none"
+              aria-live="polite"
+              data-testid="think-score"
+            >
+              {formatPoints(totals.total)}
+            </dd>
+          </dl>
+          <dl className="mt-1 text-sm text-chalk-dim">
+            {results.length > 0 && (
+              <div className="flex justify-end gap-1.5">
+                <dt>Right answer</dt>
+                <dd className="tabular text-gold" data-testid="think-answer-score">
+                  {formatPoints(totals.answer)}
+                </dd>
+              </div>
+            )}
+            <div className="flex justify-end gap-1.5">
+              <dt>Best</dt>
+              <dd className="tabular">{formatPoints(best)}</dd>
+            </div>
+          </dl>
+        </div>
+      </header>
+
+      <div className="wb-globe-panel z-10" data-pinned={guessing?.pin ? "true" : "false"}>
+        <div className="wb-globe-frame">
+          <Globe
+            pin={pin}
+            onPinChange={onPinChange}
+            disabled={!guessing || !current}
+            reveal={reveal}
+            className="h-full"
+          />
+        </div>
+        {!answered && (
+          <div className="wb-guess-bar">
+            <button
+              type="button"
+              onClick={guess}
+              disabled={!guessing?.pin || !current}
+              className="w-full rounded-full bg-flare px-4 py-3 font-semibold text-ocean-deep transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:bg-chalk/15 disabled:text-chalk-dim"
+            >
+              {guessing?.pin ? "Guess: Atlas pinned it here" : "Tap the globe where Atlas guessed"}
+            </button>
+            {error && (
+              <p role="alert" className="mt-2 text-center text-sm text-flare">
+                {error}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
+      {answered && current && (
+        <div className="wb-reveal pointer-events-none absolute z-30">
+          <ThinkCard
+            key={answered.index}
+            round={answered.round}
+            record={current}
+            units={units}
+            last={answered.index + 1 >= answered.order.length}
+            onNext={next}
+          />
+        </div>
+      )}
+    </main>
+  );
+}
+
+function ThinkCard({
+  round,
+  record,
+  units,
+  last,
+  onNext,
+}: {
+  round: ThinkRound;
+  record: GameRecord;
+  units: Units;
+  last: boolean;
+  onNext: () => void;
+}) {
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const { credit, place } = record.photo;
+  useEffect(() => {
+    nextRef.current?.focus({ preventScroll: true });
+  }, []);
+  const read = round.km < round.missKm;
+  const guessed = record.atlas?.guessedPlace;
+
+  return (
+    <section
+      aria-labelledby="think-answer"
+      className="wb-card pointer-events-auto w-full max-w-md rounded-2xl border border-graticule/70 bg-ocean-deep/95 p-4 shadow-2xl md:p-6"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <p className={`text-sm ${read ? "text-sonar" : "text-flare"}`} data-testid="think-verdict">
+          {thinkVerdict(round)}
+        </p>
+        <UnitsSwitch />
+      </div>
+      <h2
+        id="think-answer"
+        className="font-sign text-3xl font-extrabold leading-tight text-chalk md:text-5xl"
+      >
+        {formatPoints(round.score)} points
+      </h2>
+      <p className="mt-1 text-chalk-dim">
+        {guessed ? (
+          <>
+            <span className="text-sonar">Atlas</span>
+            {` guessed ${guessed}. It was ${place}.`}
+          </>
+        ) : (
+          `It was ${place}.`
+        )}
+      </p>
+      <p className="mt-2 text-sm text-chalk" data-testid="think-you">
+        {thinkYouLine(round, units)}
+      </p>
+      <p className="mt-1 text-sm text-chalk-dim" data-testid="think-answer-line">
+        {thinkAnswerLine(round, units)}
+      </p>
+      <div className="mt-4 flex items-center gap-4 md:mt-5">
+        <button
+          ref={nextRef}
+          type="button"
+          onClick={onNext}
+          className="shrink-0 rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+        >
+          {last ? "See your score" : "Next photo"}
+        </button>
+        <a
+          href={credit.sourceUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="min-w-0 truncate text-xs leading-6 text-chalk-dim underline decoration-graticule underline-offset-2 hover:text-chalk"
+        >
+          Photo: {credit.author}, {credit.license}
+        </a>
+      </div>
+    </section>
+  );
+}
+
+function Finished({
+  results,
+  best,
+  newBest,
+  units,
+  onAgain,
+}: {
+  results: readonly ThinkRound[];
+  best: number;
+  newBest: boolean;
+  units: Units;
+  onAgain: () => void;
+}) {
+  const none = results.length === 0;
+  const { total } = thinkTotals(results);
+  const answer = thinkAnswerTotalLine(results);
+
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-6 py-16">
+      <p className="text-sm text-gold">Think like Atlas</p>
+      <h1 className="mt-2 font-sign text-5xl font-extrabold leading-none tracking-tight">
+        {none ? "No photos to play yet" : `${formatPoints(total)} points`}
+      </h1>
+      {!none && (
+        <>
+          <p className="mt-4 text-lg text-chalk-dim">
+            {`Out of ${formatPoints(results.length * THINK_PHOTO_POINTS)}. `}
+            {newBest
+              ? "That's your new best!"
+              : best > 0
+                ? `Your best is ${formatPoints(best)}.`
+                : ""}
+          </p>
+          {answer && (
+            <p className="mt-2 text-chalk" data-testid="think-final">
+              {answer}
+            </p>
+          )}
+          <ol className="mt-6 space-y-2" aria-label="Your photos">
+            {results.map((r, i) => (
+              <li
+                key={r.id}
+                className="flex items-baseline justify-between gap-4 text-sm"
+                data-testid="think-row"
+              >
+                <span className="text-chalk-dim">
+                  {`Photo ${i + 1}: ${formatDistance(r.km, units)} from Atlas's pin, which missed by ${formatDistance(r.missKm, units)}`}
+                </span>
+                <span className="tabular shrink-0 font-semibold">{formatPoints(r.score)}</span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      <div className="mt-8 flex flex-wrap items-center gap-4">
+        {!none && (
+          <button
+            type="button"
+            onClick={onAgain}
+            className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+          >
+            Play again
+          </button>
+        )}
+        <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
+          Back to the main game
+        </Link>
+      </div>
+    </main>
+  );
+}
