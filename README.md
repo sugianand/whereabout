@@ -225,6 +225,12 @@ kept rather than read from storage. Today sets your points against the right ans
 Atlas's own score on those photos, for a *Beat Atlas* stamp, and the share line is the points, how
 many photos you read nearer Atlas than the truth and a square a photo by how near your pin landed,
 naming no place.
+After a free game, *Challenge a friend* sends a link to the same five photos in the same order with
+how far your pin landed from Atlas's on each, in tenths of a kilometre, so it names no place and no
+pin; the friend's points to beat are worked out from those distances on the same curve, within a
+point a photo of yours. Once the friend has guessed a photo they see how near you read Atlas there;
+the end says who won and offers *Send yours back* and a head-to-head picture. A challenge never
+counts toward your best.
 **Name the country** (at `/name-country`, in the Games menu) shows one photo and four countries from
 the same continent, drawn from the countries the globe draws: tap the right one, or press 1 to 4,
 and go on until your first miss. Atlas picks too, the name it gave the most of the four, and the

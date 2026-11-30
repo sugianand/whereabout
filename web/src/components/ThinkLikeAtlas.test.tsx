@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { seededShuffle } from "@/lib/game/daily";
 import type { GameRecord } from "@/lib/game/deck";
@@ -257,5 +257,103 @@ describe("today's Think like Atlas", () => {
     );
     expect(await screen.findByRole("heading", { name: "25,000 points" })).toBeInTheDocument();
     expect(screen.queryByRole("application")).toBeNull();
+  });
+});
+
+describe("a Think like Atlas challenge", () => {
+  // The friend played p6, p1, p2, p3 and p4 in that order, right on Atlas's pin on the first four
+  // and 100 km from it on the last.
+  const LINKED = ["p6", "p1", "p2", "p3", "p4"].map((id) => byId.get(id)!);
+  const FRIEND = "p6.p1.p2.p3.p4_0.0.0.0.1000";
+  const THEIRS = 20000 + scoreDistance(100);
+  const fmt = (n: number) => n.toLocaleString("en-US");
+
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  const shownId = () => document.querySelector("main")!.getAttribute("data-photo");
+
+  it("deals the friend's five, shows their pin once you've guessed, and sends yours back", async () => {
+    const sent = useClipboard();
+    window.history.replaceState(null, "", `/think-like-atlas?challenge=${FRIEND}`);
+    const map = await setup();
+    expect(screen.getByTestId("think-challenge")).toHaveTextContent(
+      `A friend's challenge: ${fmt(THEIRS)} to beat`,
+    );
+    expect(screen.queryByText("Best")).toBeNull();
+    for (const [i, { photo, atlas }] of LINKED.entries()) {
+      await waitFor(() => expect(shownId()).toBe(photo.id));
+      expect(screen.getByTestId("think-friend-score")).toHaveTextContent(
+        ["0", "5,000", "10,000", "15,000", "20,000"][i]!,
+      );
+      act(() => map.click(atlas!.lng, atlas!.lat));
+      fireEvent.keyDown(window, { key: "g" });
+      const card = await screen.findByRole("region");
+      expect(within(card).getByTestId("think-friend")).toHaveTextContent(
+        i < 4
+          ? "Friend: 0 m from Atlas's pin, 5,000 points."
+          : `Friend: 100 km from Atlas's pin, ${fmt(scoreDistance(100))} points.`,
+      );
+      fireEvent.click(within(card).getByRole("button", { name: /Next photo|See your score/ }));
+    }
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("25,000 points");
+    expect(screen.getByTestId("think-challenge-line")).toHaveTextContent(
+      `You beat your friend's ${fmt(THEIRS)} by ${fmt(25000 - THEIRS)}.`,
+    );
+    expect(screen.getAllByTestId("think-row")[4]).toHaveTextContent(
+      "Friend: 100 km from Atlas's pin",
+    );
+    // A challenge's photos were picked by someone who had seen them: never a best.
+    expect(localStorage.getItem(BEST_THINK_KEY)).toBeNull();
+    expect(screen.queryByText(/new best/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Share head to head" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Send yours back" }));
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    expect(sent.text.split("\n")).toEqual([
+      "Whereabout · Think like Atlas: 25,000 points reading where Atlas went wrong.",
+      `That beats your ${fmt(THEIRS)}. Your turn to read it.`,
+      "http://localhost:3000/think-like-atlas?challenge=p6.p1.p2.p3.p4_0.0.0.0.0",
+    ]);
+    for (const { photo, atlas } of LINKED) {
+      expect(sent.text).not.toContain(photo.place);
+      expect(sent.text).not.toContain(atlas!.guessedPlace!);
+    }
+
+    fireEvent.click(screen.getByRole("button", { name: "Play a fresh game" }));
+    await waitFor(() => expect(screen.queryByTestId("think-challenge")).toBeNull());
+    expect(window.location.search).toBe("");
+  });
+
+  it.each([
+    ["p6.p1.p2.p3_1.2.3.4", "That challenge link was cut short, so here's a fresh game instead."],
+    [
+      "p6.p1.p2.p3.zz_1.2.3.4.5",
+      "That challenge's photos aren't in the game any more, so here's a fresh game instead.",
+    ],
+  ])("sets the link %s aside for a fresh game", async (value, notice) => {
+    window.history.replaceState(null, "", `/think-like-atlas?challenge=${value}`);
+    await setup();
+    expect(await screen.findByText(notice)).toBeInTheDocument();
+    expect(screen.queryByTestId("think-challenge")).toBeNull();
+    expect(window.location.search).toBe("");
+    await waitFor(() => expect(shownId()).toBe(ORDER[0]!.photo.id));
+  });
+
+  it("offers a whole free game to a friend", async () => {
+    const sent = useClipboard();
+    const map = await setup();
+    for (let i = 0; i < 5; i++) {
+      await waitFor(() => expect(shownId()).toBe(ORDER[i]!.photo.id));
+      const { atlas } = ORDER[i]!;
+      act(() => map.click(atlas!.lng, atlas!.lat));
+      fireEvent.keyDown(window, { key: "g" });
+      const card = await screen.findByRole("region");
+      expect(within(card).queryByTestId("think-friend")).toBeNull();
+      fireEvent.click(within(card).getByRole("button", { name: /Next photo|See your score/ }));
+    }
+    fireEvent.click(await screen.findByRole("button", { name: "Challenge a friend" }));
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    expect(sent.text).toContain(`?challenge=${ORDER.map((r) => r.photo.id).join(".")}_0.0.0.0.0`);
+    expect(screen.queryByRole("button", { name: "Share head to head" })).toBeNull();
   });
 });

@@ -265,3 +265,109 @@ test("today's Think like Atlas deals the day's five once, picks up after a reloa
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   expect(errors).toEqual([]);
 });
+
+test("a Think like Atlas challenge deals a friend the same five, with the sender's pin shown after theirs", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (t: string) => void ((window as unknown as { sent: string }).sent = t),
+      },
+      configurable: true,
+    });
+  });
+  const sent = () => page.evaluate(() => (window as unknown as { sent: string }).sent);
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading", { level: 2 }) });
+
+  // The sender pins each photo where the keyboard first drops the pin.
+  await page.goto("./think-like-atlas");
+  const game: string[] = [];
+  for (let i = 1; i <= 5; i++) {
+    await expect(page.getByText(`Think like Atlas: photo ${i} of 5`)).toBeVisible();
+    await onScreen(page);
+    game.push((await page.locator("main[data-photo]").getAttribute("data-photo"))!);
+    await page.getByRole("application", { name: /Globe/ }).focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("g");
+    await card.getByRole("button", { name: /Next photo|See your score/ }).click();
+  }
+  const total = (await page.getByRole("heading", { level: 1 }).innerText()).replace(" points", "");
+  await page.getByRole("button", { name: "Challenge a friend" }).click();
+  await expect(page.getByText(/^Challenge (sent|link copied)/)).toBeVisible();
+  const message = await sent();
+  expect(message.split("\n")[0]).toBe(
+    `Whereabout · Think like Atlas: ${total} points reading where Atlas went wrong.`,
+  );
+  const link = message.split("\n").at(-1)!;
+  expect(link).toMatch(
+    new RegExp(`/whereabout/think-like-atlas/?\\?challenge=${game.join("\\.")}_\\d+(\\.\\d+){4}$`),
+  );
+
+  // The friend, with nothing kept, gets the same five and pins each near Atlas's guess.
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(link);
+  const theirs = page.getByTestId("think-challenge");
+  await expect(theirs).toHaveText(/^A friend's challenge: [\d,]+ to beat$/);
+  // Within a point a photo of the sender's own total.
+  const toBeat = points((await theirs.textContent())!);
+  expect(Math.abs(toBeat - points(total))).toBeLessThanOrEqual(5);
+  for (let i = 0; i < 5; i++) {
+    await expect(page.locator("main[data-photo]")).toHaveAttribute("data-photo", game[i]!);
+    const { atlas } = await onScreen(page);
+    await expect(page.getByTestId("think-friend")).toHaveCount(0);
+    await pinNear(page, atlas);
+    await page.keyboard.press("g");
+    await expect(card.getByTestId("think-friend")).toHaveText(
+      /^Friend: [\d,.]+ k?m from Atlas's pin, [\d,]+ points\.$/,
+    );
+    await page.keyboard.press("Enter");
+  }
+  await expect(page.getByTestId("think-challenge-line")).toHaveText(
+    /^(You beat your friend's|Your friend's|A dead heat)/,
+  );
+  await expect(page.getByTestId("think-row").first()).toContainText("Friend: ");
+  expect(
+    await page.evaluate(() => localStorage.getItem("whereabout:think-like-atlas-best")),
+  ).toBeNull();
+
+  await page.getByRole("button", { name: "Send yours back" }).click();
+  await expect(page.getByText(/^Challenge (sent|link copied)/)).toBeVisible();
+  const reply = await sent();
+  expect(reply.split("\n").at(-1)).toMatch(new RegExp(`\\?challenge=${game.join("\\.")}_`));
+
+  // Head to head: both games as a 1080px picture, saved, with the reply link copied.
+  await page.evaluate(() => ((window as unknown as { sent: string }).sent = ""));
+  const picture = page.getByRole("button", { name: "Share head to head" });
+  const [download] = await Promise.all([page.waitForEvent("download"), picture.click()]);
+  expect(download.suggestedFilename()).toBe("whereabout-think-like-atlas-head-to-head.png");
+  const png = readFileSync((await download.path())!);
+  expect(png.subarray(1, 4).toString()).toBe("PNG");
+  expect(await sent()).toBe(reply);
+
+  // The end's buttons fit a 320px phone.
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const name of ["Send yours back", "Share head to head", "Play a fresh game"]) {
+    const box = (await page.getByRole("button", { name }).boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(321);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  // A fresh game drops the link.
+  await page.getByRole("button", { name: "Play a fresh game" }).click();
+  await expect(page.getByText("Think like Atlas: photo 1 of 5")).toBeVisible();
+  await expect(page.getByTestId("think-challenge")).toHaveCount(0);
+  expect(new URL(page.url()).search).toBe("");
+  expect(errors).toEqual([]);
+});
+
+test("a broken Think like Atlas challenge says so and deals a fresh game", async ({ page }) => {
+  await page.goto("./think-like-atlas?challenge=wm001_1");
+  await expect(page.getByText(/That challenge link was cut short/)).toBeVisible();
+  await expect(page.getByTestId("think-challenge")).toHaveCount(0);
+  await expect(page.getByText("Think like Atlas: photo 1 of 5")).toBeVisible();
+});

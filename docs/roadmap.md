@@ -615,8 +615,19 @@ reading a model's mistakes rather than the photo alone. Still the static site wi
   component tests resume after a remount and finish and share the day; e2e on desktop and phone
   plays the day from the free game's link across a reload, shares it, finds it not dealt again and
   fits 320px; Today's and Stamps' full days seed it; axe on the new page)
-- [ ] Web: challenge a friend to Think like Atlas: the same five photos from a link, the friend's
+- [x] Web: challenge a friend to Think like Atlas: the same five photos from a link, the friend's
   distance to Atlas's pin shown beside yours on each answer, *Send yours back* and a head-to-head
+  (`web/src/lib/game/thinkChallenge.ts`: the link is the five ids and each pin's distance from
+  Atlas's in tenths of a km, e.g. `?challenge=a.b.c.d.e_3201.88.17304.0.44102`;
+  `parseThinkChallenge` takes only five different dealt photos and whole tenths up to half the
+  Earth's circumference, and sets aside a link whose photos aren't dealt any more; the friend's
+  points come from `scoreDistance` on those distances, never from the link. The header shows the
+  points to beat and the friend's running total, each answer the friend's distance and points
+  after yours, the end who won, a row each, *Send yours back* and the head-to-head picture. A
+  challenge never counts as a best. Unit tests for the link, its junk, the real catalog, the points,
+  the words and the head-to-head; component tests answer a challenge, set two broken links aside and
+  send a free game; e2e on desktop and phone sends a game, plays it as the friend, replies, saves the
+  picture, fits 320px and sets a broken link aside)
 - [ ] Web: how you read Atlas on Your map: over every Think like Atlas photo, how far your pins land
   from Atlas's against how far Atlas was from the truth, by continent
 - [ ] Web: Think like Atlas stamps: one for a whole game over 20,000 points, one for out-scoring the

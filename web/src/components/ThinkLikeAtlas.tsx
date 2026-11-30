@@ -22,6 +22,16 @@ import {
   type ThinkRound,
 } from "@/lib/game/thinkAtlas";
 import {
+  THINK_CHALLENGE_PARAM,
+  parseThinkChallenge,
+  thinkChallengeLine,
+  thinkChallengeScore,
+  thinkChallengeText,
+  thinkFriendPin,
+  thinkHeadToHead,
+  type ThinkChallenge,
+} from "@/lib/game/thinkChallenge";
+import {
   dailyThinkOrder,
   loadThinkDay,
   rememberThinkDay,
@@ -29,6 +39,7 @@ import {
 } from "@/lib/game/thinkDaily";
 import { formatDistance, formatPoints, type LngLat } from "@/lib/geo";
 import type { RevealView } from "@/lib/reveal";
+import { sendShare, type ShareOutcome } from "@/lib/share";
 import type { Units } from "@/lib/units";
 import { useUnits } from "@/lib/useUnits";
 
@@ -36,6 +47,7 @@ import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
 import Globe from "./Globe";
+import { HeadToHeadButton } from "./HeadToHeadButton";
 import PhotoViewer from "./PhotoViewer";
 import UnitsSwitch from "./UnitsSwitch";
 
@@ -54,6 +66,27 @@ type ThinkLikeAtlasProps = {
   daily?: boolean;
   /** For tests: the clock that picks today's game. */
   now?: () => Date;
+};
+
+/** Why a challenge link was set aside for a fresh game. */
+export const THINK_CHALLENGE_NOTICE = {
+  malformed: "That challenge link was cut short, so here's a fresh game instead.",
+  missing: "That challenge's photos aren't in the game any more, so here's a fresh game instead.",
+} as const;
+
+/** Take the challenge out of the address, so a reload deals a fresh game, not the old link. */
+function dropChallengeParam() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has(THINK_CHALLENGE_PARAM)) return;
+  url.searchParams.delete(THINK_CHALLENGE_PARAM);
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+const CHALLENGE_NOTE: Record<ShareOutcome, string> = {
+  shared: "Challenge sent.",
+  copied: "Challenge link copied. Whoever opens it plays these five photos, in the same order.",
+  cancelled: "",
+  failed: "Couldn't copy the link. Your browser blocked the clipboard.",
 };
 
 /**
@@ -77,29 +110,49 @@ export default function ThinkLikeAtlas({
   const [error, setError] = useState<string | null>(null);
   // The day today's game was dealt for, kept when the clock passes midnight mid-game.
   const [day, setDay] = useState<string | null>(null);
+  // A friend's challenge this game answers (src/lib/game/thinkChallenge.ts): their five photos
+  // and how far their pin landed from Atlas's on each, shown once you have guessed that photo.
+  const [challenge, setChallenge] = useState<ThinkChallenge | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const units = useUnits();
 
-  const start = useCallback(() => {
-    if (daily) {
-      const today = runToday(now?.());
-      setDay(today);
-      dispatch({
-        type: "start",
-        order: dailyThinkOrder(ids, today),
-        from: loadThinkDay(today)?.results,
-      });
-      return;
-    }
-    const stored = loadBestThink();
-    setBest(stored);
-    setBestBefore(stored);
-    const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
-    dispatch({ type: "start", order: seededShuffle([...ids], seed).slice(0, THINK_PHOTOS) });
-  }, [daily, ids, now, random]);
+  /** Deal a game; `fromLink` takes up a challenge the address carries, as the page opens. */
+  const start = useCallback(
+    (fromLink = false) => {
+      if (daily) {
+        const today = runToday(now?.());
+        setDay(today);
+        dispatch({
+          type: "start",
+          order: dailyThinkOrder(ids, today),
+          from: loadThinkDay(today)?.results,
+        });
+        return;
+      }
+      const stored = loadBestThink();
+      setBest(stored);
+      setBestBefore(stored);
+      const value = fromLink
+        ? new URLSearchParams(window.location.search).get(THINK_CHALLENGE_PARAM)
+        : null;
+      const linked = value === null ? null : parseThinkChallenge(value, ids);
+      setNotice(linked && !linked.ok ? THINK_CHALLENGE_NOTICE[linked.reason] : null);
+      if (linked?.ok) {
+        setChallenge(linked.challenge);
+        dispatch({ type: "start", order: linked.challenge.ids });
+        return;
+      }
+      setChallenge(null);
+      dropChallengeParam();
+      const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
+      dispatch({ type: "start", order: seededShuffle([...ids], seed).slice(0, THINK_PHOTOS) });
+    },
+    [daily, ids, now, random],
+  );
 
   // The order is shuffled in the browser after hydration, never at build time.
   useEffect(() => {
-    const id = requestAnimationFrame(() => start());
+    const id = requestAnimationFrame(() => start(true));
     return () => cancelAnimationFrame(id);
   }, [start]);
 
@@ -158,12 +211,13 @@ export default function ThinkLikeAtlas({
 
   const next = useCallback(() => {
     const after = thinkReducer(state, { type: "next" });
-    // Today's game is played once for the day, apart from the free games' best.
-    if (after.phase === "finished" && !day) {
+    // Today's game is played once for the day, apart from the free games' best, and a friend's
+    // challenge never counts as one: its photos were picked by someone who had seen them.
+    if (after.phase === "finished" && !day && !challenge) {
       setBest(rememberThink(thinkTotals(after.results).total));
     }
     dispatch({ type: "next" });
-  }, [day, state]);
+  }, [challenge, day, state]);
 
   // G guesses from anywhere on the screen, like a round's guess.
   useEffect(() => {
@@ -197,9 +251,10 @@ export default function ThinkLikeAtlas({
       <Finished
         results={state.results}
         best={best}
-        newBest={total > bestBefore}
+        newBest={!challenge && total > bestBefore}
         units={units}
-        onAgain={start}
+        challenge={challenge}
+        onAgain={() => start()}
       />
     );
   }
@@ -246,6 +301,11 @@ export default function ThinkLikeAtlas({
             {`Think like Atlas${daily ? ", today" : ""}: photo ${(playing?.index ?? 0) + 1} of ${of}`}
           </p>
           <p className="text-sm text-chalk-dim">Atlas got this one wrong. Where did it guess?</p>
+          {challenge && (
+            <p className="text-sm text-chalk-dim" data-testid="think-challenge">
+              {`A friend's challenge: ${formatPoints(thinkChallengeScore(challenge))} to beat`}
+            </p>
+          )}
           <div className="pointer-events-auto mt-2 flex items-center gap-2">
             <GamesMenu screen="think-like-atlas" streakHref="/streak" />
             <ControlsHelp screen="think-like-atlas" />
@@ -277,7 +337,15 @@ export default function ThinkLikeAtlas({
                 </dd>
               </div>
             )}
-            {!daily && (
+            {challenge && (
+              <div className="flex justify-end gap-1.5">
+                <dt>Friend</dt>
+                <dd className="tabular text-flare" data-testid="think-friend-score">
+                  {formatPoints(thinkChallengeScore(challenge, results.length))}
+                </dd>
+              </div>
+            )}
+            {!daily && !challenge && (
               <div className="flex justify-end gap-1.5">
                 <dt>Best</dt>
                 <dd className="tabular">{formatPoints(best)}</dd>
@@ -307,6 +375,11 @@ export default function ThinkLikeAtlas({
             >
               {guessing?.pin ? "Guess: Atlas pinned it here" : "Tap the globe where Atlas guessed"}
             </button>
+            {notice && guessing && results.length === 0 && (
+              <p role="status" className="mt-2 text-center text-sm text-chalk-dim">
+                {notice}
+              </p>
+            )}
             {error && (
               <p role="alert" className="mt-2 text-center text-sm text-flare">
                 {error}
@@ -323,6 +396,7 @@ export default function ThinkLikeAtlas({
             round={answered.round}
             record={current}
             units={units}
+            friend={challenge ? thinkFriendPin(challenge, answered.index) : null}
             last={answered.index + 1 >= answered.order.length}
             onNext={next}
           />
@@ -336,12 +410,15 @@ function ThinkCard({
   round,
   record,
   units,
+  friend,
   last,
   onNext,
 }: {
   round: ThinkRound;
   record: GameRecord;
   units: Units;
+  /** On a friend's challenge: how near their pin landed to Atlas's, shown once you've guessed. */
+  friend: { km: number; score: number } | null;
   last: boolean;
   onNext: () => void;
 }) {
@@ -386,6 +463,12 @@ function ThinkCard({
       <p className="mt-1 text-sm text-chalk-dim" data-testid="think-answer-line">
         {thinkAnswerLine(round, units)}
       </p>
+      {friend && (
+        <p className="mt-1 text-sm text-chalk-dim" data-testid="think-friend">
+          <span className="text-flare">Friend</span>
+          {`: ${formatDistance(friend.km, units)} from Atlas's pin, ${formatPoints(friend.score)} points.`}
+        </p>
+      )}
       <div className="mt-4 flex items-center gap-4 md:mt-5">
         <button
           ref={nextRef}
@@ -409,21 +492,37 @@ function ThinkCard({
 }
 
 /** Each photo: how far your pin landed from Atlas's, how far Atlas missed, and the points. */
-function PhotoList({ results, units }: { results: readonly ThinkRound[]; units: Units }) {
+function PhotoList({
+  results,
+  units,
+  friend = null,
+}: {
+  results: readonly ThinkRound[];
+  units: Units;
+  /** On a friend's challenge: their pins, listed under yours. */
+  friend?: ThinkChallenge | null;
+}) {
   return (
     <ol className="mt-6 space-y-2" aria-label="Your photos">
-      {results.map((r, i) => (
-        <li
-          key={r.id}
-          className="flex items-baseline justify-between gap-4 text-sm"
-          data-testid="think-row"
-        >
-          <span className="text-chalk-dim">
-            {`Photo ${i + 1}: ${formatDistance(r.km, units)} from Atlas's pin, which missed by ${formatDistance(r.missKm, units)}`}
-          </span>
-          <span className="tabular shrink-0 font-semibold">{formatPoints(r.score)}</span>
-        </li>
-      ))}
+      {results.map((r, i) => {
+        const theirs = friend ? thinkFriendPin(friend, i) : null;
+        return (
+          <li key={r.id} className="text-sm" data-testid="think-row">
+            <span className="flex items-baseline justify-between gap-4">
+              <span className="text-chalk-dim">
+                {`Photo ${i + 1}: ${formatDistance(r.km, units)} from Atlas's pin, which missed by ${formatDistance(r.missKm, units)}`}
+              </span>
+              <span className="tabular shrink-0 font-semibold">{formatPoints(r.score)}</span>
+            </span>
+            {theirs && (
+              <span className="flex items-baseline justify-between gap-4">
+                <span className="text-chalk-dim">{`Friend: ${formatDistance(theirs.km, units)} from Atlas's pin`}</span>
+                <span className="tabular shrink-0 text-flare">{formatPoints(theirs.score)}</span>
+              </span>
+            )}
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -462,12 +561,15 @@ function Finished({
   best,
   newBest,
   units,
+  challenge,
   onAgain,
 }: {
   results: readonly ThinkRound[];
   best: number;
   newBest: boolean;
   units: Units;
+  /** The friend's challenge this game answered, if it was one. */
+  challenge: ThinkChallenge | null;
   onAgain: () => void;
 }) {
   const none = results.length === 0;
@@ -484,18 +586,25 @@ function Finished({
         <>
           <p className="mt-4 text-lg text-chalk-dim">
             {`Out of ${formatPoints(results.length * THINK_PHOTO_POINTS)}. `}
-            {newBest
-              ? "That's your new best!"
-              : best > 0
-                ? `Your best is ${formatPoints(best)}.`
-                : ""}
+            {challenge
+              ? ""
+              : newBest
+                ? "That's your new best!"
+                : best > 0
+                  ? `Your best is ${formatPoints(best)}.`
+                  : ""}
           </p>
+          {challenge && (
+            <p className="mt-2 text-chalk" data-testid="think-challenge-line">
+              {thinkChallengeLine(results, challenge)}
+            </p>
+          )}
           {answer && (
             <p className="mt-2 text-chalk" data-testid="think-final">
               {answer}
             </p>
           )}
-          <PhotoList results={results} units={units} />
+          <PhotoList results={results} units={units} friend={challenge} />
         </>
       )}
       <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -505,13 +614,60 @@ function Finished({
             onClick={onAgain}
             className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
           >
-            Play again
+            {challenge ? "Play a fresh game" : "Play again"}
           </button>
+        )}
+        {results.length === THINK_PHOTOS && (
+          <ChallengeButton results={results} units={units} answering={challenge} />
         )}
         <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
           Back to the main game
         </Link>
       </div>
     </main>
+  );
+}
+
+/**
+ * Challenge a friend from a whole free game (src/lib/game/thinkChallenge.ts): a link to the same
+ * five photos with how far your pin landed from Atlas's on each. Answering a challenge, it sends
+ * one back, with the head-to-head picture beside it.
+ */
+function ChallengeButton({
+  results,
+  units,
+  answering,
+}: {
+  results: readonly ThinkRound[];
+  units: Units;
+  answering: ThinkChallenge | null;
+}) {
+  const [sent, setSent] = useState("");
+  const text = () => thinkChallengeText(results, window.location.href, answering ?? undefined);
+  async function send() {
+    setSent(CHALLENGE_NOTE[await sendShare(text(), navigator)]);
+  }
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="flex flex-wrap gap-x-3 gap-y-2">
+        <button
+          type="button"
+          onClick={send}
+          className="rounded-full border-2 border-gold px-5 py-2.5 font-semibold text-gold transition hover:bg-gold/10"
+        >
+          {answering ? "Send yours back" : "Challenge a friend"}
+        </button>
+        {answering && (
+          <HeadToHeadButton
+            headToHead={thinkHeadToHead(results, answering, window.location.href, units)}
+            replyText={text}
+            onNote={setSent}
+          />
+        )}
+      </span>
+      <span role="status" className={sent ? "mt-1 text-xs text-chalk-dim" : "sr-only"}>
+        {sent}
+      </span>
+    </span>
   );
 }
