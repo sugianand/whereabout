@@ -13,6 +13,11 @@ export default defineConfig({
   testDir: "e2e",
   timeout: 60_000,
   retries: process.env.CI ? 1 : 0,
+  // CI's shared runners play the whole suite on two workers, and a page or a reveal there can take
+  // longer than the default 5s to appear: across runs a different test missed it each time (the
+  // World Tour's first leg, a phone reveal's gold pin, a Country Streak answer), then passed alone.
+  // Waits stay the same locally, so a slow screen still shows up on a developer's machine.
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://localhost:${PORT}${BASE}/`,
