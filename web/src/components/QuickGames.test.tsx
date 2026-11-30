@@ -74,6 +74,10 @@ describe("QuickGames", () => {
       "/fooled-atlas",
     );
     expect(screen.getByRole("link", { name: /^Match up/ })).toHaveAttribute("href", "/match-up");
+    expect(screen.getByRole("link", { name: /^Photo by photo/ })).toHaveAttribute(
+      "href",
+      "/photo-by-photo",
+    );
     expect(screen.getByRole("link", { name: /^Name the country/ })).toHaveAttribute(
       "href",
       "/name-country",

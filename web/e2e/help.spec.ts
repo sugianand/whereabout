@@ -218,6 +218,36 @@ test.describe("on a keyboard", () => {
       await expect(card).toBeHidden();
     }
   });
+  test("? lists Photo by photo's controls, and every one of its keys works", async ({ page }) => {
+    await page.goto("./photo-by-photo");
+    const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+    const main = page.locator("main");
+    const picks = keysOf("photo-by-photo", "pick");
+
+    await expect(page.getByTestId("pbp-option-4")).toBeEnabled();
+    const sheet = await openWithKey(page, "Controls for Photo by photo");
+    await expectSheetLists(sheet, "photo-by-photo", false);
+    // Keys pressed in the sheet don't play behind it.
+    await page.keyboard.press(keysOf("photo-by-photo", "more")[0]);
+    await page.keyboard.press(picks[0]);
+    await expect(main).toHaveAttribute("data-shown", "1");
+    await expect(card).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+
+    await page.keyboard.press(keysOf("photo-by-photo", "more")[0]);
+    await expect(main).toHaveAttribute("data-shown", "2");
+    for (const pick of picks) {
+      await expect(page.getByTestId(`pbp-option-${pick}`)).toBeEnabled();
+      await page.keyboard.press(pick);
+      await expect(card).toBeVisible();
+      await expect(
+        card.getByRole("button", { name: /^(Next country|See the result)$/ }),
+      ).toBeFocused();
+      await page.keyboard.press(keysOf("photo-by-photo", "next")[0]);
+      await expect(card).toBeHidden();
+    }
+  });
   test("? lists Close-up's controls, and every one of its keys works", async ({ page }) => {
     await page.goto("./close-up");
     const names = () => page.locator('[data-testid^="close-option-"]');
@@ -679,6 +709,7 @@ test.describe("on a touch screen", () => {
     ["hedge", "./hedge", "Controls for Hedge your bets"],
     ["fooled-atlas", "./fooled-atlas", "Controls for Which fooled Atlas?"],
     ["match-up", "./match-up", "Controls for Match up"],
+    ["photo-by-photo", "./photo-by-photo", "Controls for Photo by photo"],
   ] as const) {
     test(`the help button lists ${screen}'s gestures on screen`, async ({ page }) => {
       await page.goto(path);

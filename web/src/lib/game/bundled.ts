@@ -14,6 +14,7 @@ import { hedgeIds } from "./hedge";
 import { matchCountries } from "./matchUp";
 import { nameIds } from "./nameCountry";
 import { groundMap } from "./onTheGround";
+import { pbpCountries } from "./photoByPhoto";
 import { spotIds } from "./spotClue";
 import { thinkIds } from "./thinkAtlas";
 import { trustIds } from "./trustAtlas";
@@ -97,3 +98,13 @@ export const bundledMatchCountries = matchCountries(bundledRecords);
  * (`thinkIds`). Ids only; Atlas's pin and the real place arrive with each photo's record.
  */
 export const bundledThinkIds = thinkIds(bundledRecords);
+
+/**
+ * The countries Photo by photo can deal, each with its photos Atlas guessed (`pbpCountries`).
+ * Ids only; each photo, and Atlas's read of it, arrive with its record.
+ */
+export const bundledPbpCountries = pbpCountries(
+  bundledRecords,
+  bundledDeck.streakIds,
+  bundledDeck.regions,
+);

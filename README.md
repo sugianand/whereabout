@@ -235,6 +235,16 @@ Every guess, in any of the three, also counts toward *How you read Atlas* on You
 pins land from Atlas's on average beside how far Atlas's landed from the real places, overall and by
 the continent each photo was taken on, with how many you read nearer than the truth. Only counts and
 summed distances are kept, never a photo or a pin.
+**Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
+four of its photos and four names from its continent. The first photo is out; name the country (tap
+or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down
+to 1 after all four. A wrong name scores nothing, so the game is how early you dare. Atlas plays the
+same photos: after each one it pools what it gave the four names on every photo so far, multiplying
+the probabilities as independent evidence (each floored at 0.1% so one photo can't rule a name out
+for good), and names the leader once the pool gives it 60% of the four, or after the last photo
+whatever it says. Its points follow your rule, and it never sees the answer first. The answer shows
+all four photos with their places and Atlas's call; the best of 20 is kept in your browser and shown
+in the Games menu.
 **Name the country** (at `/name-country`, in the Games menu) shows one photo and four countries from
 the same continent, drawn from the countries the globe draws: tap the right one, or press 1 to 4,
 and go on until your first miss. Atlas picks too, the name it gave the most of the four, and the

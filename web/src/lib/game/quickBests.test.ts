@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { BLITZ_BEST_KEY } from "./blitz";
 import { BEST_BULLSEYE_KEY } from "./bullseye";
 import { BEST_THINK_KEY } from "./thinkAtlas";
+import { BEST_PBP_KEY } from "./photoByPhoto";
 import { BEST_NORTH_KEY } from "./furtherNorth";
 import { BEST_HOW_FAR_KEY } from "./howFar";
 import { BEST_LEFT_RIGHT_KEY } from "./leftRight";
@@ -48,6 +49,7 @@ describe("loadQuickBests", () => {
     localStorage.setItem(BEST_HEDGE_KEY, "3640");
     localStorage.setItem(BEST_FOOLED_KEY, "6");
     localStorage.setItem(BEST_MATCH_KEY, "12");
+    localStorage.setItem(BEST_PBP_KEY, "13");
     localStorage.setItem(BEST_NAME_KEY, "7");
     localStorage.setItem(BEST_LINE_KEY, "14");
     localStorage.setItem(BEST_CLOSE_KEY, "11");
@@ -71,6 +73,7 @@ describe("loadQuickBests", () => {
       hedge: 3640,
       "fooled-atlas": 6,
       "match-up": 12,
+      "photo-by-photo": 13,
       "name-country": 7,
       "line-up": 14,
       "close-up": 11,
@@ -91,6 +94,7 @@ describe("loadQuickBests", () => {
     localStorage.setItem(BEST_GROUND_KEY, "0");
     localStorage.setItem(BEST_BULLSEYE_KEY, "1.5");
     localStorage.setItem(BEST_THINK_KEY, "25001");
+    localStorage.setItem(BEST_PBP_KEY, "21");
     localStorage.setItem(BEST_SPOT_KEY, "9000");
     localStorage.setItem(BEST_TRUST_KEY, "11");
     const bests = loadQuickBests();
@@ -103,6 +107,8 @@ describe("loadQuickBests", () => {
     expect(bests.survival).toBeNull();
     expect(bests.bullseye).toBeNull();
     expect(bests["think-like-atlas"]).toBeNull();
+    // Five countries score 20 at most.
+    expect(bests["photo-by-photo"]).toBeNull();
     // More than five photos can score.
     expect(bests["spot-the-clue"]).toBeNull();
     // Only ten photos can be called.
@@ -146,6 +152,7 @@ describe("bestLine", () => {
     hedge: 3640,
     "fooled-atlas": 6,
     "match-up": 12,
+    "photo-by-photo": 13,
     "name-country": 7,
     "line-up": 14,
     "close-up": 11,
@@ -171,6 +178,7 @@ describe("bestLine", () => {
     expect(bestLine("hedge", bests)).toBe("Best: 3,640 points");
     expect(bestLine("fooled-atlas", bests)).toBe("Best: 6 in a row");
     expect(bestLine("match-up", bests)).toBe("Best: 12 of 15 pairs");
+    expect(bestLine("photo-by-photo", bests)).toBe("Best: 13 of 20 points");
     expect(bestLine("name-country", bests)).toBe("Best: 7 in a row");
     expect(bestLine("line-up", bests)).toBe("Best: 14 of 20 in place");
     expect(bestLine("close-up", bests)).toBe("Best: 11 of 15 points");

@@ -650,6 +650,42 @@ reading a model's mistakes rather than the photo alone. Still the static site wi
   for the group; e2e on desktop and phone reads a whole game near Atlas's pins from the Stamps
   link, earns Model student, finds both averages on Inside job and fits 320px)
 
+## Milestone 32 — Photo by photo: how early can you tell?
+
+A game about evidence: one country, up to four of its photos, revealed one at a time. Name it after
+the first for 4 points, or see another for one point less. Atlas plays the same photos by pooling
+its country probabilities across them, so every country shows whether more evidence helps the model
+the way it helps a player. Still the static site with no accounts.
+
+- [x] Web: Photo by photo: `/photo-by-photo` deals five countries with four or more photos Atlas
+  guessed, each with four of its photos and four names from its continent; *Another photo* (or N)
+  shows the next, a name (tap or 1 to 4) scores 4, 3, 2 or 1 by the photos out, a wrong name 0.
+  The answer shows all four photos with their places and Atlas's call; the end totals both sides,
+  lists each country and keeps the best of 20, shown in the Games menu and the controls sheet
+  (`web/src/lib/game/photoByPhoto.ts`: `pbpCountries` picks the countries at build time into
+  `bundledPbpCountries` from the photos Name the country could deal; `dealPbp` shuffles countries
+  and each one's photos from one seed; `pbpOptions` reuses `nameOptions`; `atlasBlend` pools
+  Atlas's probabilities for the four over the photos seen as summed logs, floored at
+  `ATLAS_FLOOR`, and `atlasPbp` names the leader at the first photo where it reaches
+  `ATLAS_SURE` (60%) or after the last; a pure `pbpReducer`; the best under
+  `whereabout:photo-by-photo-best`. Unit tests for the countries over the real catalog, the deal,
+  the names, the points, the pooling, Atlas's play on every real country without the answer, the
+  reducer and the best; component tests for one photo worth 4, more photos by button and key, a
+  right and a wrong name with Atlas's line, and a whole game by keyboard to a best; e2e on desktop
+  and phone opens it from the Games menu, names four countries after one to four photos and one
+  wrong, finds the best in the Games menu and fits a 320px phone; it joins the axe audit, the
+  controls sheets and the Games menu's 360px check)
+- [ ] Web: today's Photo by photo: the same five countries and photos for everyone each UTC day,
+  one try, kept after every country so a reload resumes it, shared as a square per country by the
+  photos it took (no place), on Today with a Beat Atlas stamp
+- [ ] Web: challenge a friend to Photo by photo: the same countries and photos from a link with how
+  many photos the sender took and whether they were right, shown after yours on each answer, *Send
+  yours back* and a head-to-head picture
+- [ ] Web: how early you call it on Your map: over every Photo by photo country, how many photos
+  you took and how often you were right at each count, beside Atlas's pooled calls, by continent
+- [ ] Web: Photo by photo stamps: one for a game named right on the first photo every time, and one
+  for out-scoring Atlas over at least 25 countries, in a group on Stamps with progress
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New
