@@ -11,7 +11,9 @@ const BASE = "/whereabout";
 
 export default defineConfig({
   testDir: "e2e",
-  timeout: 60_000,
+  // A whole game in one test (five rounds, a streak) takes about 30s on a developer's machine and
+  // has run past 60s on CI's shared runners, where it then timed out partway through a round.
+  timeout: process.env.CI ? 120_000 : 60_000,
   retries: process.env.CI ? 1 : 0,
   // CI's shared runners play the whole suite on two workers, and a page or a reveal there can take
   // longer than the default 5s to appear: across runs a different test missed it each time (the
