@@ -16,6 +16,7 @@ import {
   loadFooledSources,
   loadHedgeSources,
   loadMatchSources,
+  loadThinkSources,
   loadSpotSources,
   loadTrustSources,
   nextStamp,
@@ -141,6 +142,7 @@ export default function Stamps({
       fooled: loadFooledSources(),
       hedge: loadHedgeSources(),
       match: loadMatchSources(),
+      think: loadThinkSources(),
     });
     const { stamps: collected, fresh } = keepStamps(stamps, today);
     // Units change only the closest pin's words, so a new stamp stays new across a switch.
@@ -352,6 +354,29 @@ export default function Stamps({
                   .
                 </p>
               )}
+              {group.id === "think" && (
+                <p className="mt-1 text-sm text-chalk-dim" data-testid="stamps-think-intro">
+                  From{" "}
+                  <Link
+                    href="/think-like-atlas"
+                    className="underline underline-offset-2 hover:text-chalk"
+                  >
+                    Think like Atlas
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    href="/think-like-atlas/daily"
+                    className="underline underline-offset-2 hover:text-chalk"
+                  >
+                    today&apos;s game
+                  </Link>
+                  . Every photo you guess is counted in{" "}
+                  <Link href="/map" className="underline underline-offset-2 hover:text-chalk">
+                    how you read Atlas on Your map
+                  </Link>
+                  .
+                </p>
+              )}
               {group.id === "match" && (
                 <p className="mt-1 text-sm text-chalk-dim" data-testid="stamps-match-intro">
                   From{" "}
@@ -384,7 +409,7 @@ export default function Stamps({
       <p className="mt-10 text-sm text-chalk-dim">
         Stamps come from what you&apos;ve played in this browser: your record, your map and album,
         the clue games, the World Tour, Bullseye, Spot the clue, Trust Atlas?, Which fooled Atlas?,
-        Hedge your bets, Match up and the days kept on{" "}
+        Hedge your bets, Match up, Think like Atlas and the days kept on{" "}
         <Link href="/today" className="underline underline-offset-2 hover:text-chalk">
           Today
         </Link>

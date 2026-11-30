@@ -639,8 +639,16 @@ reading a model's mistakes rather than the photo alone. Still the static site wi
   storing, junk and the words; component tests for the section and that a game, and today's game
   across a reload, count each guess once; e2e on desktop and phone guesses three photos at 320px,
   leaves mid-game and finds each continent's counts with no sideways scroll; axe on the section)
-- [ ] Web: Think like Atlas stamps: one for a whole game over 20,000 points, one for out-scoring the
-  right answer over at least 25 photos, in a group on Stamps with progress
+- [x] Web: Think like Atlas stamps: one for a whole game of 20,000 points or more, one for reading
+  Atlas better than the right answer over at least 25 photos, in a group on Stamps with progress
+  (`web/src/lib/stamps.ts`: Model student reads the best free game or the most points of a day
+  guessed through; Inside job is earned once your pins' summed distance from Atlas's is less than
+  Atlas's summed miss over the same photos, as how you read Atlas keeps them, after at least 25; a
+  level sum is not nearer. A friend's challenge counts toward the photos but never toward Model
+  student. Both show progress, the second notes both averages, and the group links to both games
+  and to Your map. Unit tests for the stamps, level and further, and the sources; a component test
+  for the group; e2e on desktop and phone reads a whole game near Atlas's pins from the Stamps
+  link, earns Model student, finds both averages on Inside job and fits 320px)
 
 ## Beyond
 

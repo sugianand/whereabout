@@ -41,6 +41,9 @@
  * - Match up (`lib/game/matchUp.ts`): Perfect match for all `MATCH_MAX` pairs right in one whole
  *   game, free or today's, and pairing more right than Atlas's pins over at least
  *   `MATCH_READ_BOARDS` boards, from the boards your mix-ups on Your map keeps.
+ * - Think like Atlas (`lib/game/thinkAtlas.ts`): Model student for `THINK_GAME_STAMP` points in one
+ *   whole game, free or today's, and pins nearer Atlas's guesses than the real places are, on
+ *   average over at least `THINK_READ_PHOTOS` photos, from how you read Atlas on Your map.
  *
  * The days every game keeps are the last `ARCHIVE_DAYS`, and the map's history is capped, so a
  * stamp could otherwise fade once its proof is gone. Each stamp is therefore written down under
@@ -87,6 +90,9 @@ import { loadFooledDays } from "@/lib/game/fooledDaily";
 import { MATCH_MAX, loadBestMatch } from "@/lib/game/matchUp";
 import { loadMatchDays, matchDayDone, matchTotals } from "@/lib/game/matchDaily";
 import { loadMatchBoards, matchLogTotals, type MatchBoardLog } from "@/lib/game/matchMixUps";
+import { loadBestThink, thinkTotals } from "@/lib/game/thinkAtlas";
+import { loadThinkDays, thinkDayDone } from "@/lib/game/thinkDaily";
+import { loadThinkRead, thinkReadTotal, type ThinkRead } from "@/lib/game/thinkRead";
 import {
   emptyFooledRead,
   fooledReadLeader,
@@ -195,6 +201,15 @@ export const MATCH_READ_BOARDS = 10;
 export const MATCH_STAMP_IDS = ["match-perfect", "match-fine-print"] as const;
 export type MatchStampId = (typeof MATCH_STAMP_IDS)[number];
 
+/** Points in one whole Think like Atlas game, of 25,000, that earn a stamp. */
+export const THINK_GAME_STAMP = 20000;
+
+/** Photos guessed in Think like Atlas before reading Atlas better than the truth earns a stamp. */
+export const THINK_READ_PHOTOS = 25;
+
+export const THINK_STAMP_IDS = ["think-model-student", "think-inside-job"] as const;
+export type ThinkStampId = (typeof THINK_STAMP_IDS)[number];
+
 export type StampId =
   | BadgeId
   | ContinentStampId
@@ -211,7 +226,8 @@ export type StampId =
   | TrustStampId
   | FooledStampId
   | HedgeStampId
-  | MatchStampId;
+  | MatchStampId
+  | ThinkStampId;
 
 export type StampGroup =
   | "badges"
@@ -226,7 +242,8 @@ export type StampGroup =
   | "trust"
   | "fooled"
   | "hedge"
-  | "match";
+  | "match"
+  | "think";
 
 export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "badges", title: "Badges" },
@@ -242,6 +259,7 @@ export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "fooled", title: "Which fooled Atlas?" },
   { id: "hedge", title: "Hedge your bets" },
   { id: "match", title: "Match up" },
+  { id: "think", title: "Think like Atlas" },
 ];
 
 /** How far along an unearned stamp is: `have` of `need`, counted in `unit`. */
@@ -299,6 +317,16 @@ export interface StampSources {
   hedge?: HedgeSources;
   /** What Match up keeps (`loadMatchSources`); none played if not given. */
   match?: MatchSources;
+  /** What Think like Atlas keeps (`loadThinkSources`); none played if not given. */
+  think?: ThinkSources;
+}
+
+/** What Think like Atlas keeps, for its stamps. */
+export interface ThinkSources {
+  /** The most points in one whole game, free or today's. */
+  bestGame: number;
+  /** Every photo guessed, as how you read Atlas on Your map keeps them. */
+  read: ThinkRead;
 }
 
 /** What Match up keeps, for its stamps. */
@@ -423,6 +451,7 @@ export const STAMP_IDS: readonly StampId[] = [
   ...FOOLED_STAMP_IDS,
   ...HEDGE_STAMP_IDS,
   ...MATCH_STAMP_IDS,
+  ...THINK_STAMP_IDS,
 ];
 
 const KNOWN: ReadonlySet<string> = new Set(STAMP_IDS);
@@ -1103,6 +1132,51 @@ function matchStamps({ match }: StampSources): Stamp[] {
   ];
 }
 
+/**
+ * Think like Atlas's stamps. Model student counts the best whole game kept; Inside job compares
+ * how far your pins landed from Atlas's with how far Atlas's landed from the truth, summed over
+ * the same photos as how you read Atlas keeps them. Level is not nearer.
+ */
+function thinkStamps({ think }: StampSources): Stamp[] {
+  const best = Math.min(think?.bestGame ?? 0, THINK_GAME_STAMP);
+  const { photos, youKm, missKm } = thinkReadTotal(think?.read ?? {});
+  const enough = photos >= THINK_READ_PHOTOS;
+  const ahead = enough && youKm < missKm;
+  const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
+  const counts =
+    photos > 0
+      ? `your pins ${fmt(youKm / photos)} km from Atlas's on average, Atlas's ${fmt(missKm / photos)} km from the truth`
+      : "";
+  let note: string | null = null;
+  if (ahead) note = `Over ${photos} photos: ${counts}`;
+  else if (enough) note = `Over ${photos} photos: ${counts}. Read on to get nearer.`;
+  else if (photos > 0) note = `So far: ${counts}`;
+  return [
+    {
+      id: "think-model-student",
+      group: "think",
+      name: "Model student",
+      how: `Score ${fmt(THINK_GAME_STAMP)} points or more in one whole Think like Atlas game`,
+      icon: "🧠",
+      earned: best >= THINK_GAME_STAMP,
+      progress: { have: best, need: THINK_GAME_STAMP, unit: ["point", "points"] },
+      note: null,
+    },
+    {
+      id: "think-inside-job",
+      group: "think",
+      name: "Inside job",
+      how: `Pin nearer Atlas's guesses than the real places are, on average over at least ${THINK_READ_PHOTOS} Think like Atlas photos`,
+      icon: "🕵️",
+      earned: ahead,
+      progress: enough
+        ? null
+        : { have: photos, need: THINK_READ_PHOTOS, unit: ["photo guessed", "photos guessed"] },
+      note,
+    },
+  ];
+}
+
 /** Every stamp as the browser's records stand, before what was kept is added in. */
 export function readStamps(sources: StampSources): Stamp[] {
   return [
@@ -1119,6 +1193,7 @@ export function readStamps(sources: StampSources): Stamp[] {
     ...fooledStamps(sources),
     ...hedgeStamps(sources),
     ...matchStamps(sources),
+    ...thinkStamps(sources),
   ];
 }
 
@@ -1196,6 +1271,19 @@ export function loadMatchSources(): MatchSources {
     .filter((d) => matchDayDone(d))
     .map((d) => matchTotals(d.boards).total);
   return { bestGame: Math.max(loadBestMatch(), ...days), boards: loadMatchBoards() };
+}
+
+/**
+ * What Think like Atlas keeps in this browser, for `StampSources.think`: the best free game (kept
+ * only once a whole game is guessed), or the most points of today's games guessed through, and
+ * every photo as how you read Atlas counts them. A friend's challenge counts toward the photos but
+ * not Model student, as it never counts toward the best either.
+ */
+export function loadThinkSources(): ThinkSources {
+  const days = Object.values(loadThinkDays())
+    .filter((d) => thinkDayDone(d))
+    .map((d) => thinkTotals(d.results).total);
+  return { bestGame: Math.max(loadBestThink(), ...days), read: loadThinkRead() };
 }
 
 /**

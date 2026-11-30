@@ -359,7 +359,9 @@ free or daily game, and Bookmaker for scoring more points than Atlas's own proba
 least 25 photos bet on (counted from this release on, beside your odds), and two for Match up:
 Perfect match for all fifteen pairs right in one whole free or daily game, and Fine print for
 pairing more photos right than Atlas's pins over at least ten boards, by the places you mix up on
-Your map. Each says how it's earned and how close you are (for
+Your map, and two for Think like Atlas: Model student for 20,000 points or more in one whole free or
+daily game, and Inside job for pins nearer Atlas's guesses than the real places are, on average over
+at least 25 photos, by how you read Atlas on Your map. Each says how it's earned and how close you are (for
 Atlas, your nearest miss on the days kept; for a leg not yet cleared, your best game there against
 Atlas), the one nearest to done is named next, and a stamp once collected stays.
 

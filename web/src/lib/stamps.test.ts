@@ -33,6 +33,9 @@ import { emptyHedgeOdds, recordHedgeOdds, type HedgeOdds } from "@/lib/game/hedg
 import { BEST_MATCH_KEY, type LockedBoard } from "@/lib/game/matchUp";
 import { rememberMatchDay } from "@/lib/game/matchDaily";
 import { keepMatchBoard, type MatchBoardLog } from "@/lib/game/matchMixUps";
+import { BEST_THINK_KEY, thinkRound } from "@/lib/game/thinkAtlas";
+import { rememberThinkDay } from "@/lib/game/thinkDaily";
+import { recordThinkRead, type ThinkRead } from "@/lib/game/thinkRead";
 import { addPair, emptyFooledRead, recordFooledRead, type FooledRead } from "@/lib/game/fooledRead";
 import { addCall, emptyTrustRead, recordTrustRead, type TrustRead } from "@/lib/game/trustRead";
 import type { AtlasLooked } from "@/lib/game/types";
@@ -71,6 +74,7 @@ import {
   loadFooledSources,
   loadHedgeSources,
   loadMatchSources,
+  loadThinkSources,
   loadKeptStamps,
   longestFullRun,
   nextStamp,
@@ -163,6 +167,8 @@ describe("readStamps", () => {
       "hedge-bookmaker",
       "match-perfect",
       "match-fine-print",
+      "think-model-student",
+      "think-inside-job",
     ]);
     expect(stamps.every((s) => !s.earned)).toBe(true);
     // Every id read is one the store accepts.
@@ -1278,6 +1284,106 @@ describe("loadMatchSources", () => {
         atlas: [0, 1, 2, 3, 4],
       },
     ]);
+  });
+});
+
+describe("Think like Atlas stamps", () => {
+  const think = (bestGame: number, read: ThinkRead = {}) => sources({ think: { bestGame, read } });
+  const read = (photos: number, youKm: number, missKm: number): ThinkRead => ({
+    Europe: { photos, youKm, missKm, nearer: 0 },
+  });
+
+  it("lists both under Think like Atlas, none earned in a fresh browser", () => {
+    const stamps = readStamps(sources()).filter((s) => s.group === "think");
+    expect(stamps.map((s) => s.id)).toEqual(["think-model-student", "think-inside-job"]);
+    expect(stamps.every((s) => !s.earned)).toBe(true);
+    expect(byId(stamps, "think-model-student").progress).toEqual({
+      have: 0,
+      need: 20000,
+      unit: ["point", "points"],
+    });
+    expect(byId(stamps, "think-model-student").how).toBe(
+      "Score 20,000 points or more in one whole Think like Atlas game",
+    );
+    expect(byId(stamps, "think-inside-job").progress).toEqual({
+      have: 0,
+      need: 25,
+      unit: ["photo guessed", "photos guessed"],
+    });
+    expect(byId(stamps, "think-inside-job").note).toBeNull();
+  });
+
+  it("earns Model student at 20,000 points", () => {
+    const short = byId(readStamps(think(19999)), "think-model-student");
+    expect(short.earned).toBe(false);
+    expect(toGo(short.progress!)).toBe("1 point to go");
+    expect(byId(readStamps(think(20000)), "think-model-student").earned).toBe(true);
+    expect(byId(readStamps(think(24100)), "think-model-student").progress?.have).toBe(20000);
+  });
+
+  it("waits for 25 photos before Inside job, noting both averages so far", () => {
+    const stamp = byId(readStamps(think(0, read(24, 2400, 24000))), "think-inside-job");
+    expect(stamp.earned).toBe(false);
+    expect(stamp.progress?.have).toBe(24);
+    expect(stamp.note).toBe(
+      "So far: your pins 100 km from Atlas's on average, Atlas's 1,000 km from the truth",
+    );
+  });
+
+  it("earns Inside job once your pins sit nearer Atlas's than the truth over 25 photos", () => {
+    const stamp = byId(readStamps(think(0, read(25, 2500, 25000))), "think-inside-job");
+    expect(stamp.earned).toBe(true);
+    expect(stamp.progress).toBeNull();
+    expect(stamp.note).toBe(
+      "Over 25 photos: your pins 100 km from Atlas's on average, Atlas's 1,000 km from the truth",
+    );
+  });
+
+  it("doesn't count level or further as nearer", () => {
+    const level = byId(readStamps(think(0, read(25, 25000, 25000))), "think-inside-job");
+    expect(level.earned).toBe(false);
+    expect(level.progress).toBeNull();
+    expect(level.note).toMatch(/\. Read on to get nearer\.$/);
+    expect(byId(readStamps(think(0, read(30, 60000, 30000))), "think-inside-job").earned).toBe(
+      false,
+    );
+  });
+});
+
+describe("loadThinkSources", () => {
+  beforeEach(() => localStorage.clear());
+
+  const ATLAS = { lng: 0, lat: 0 };
+  const TRUTH = { lng: 0, lat: 9 };
+  /** A guess right on Atlas's pin, or on the real place. */
+  const guess = (id: string, onAtlas: boolean) =>
+    thinkRound(id, onAtlas ? ATLAS : TRUTH, ATLAS, TRUTH);
+
+  it("is empty in a fresh browser", () => {
+    expect(loadThinkSources()).toEqual({ bestGame: 0, read: {} });
+  });
+
+  it("takes the most of the free best and today's games guessed through, never one half-done", () => {
+    localStorage.setItem(BEST_THINK_KEY, "12000");
+    rememberThinkDay(
+      "2026-11-09",
+      ["a", "b", "c", "d"].map((id) => guess(id, true)).concat(guess("e", false)),
+    );
+    const day = 20000 + guess("e", false).score;
+    expect(loadThinkSources().bestGame).toBe(day);
+    // Four right on Atlas today, but the fifth isn't guessed yet.
+    rememberThinkDay(
+      TODAY,
+      ["f", "g", "h", "i"].map((id) => guess(id, true)),
+    );
+    expect(loadThinkSources().bestGame).toBe(day);
+  });
+
+  it("reads every photo as how you read Atlas keeps them", () => {
+    recordThinkRead(guess("a", true), "FR");
+    expect(loadThinkSources().read).toEqual({
+      Europe: { photos: 1, youKm: 0, missKm: guess("a", true).missKm, nearer: 1 },
+    });
   });
 });
 

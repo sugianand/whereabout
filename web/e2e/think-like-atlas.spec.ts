@@ -430,3 +430,60 @@ test("each guess lands on Your map's How you read Atlas, by the photo's continen
   await expect(page).toHaveURL(/\/think-like-atlas\/?$/);
   expect(errors).toEqual([]);
 });
+
+test("a whole game read near Atlas earns Model student, with every photo counted toward Inside job", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+
+  await page.goto("./stamps");
+  await expect(page.getByRole("heading", { name: "Think like Atlas", level: 2 })).toBeVisible();
+  const student = page.getByTestId("stamp-think-model-student");
+  await expect(student).toHaveAttribute("data-earned", "false");
+  await expect(page.getByTestId("stamp-think-model-student-progress")).toHaveText(
+    "0 of 20,000 points",
+  );
+  await expect(page.getByTestId("stamp-think-inside-job-progress")).toHaveText(
+    "0 of 25 photos guessed",
+  );
+
+  await page
+    .getByTestId("stamps-think-intro")
+    .getByRole("link", { name: "Think like Atlas", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/think-like-atlas\/?$/);
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading", { level: 2 }) });
+  for (let n = 1; n <= 5; n++) {
+    await expect(page.getByText(`Think like Atlas: photo ${n} of 5`)).toBeVisible();
+    const { atlas } = await onScreen(page);
+    await pinNear(page, atlas);
+    await page.keyboard.press("g");
+    await expect(card).toBeVisible();
+    await page.keyboard.press("Enter");
+  }
+  const total = points((await page.getByRole("heading", { level: 1 }).textContent())!);
+  expect(total).toBeGreaterThanOrEqual(20000);
+
+  await page.goto("./stamps");
+  await expect(student).toHaveAttribute("data-earned", "true");
+  await expect(page.getByTestId("stamps-standing")).toContainText("since you last looked");
+  await expect(page.getByTestId("stamp-think-inside-job-progress")).toHaveText(
+    "5 of 25 photos guessed",
+  );
+  await expect(page.getByTestId("stamp-think-inside-job")).toContainText(
+    /So far: your pins [\d,]+ km from Atlas's on average, Atlas's [\d,]+ km from the truth/,
+  );
+
+  await page.setViewportSize({ width: 320, height: 700 });
+  await student.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page
+    .getByTestId("stamps-think-intro")
+    .getByRole("link", { name: /how you read Atlas on Your map/ })
+    .click();
+  await expect(page).toHaveURL(/\/map\/?$/);
+  await expect(page.getByTestId("think-read")).toBeVisible();
+  expect(errors).toEqual([]);
+});
