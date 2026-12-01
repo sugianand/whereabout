@@ -711,6 +711,7 @@ test.describe("on a touch screen", () => {
     ["match-up", "./match-up", "Controls for Match up"],
     ["photo-by-photo", "./photo-by-photo", "Controls for Photo by photo"],
     ["push-your-luck", "./push-your-luck", "Controls for Push your luck"],
+    ["second-opinion", "./second-opinion", "Controls for Second opinion"],
   ] as const) {
     test(`the help button lists ${screen}'s gestures on screen`, async ({ page }) => {
       await page.goto(path);

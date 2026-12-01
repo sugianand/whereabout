@@ -1,0 +1,483 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+
+import { ROUND_KEYS, isShortcut } from "@/lib/controls";
+import { seededShuffle } from "@/lib/game/daily";
+import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
+import {
+  SECOND_PHOTOS,
+  SECOND_PHOTO_POINTS,
+  atlasPickLine,
+  helped,
+  hurt,
+  initialSecond,
+  loadBestSecond,
+  rememberSecond,
+  secondAtlasLine,
+  secondMovedLine,
+  secondReducer,
+  secondTotals,
+  secondVerdict,
+  secondVerdictLine,
+  secondYouLine,
+  type SecondRound,
+} from "@/lib/game/secondOpinion";
+import { formatDistance, formatPoints, type LngLat } from "@/lib/geo";
+import type { RevealView } from "@/lib/reveal";
+import type { Units } from "@/lib/units";
+import { useUnits } from "@/lib/useUnits";
+
+import ControlsHelp from "./ControlsHelp";
+import GamesMenu from "./GamesMenu";
+import Globe from "./Globe";
+import PhotoViewer from "./PhotoViewer";
+import UnitsSwitch from "./UnitsSwitch";
+
+/** The key that keeps Atlas's pin, from anywhere on the screen. */
+export const KEEP_KEY = "k";
+
+type SecondOpinionProps = {
+  deck: Deck;
+  /** The photos Atlas pinned (`bundledSecondIds`). */
+  ids: readonly string[];
+  /** For tests: load records without the network. Defaults to fetching the static files. */
+  loadRecords?: (ids: string[]) => Promise<GameRecord[]>;
+  /** For tests: the randomness that shuffles each game. */
+  random?: () => number;
+};
+
+/**
+ * Second opinion (src/lib/game/secondOpinion.ts): five photos Atlas pinned, its pin on the globe
+ * from the start. Keep it, or drop your own; each pin scores by its distance to the real place,
+ * against Atlas's.
+ */
+export default function SecondOpinion({ deck, ids, loadRecords, random }: SecondOpinionProps) {
+  const [state, dispatch] = useReducer(secondReducer, initialSecond);
+  const [best, setBest] = useState(0);
+  // The best before this game, so the end screen can say when it was beaten.
+  const [bestBefore, setBestBefore] = useState(0);
+  const [records, setRecords] = useState<ReadonlyMap<string, GameRecord>>(() => new Map());
+  const [error, setError] = useState<string | null>(null);
+  const units = useUnits();
+
+  const start = useCallback(() => {
+    const stored = loadBestSecond();
+    setBest(stored);
+    setBestBefore(stored);
+    const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
+    dispatch({ type: "start", order: seededShuffle([...ids], seed).slice(0, SECOND_PHOTOS) });
+  }, [ids, random]);
+
+  // The order is shuffled in the browser after hydration, never at build time.
+  useEffect(() => {
+    const id = requestAnimationFrame(() => start());
+    return () => cancelAnimationFrame(id);
+  }, [start]);
+
+  const load = useCallback(
+    (want: string[]) => (loadRecords ? loadRecords(want) : fetchRecords(deck, want)),
+    [deck, loadRecords],
+  );
+
+  // This photo and the next one, so the next photo opens without waiting.
+  const wanted = useMemo(() => {
+    if (state.phase !== "guessing" && state.phase !== "answered") return [];
+    return state.order.slice(state.index, state.index + 2);
+  }, [state]);
+  const missing = wanted.filter((id) => !records.has(id)).join(",");
+
+  useEffect(() => {
+    if (!missing) return;
+    let cancelled = false;
+    load(missing.split(","))
+      .then((loaded) => {
+        if (cancelled) return;
+        setRecords((known) => {
+          const next = new Map(known);
+          for (const r of loaded) next.set(r.photo.id, r);
+          return next;
+        });
+      })
+      .catch((err: Error) => !cancelled && setError(err.message));
+    return () => {
+      cancelled = true;
+    };
+  }, [missing, load]);
+
+  const playing = state.phase === "guessing" || state.phase === "answered" ? state : null;
+  const guessing = state.phase === "guessing" ? state : null;
+  const answered = state.phase === "answered" ? state : null;
+  const current = playing ? records.get(playing.order[playing.index]!) : undefined;
+  const upcoming = answered ? records.get(answered.order[answered.index + 1] ?? "") : undefined;
+
+  // Warm the cache with the next photo while the player reads the answer.
+  useEffect(() => {
+    if (upcoming) new Image().src = upcoming.photo.imageUrl;
+  }, [upcoming]);
+
+  const onPinChange = useCallback((pin: LngLat) => dispatch({ type: "pinned", pin }), []);
+
+  const answer = useCallback(
+    (type: "keep" | "guess") => {
+      // Every photo dealt was pinned by Atlas; a record without a pin can't be scored.
+      if (!guessing || !current?.atlas) return;
+      if (type === "guess" && !guessing.pin) return;
+      dispatch({ type, atlas: current.atlas, truth: current.photo });
+    },
+    [current, guessing],
+  );
+
+  const next = useCallback(() => {
+    const after = secondReducer(state, { type: "next" });
+    if (after.phase === "finished") setBest(rememberSecond(secondTotals(after.results).you));
+    dispatch({ type: "next" });
+  }, [state]);
+
+  // K keeps Atlas's pin and G guesses with yours, from anywhere on the screen.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!isShortcut(e)) return;
+      const key = e.key.toLowerCase();
+      if (key !== KEEP_KEY && key !== ROUND_KEYS.guess) return;
+      e.preventDefault();
+      answer(key === KEEP_KEY ? "keep" : "guess");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [answer]);
+
+  const reveal = useMemo<RevealView | null>(() => {
+    if (!answered || !current) return null;
+    const { at, atlas, kept } = answered.round;
+    return {
+      truth: current.photo,
+      belief: current.atlas?.belief,
+      // A kept pin is Atlas's own, so only Atlas's arc is drawn.
+      guesses: kept
+        ? [{ actor: "atlas", at: atlas }]
+        : [
+            { actor: "player", at },
+            { actor: "atlas", at: atlas },
+          ],
+    };
+  }, [answered, current]);
+
+  if (state.phase === "finished") {
+    const { you } = secondTotals(state.results);
+    return (
+      <Finished
+        results={state.results}
+        best={best}
+        newBest={you > bestBefore}
+        units={units}
+        onAgain={start}
+      />
+    );
+  }
+
+  const results = playing?.results ?? [];
+  const of = playing?.order.length ?? SECOND_PHOTOS;
+  const totals = secondTotals(results);
+  // The player's own pin: on the answer, only one they moved; a kept pin is drawn as Atlas's.
+  const pin = guessing?.pin ?? (answered && !answered.round.kept ? answered.round.at : null);
+  const atlasPin = guessing && current?.atlas ? current.atlas : null;
+
+  return (
+    <main
+      className="wb-stage relative h-dvh w-full overflow-hidden bg-ocean-deep"
+      data-phase={answered ? "revealed" : "guessing"}
+      data-photo={current?.photo.id}
+    >
+      <h1 className="sr-only">{`Whereabout: Second opinion, photo ${(playing?.index ?? 0) + 1} of ${of}`}</h1>
+
+      <div className="wb-photo">
+        {current ? (
+          <PhotoViewer
+            src={current.photo.imageUrl}
+            roundKey={current.photo.id}
+            width={current.photo.width}
+            height={current.photo.height}
+          />
+        ) : (
+          <div
+            className="wb-photo-placeholder h-full w-full"
+            data-photo-placeholder="showing"
+            aria-hidden="true"
+          />
+        )}
+      </div>
+
+      <header className="wb-header pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 px-4 pt-4 md:px-6">
+        <div className="min-w-0">
+          <Link
+            href="/"
+            className="pointer-events-auto font-sign text-3xl font-extrabold leading-none tracking-tight md:text-4xl"
+          >
+            Whereabout
+          </Link>
+          <p className="mt-1 text-sm text-chalk-dim">
+            {`Second opinion: photo ${(playing?.index ?? 0) + 1} of ${of}`}
+          </p>
+          <p className="text-sm text-chalk-dim" data-testid="second-pick">
+            {current?.atlas ? atlasPickLine(current.atlas) : "Atlas pins first."}
+          </p>
+          <div className="pointer-events-auto mt-2 flex items-center gap-2">
+            <GamesMenu screen="second-opinion" streakHref="/streak" />
+            <ControlsHelp screen="second-opinion" />
+          </div>
+        </div>
+        <div className="pointer-events-auto text-right">
+          <dl>
+            <dt className="text-sm text-chalk-dim">Score</dt>
+            <dd
+              className="font-sign tabular text-3xl font-bold leading-none"
+              aria-live="polite"
+              data-testid="second-score"
+            >
+              {formatPoints(totals.you)}
+            </dd>
+          </dl>
+          <dl className="mt-1 text-sm text-chalk-dim">
+            <div className="flex justify-end gap-1.5">
+              <dt>Atlas</dt>
+              <dd className="tabular text-sonar" data-testid="second-atlas-score">
+                {formatPoints(totals.atlas)}
+              </dd>
+            </div>
+            <div className="flex justify-end gap-1.5">
+              <dt>Best</dt>
+              <dd className="tabular">{formatPoints(best)}</dd>
+            </div>
+          </dl>
+        </div>
+      </header>
+
+      <div className="wb-globe-panel z-10" data-pinned={guessing?.pin ? "true" : "false"}>
+        <div className="wb-globe-frame">
+          <Globe
+            pin={pin}
+            atlasPin={atlasPin}
+            onPinChange={onPinChange}
+            disabled={!guessing || !current}
+            reveal={reveal}
+            className="h-full"
+          />
+        </div>
+        {!answered && (
+          <div className="wb-guess-bar">
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => answer("guess")}
+                disabled={!guessing?.pin || !current}
+                aria-keyshortcuts="G"
+                className="min-w-0 flex-1 rounded-full bg-flare px-4 py-3 font-semibold text-ocean-deep transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:bg-chalk/15 disabled:text-chalk-dim"
+              >
+                {guessing?.pin ? "Guess with your pin" : "Or drop your own pin"}
+              </button>
+              <button
+                type="button"
+                onClick={() => answer("keep")}
+                disabled={!guessing || !current?.atlas}
+                aria-keyshortcuts="K"
+                className="shrink-0 rounded-full border-2 border-sonar px-4 py-2.5 font-semibold text-sonar transition enabled:hover:bg-sonar/10 disabled:cursor-not-allowed disabled:border-chalk/15 disabled:text-chalk-dim"
+              >
+                Keep Atlas&apos;s pin
+              </button>
+            </div>
+            {error && (
+              <p role="alert" className="mt-2 text-center text-sm text-flare">
+                {error}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
+      {answered && current && (
+        <div className="wb-reveal pointer-events-none absolute z-30">
+          <AnswerCard
+            key={answered.index}
+            round={answered.round}
+            record={current}
+            units={units}
+            last={answered.index + 1 >= answered.order.length}
+            onNext={next}
+          />
+        </div>
+      )}
+    </main>
+  );
+}
+
+/** The verdict's colour: gold when your pin helped, flare when it hurt, dim when level. */
+function verdictTone(r: SecondRound): string {
+  if (helped(r)) return "text-gold";
+  if (hurt(r)) return "text-flare";
+  return "text-chalk-dim";
+}
+
+function AnswerCard({
+  round,
+  record,
+  units,
+  last,
+  onNext,
+}: {
+  round: SecondRound;
+  record: GameRecord;
+  units: Units;
+  last: boolean;
+  onNext: () => void;
+}) {
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const { credit, place } = record.photo;
+  useEffect(() => {
+    nextRef.current?.focus({ preventScroll: true });
+  }, []);
+  const guessed = record.atlas?.guessedPlace;
+
+  return (
+    <section
+      aria-labelledby="second-answer"
+      className="wb-card pointer-events-auto w-full max-w-md rounded-2xl border border-graticule/70 bg-ocean-deep/95 p-4 shadow-2xl md:p-6"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <p className={`text-sm ${verdictTone(round)}`} data-testid="second-verdict">
+          {secondVerdict(round, units)}
+        </p>
+        <UnitsSwitch />
+      </div>
+      <h2
+        id="second-answer"
+        className="font-sign text-3xl font-extrabold leading-tight text-chalk md:text-5xl"
+      >
+        {formatPoints(round.score)} points
+      </h2>
+      <p className="mt-1 text-chalk-dim">
+        {guessed ? (
+          <>
+            <span className="text-sonar">Atlas</span>
+            {` guessed ${guessed}. It was ${place}.`}
+          </>
+        ) : (
+          `It was ${place}.`
+        )}
+      </p>
+      <p className="mt-2 text-sm text-chalk" data-testid="second-you">
+        {secondYouLine(round, units)}
+      </p>
+      {!round.kept && (
+        <p className="mt-1 text-sm text-chalk-dim" data-testid="second-atlas">
+          {secondAtlasLine(round, units)}
+        </p>
+      )}
+      <div className="mt-4 flex items-center gap-4 md:mt-5">
+        <button
+          ref={nextRef}
+          type="button"
+          onClick={onNext}
+          className="shrink-0 rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+        >
+          {last ? "See your score" : "Next photo"}
+        </button>
+        <a
+          href={credit.sourceUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="min-w-0 truncate text-xs leading-6 text-chalk-dim underline decoration-graticule underline-offset-2 hover:text-chalk"
+        >
+          Photo: {credit.author}, {credit.license}
+        </a>
+      </div>
+    </section>
+  );
+}
+
+/** Each photo: whether you kept Atlas's pin or moved it, both distances, and your points. */
+function PhotoList({ results, units }: { results: readonly SecondRound[]; units: Units }) {
+  return (
+    <ol className="mt-6 space-y-2" aria-label="Your photos">
+      {results.map((r, i) => (
+        <li
+          key={r.id}
+          className="flex items-baseline justify-between gap-4 text-sm"
+          data-testid="second-row"
+        >
+          <span className="text-chalk-dim">
+            {r.kept
+              ? `Photo ${i + 1}: kept Atlas's pin, ${formatDistance(r.km, units)} away`
+              : `Photo ${i + 1}: yours ${formatDistance(r.km, units)} away, Atlas's ${formatDistance(r.atlasKm, units)}`}
+          </span>
+          <span className={`tabular shrink-0 font-semibold ${verdictTone(r)}`}>
+            {formatPoints(r.score)}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Finished({
+  results,
+  best,
+  newBest,
+  units,
+  onAgain,
+}: {
+  results: readonly SecondRound[];
+  best: number;
+  newBest: boolean;
+  units: Units;
+  onAgain: () => void;
+}) {
+  const none = results.length === 0;
+  const { you, atlas } = secondTotals(results);
+  const moved = secondMovedLine(results);
+
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-6 py-16">
+      <p className="text-sm text-gold">Second opinion</p>
+      <h1 className="mt-2 font-sign text-5xl font-extrabold leading-none tracking-tight">
+        {none ? "No photos to play yet" : `${formatPoints(you)} points`}
+      </h1>
+      {!none && (
+        <>
+          <p className="mt-4 text-lg text-chalk-dim">
+            {`Out of ${formatPoints(results.length * SECOND_PHOTO_POINTS)}. `}
+            {newBest
+              ? "That's your new best!"
+              : best > 0
+                ? `Your best is ${formatPoints(best)}.`
+                : ""}
+          </p>
+          <p className="mt-2 text-chalk" data-testid="second-final">
+            {`Atlas's pins scored ${formatPoints(atlas)}. ${secondVerdictLine(results)}`}
+          </p>
+          {moved && (
+            <p className="mt-1 text-chalk-dim" data-testid="second-moved">
+              {moved}
+            </p>
+          )}
+          <PhotoList results={results} units={units} />
+        </>
+      )}
+      <div className="mt-8 flex flex-wrap items-center gap-4">
+        {!none && (
+          <button
+            type="button"
+            onClick={onAgain}
+            className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+          >
+            Play again
+          </button>
+        )}
+        <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
+          Back to the main game
+        </Link>
+      </div>
+    </main>
+  );
+}

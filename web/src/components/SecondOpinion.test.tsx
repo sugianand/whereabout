@@ -1,0 +1,193 @@
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { seededShuffle } from "@/lib/game/daily";
+import type { GameRecord } from "@/lib/game/deck";
+import { BEST_SECOND_KEY } from "@/lib/game/secondOpinion";
+import type { CatalogPhoto } from "@/lib/game/types";
+import { haversineKm, scoreDistance } from "@/lib/geo";
+import { gameFor } from "@/test/deck";
+import { FakeMap, FakeMarker, resetFakes } from "@/test/maplibre-mock";
+
+import SecondOpinion from "./SecondOpinion";
+
+vi.mock("maplibre-gl", async () => (await import("@/test/maplibre-mock")).maplibreMock);
+
+// Each photo, where it was taken, where Atlas pinned it, and the country it picked.
+const PLACES: [string, string, number, number, number, number, string][] = [
+  ["p1", "FR", 2.35, 48.86, -3.7, 40.42, "ES"],
+  ["p2", "JP", 139.69, 35.69, 126.98, 37.57, "KR"],
+  ["p3", "BR", -47.88, -15.79, -58.38, -34.6, "AR"],
+  ["p4", "AU", 151.21, -33.87, 174.76, -36.85, "NZ"],
+  ["p5", "EG", 31.24, 30.04, 35.21, 31.77, "IL"],
+  ["p6", "CA", -75.7, 45.42, -99.13, 19.43, "MX"],
+];
+
+function record([id, country, lng, lat, aLng, aLat, picked]: (typeof PLACES)[number]): GameRecord {
+  const photo: CatalogPhoto = {
+    id,
+    imageUrl: `https://upload.wikimedia.org/${id}.jpg`,
+    lng,
+    lat,
+    place: `Somewhere ${id}`,
+    country,
+    credit: { author: "A. Photographer", license: "CC BY 4.0", sourceUrl: `https://c/${id}` },
+  };
+  return {
+    photo,
+    atlas: {
+      lng: aLng,
+      lat: aLat,
+      confidence: 0.64,
+      guessedPlace: `Elsewhere ${id}`,
+      topCountries: [{ country: picked, p: 0.64 }],
+      clues: [],
+    },
+  };
+}
+
+const RECORDS = PLACES.map(record);
+const IDS = RECORDS.map((r) => r.photo.id);
+const byId = new Map(RECORDS.map((r) => [r.photo.id, r]));
+// random() = 0 shuffles with seed 0.
+const ORDER = seededShuffle(IDS, 0)
+  .slice(0, 5)
+  .map((id) => byId.get(id)!);
+const fmt = (n: number) => n.toLocaleString("en-US");
+const atlasPoints = ({ atlas, photo }: GameRecord) => scoreDistance(haversineKm(atlas!, photo));
+
+beforeEach(() => {
+  resetFakes();
+  localStorage.clear();
+  window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as typeof window.matchMedia;
+});
+
+async function setup() {
+  const game = gameFor(RECORDS);
+  render(
+    <SecondOpinion deck={game.deck} ids={IDS} loadRecords={game.loadRecords} random={() => 0} />,
+  );
+  await waitFor(() => expect(FakeMap.instances.length).toBeGreaterThan(0));
+  const map = FakeMap.instances.at(-1)!;
+  act(() => map.emit("load"));
+  await screen.findByRole("button", { name: "Zoom in on the photo" });
+  return map;
+}
+
+async function onPhoto(i: number) {
+  await waitFor(() =>
+    expect(document.querySelector("main")).toHaveAttribute("data-photo", ORDER[i]!.photo.id),
+  );
+}
+
+/** Atlas's pins standing on the globe. */
+const atlasMarkers = () =>
+  FakeMarker.instances.filter((m) => m.map && m.element.classList.contains("globe-pin--atlas"));
+
+describe("Second opinion", () => {
+  it("shows Atlas's pin and its pick from the start, and turns the globe to face it", async () => {
+    const map = await setup();
+    await onPhoto(0);
+    const { atlas } = ORDER[0]!;
+    expect(screen.getByText("Second opinion: photo 1 of 5")).toBeInTheDocument();
+    const country = new Intl.DisplayNames(["en"], { type: "region" }).of(
+      atlas!.topCountries[0]!.country,
+    );
+    expect(screen.getByTestId("second-pick")).toHaveTextContent(
+      `Atlas picked ${country}, 64% sure.`,
+    );
+    await waitFor(() => expect(atlasMarkers()).toHaveLength(1));
+    expect(atlasMarkers()[0]!.lngLat).toEqual([atlas!.lng, atlas!.lat]);
+    // Reduced motion (matchMedia matches): the globe jumps straight to Atlas's pin.
+    expect(map.jumpToCalls.at(-1)).toMatchObject({ center: [atlas!.lng, atlas!.lat] });
+    // No pin of your own yet: only Atlas's can be kept.
+    expect(screen.getByRole("button", { name: "Or drop your own pin" })).toBeDisabled();
+    fireEvent.keyDown(window, { key: "g" });
+    expect(screen.queryByRole("region")).toBeNull();
+  });
+
+  it("keeps Atlas's pin by button, scoring what Atlas scores", async () => {
+    await setup();
+    await onPhoto(0);
+    fireEvent.click(screen.getByRole("button", { name: "Keep Atlas's pin" }));
+    const card = await screen.findByRole("region");
+    const points = atlasPoints(ORDER[0]!);
+    expect(within(card).getByRole("heading", { level: 2 })).toHaveTextContent(
+      `${fmt(points)} points`,
+    );
+    expect(within(card).getByTestId("second-verdict")).toHaveTextContent("You kept Atlas's pin");
+    expect(within(card).getByTestId("second-you")).toHaveTextContent(
+      /^Atlas's pin, which you kept, was [\d,]+ km away/,
+    );
+    expect(within(card).queryByTestId("second-atlas")).toBeNull();
+    expect(screen.getByTestId("second-score")).toHaveTextContent(fmt(points));
+    expect(screen.getByTestId("second-atlas-score")).toHaveTextContent(fmt(points));
+    expect(within(card).getByRole("button", { name: "Next photo" })).toHaveFocus();
+  });
+
+  it("guesses with a moved pin by key, against Atlas's", async () => {
+    const map = await setup();
+    await onPhoto(0);
+    const { photo } = ORDER[0]!;
+    act(() => map.click(photo.lng, photo.lat));
+    expect(screen.getByRole("button", { name: "Guess with your pin" })).toBeEnabled();
+    fireEvent.keyDown(window, { key: "g" });
+    const card = await screen.findByRole("region");
+    expect(within(card).getByRole("heading", { level: 2 })).toHaveTextContent("5,000 points");
+    expect(within(card).getByTestId("second-verdict")).toHaveTextContent(
+      /^Your pin was [\d,]+ km nearer than Atlas's$/,
+    );
+    expect(within(card).getByTestId("second-atlas")).toHaveTextContent(
+      `Atlas's pin was ${fmt(Math.round(haversineKm(ORDER[0]!.atlas!, photo)))} km away`,
+    );
+    // Atlas's pin is drawn once, by the reveal.
+    expect(atlasMarkers()).toHaveLength(1);
+  });
+
+  it("plays five photos by keyboard and keeps the best, then deals a fresh game", async () => {
+    localStorage.setItem(BEST_SECOND_KEY, "9000");
+    const map = await setup();
+    let atlasTotal = 0;
+    for (let i = 0; i < 5; i++) {
+      await onPhoto(i);
+      const r = ORDER[i]!;
+      atlasTotal += atlasPoints(r);
+      // On the real place for the first three; Atlas's pin kept for the last two.
+      if (i < 3) {
+        act(() => map.click(r.photo.lng, r.photo.lat));
+        fireEvent.keyDown(window, { key: "g" });
+      } else {
+        fireEvent.keyDown(window, { key: "k" });
+      }
+      const card = await screen.findByRole("region");
+      fireEvent.click(within(card).getByRole("button", { name: /Next photo|See your score/ }));
+    }
+    const total = 15000 + atlasPoints(ORDER[3]!) + atlasPoints(ORDER[4]!);
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
+      `${fmt(total)} points`,
+    );
+    expect(screen.getByText(/That's your new best!/)).toBeInTheDocument();
+    expect(screen.getByTestId("second-final")).toHaveTextContent(
+      `Atlas's pins scored ${fmt(atlasTotal)}. You beat Atlas by ${fmt(total - atlasTotal)}.`,
+    );
+    expect(screen.getByTestId("second-moved")).toHaveTextContent(
+      "You moved 3 of 5 pins: 3 landed nearer than Atlas's, 0 further.",
+    );
+    const rows = screen.getAllByTestId("second-row");
+    expect(rows).toHaveLength(5);
+    expect(rows[4]).toHaveTextContent(/^Photo 5: kept Atlas's pin/);
+    expect(localStorage.getItem(BEST_SECOND_KEY)).toBe(String(total));
+
+    fireEvent.click(screen.getByRole("button", { name: "Play again" }));
+    expect(await screen.findByText("Second opinion: photo 1 of 5")).toBeInTheDocument();
+    expect(screen.getByText(fmt(total), { selector: "dd" })).toBeInTheDocument();
+  });
+
+  it("says when there is nothing to deal", async () => {
+    const game = gameFor(RECORDS);
+    render(<SecondOpinion deck={game.deck} ids={[]} loadRecords={game.loadRecords} />);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "No photos to play yet" }),
+    ).toBeInTheDocument();
+  });
+});

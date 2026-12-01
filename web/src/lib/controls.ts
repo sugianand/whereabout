@@ -44,6 +44,7 @@ export type HelpScreen =
   | "match-up"
   | "photo-by-photo"
   | "push-your-luck"
+  | "second-opinion"
   | "name-country"
   | "line-up"
   | "close-up"
@@ -346,6 +347,37 @@ export const CONTROLS: Record<HelpScreen, readonly ControlGroup[]> = {
           keys: [k("G", ROUND_KEYS.guess)],
           mouse: "Guess",
           touch: "Guess",
+        },
+        {
+          id: "next",
+          does: "Next photo, from the answer",
+          keys: [k("Enter")],
+          mouse: "Next photo",
+          touch: "Next photo",
+        },
+        HELP,
+      ],
+    },
+  ],
+  "second-opinion": [
+    PHOTO_CONTROLS,
+    GLOBE_CONTROLS,
+    {
+      title: "Your call",
+      controls: [
+        {
+          id: "keep",
+          does: "Keep Atlas's pin as your guess",
+          keys: [k("K", "k")],
+          mouse: "Keep Atlas's pin",
+          touch: "Keep Atlas's pin",
+        },
+        {
+          id: "guess",
+          does: "Guess with your own pin instead",
+          keys: [k("G", ROUND_KEYS.guess)],
+          mouse: "Guess with your pin",
+          touch: "Guess with your pin",
         },
         {
           id: "next",
@@ -752,6 +784,7 @@ export const SCREEN_TITLES: Record<HelpScreen, string> = {
   "match-up": "Controls for Match up",
   "photo-by-photo": "Controls for Photo by photo",
   "push-your-luck": "Controls for Push your luck",
+  "second-opinion": "Controls for Second opinion",
   "name-country": "Controls for Name the country",
   "line-up": "Controls for Line them up",
   "close-up": "Controls for Close-up",

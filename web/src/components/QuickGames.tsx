@@ -113,6 +113,11 @@ const BLURBS: Record<QuickMode, { name: string; blurb: string }> = {
     blurb:
       "Name the continent, then bank it or go on to the country, then to a pin. Each step pays more, a wrong one loses the pot. Five photos against Atlas betting on its own sureness.",
   },
+  "second-opinion": {
+    name: "Second opinion",
+    blurb:
+      "Atlas pins first and says how sure it was: keep its pin, or move yours to where you think the photo really is. Five photos, your pins against Atlas's.",
+  },
   "photo-by-photo": {
     name: "Photo by photo",
     blurb:
@@ -283,6 +288,7 @@ export default function QuickGames({
           "match-up",
           "photo-by-photo",
           "push-your-luck",
+          "second-opinion",
           "name-country",
           "line-up",
           "close-up",

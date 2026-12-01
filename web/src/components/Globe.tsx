@@ -54,6 +54,11 @@ export type GlobeProps = {
   reveal?: RevealView | null;
   /** Rings around pins (Bullseye): the player's bet while guessing, and Atlas's at the reveal. */
   rings?: readonly RingMark[] | null;
+  /**
+   * Atlas's pin shown while guessing (Second opinion): drawn in Atlas's colour and turned to
+   * face the player as it appears. Pass null at the reveal, which draws Atlas's pin itself.
+   */
+  atlasPin?: LngLat | null;
   /** Countries to fill in (Country Streak): the player's pick, and the answer once shown. */
   countries?: CountryMarks | null;
   /**
@@ -252,6 +257,7 @@ export default function Globe({
   disabled = false,
   reveal = null,
   rings = null,
+  atlasPin = null,
   countries = null,
   hold = false,
   className,
@@ -461,6 +467,25 @@ export default function Globe({
       clearMarkers();
     };
   }, [reveal, ready]);
+
+  // Atlas's pin while guessing (Second opinion), with the globe turned to face it, so a pin on
+  // the far side is never missed. The zoom stays where it is, so the whole world is still in view.
+  const atlasLng = atlasPin?.lng;
+  const atlasLat = atlasPin?.lat;
+  useEffect(() => {
+    const map = mapRef.current;
+    const MarkerClass = markerClassRef.current;
+    if (!map || !MarkerClass || !ready || atlasLng === undefined || atlasLat === undefined) return;
+    const marker = new MarkerClass({ element: createPinElement("atlas"), anchor: "bottom" })
+      .setLngLat([atlasLng, atlasLat])
+      .addTo(map);
+    const camera = { center: [atlasLng, atlasLat] as [number, number], padding: NO_PADDING };
+    if (prefersReducedMotion()) map.jumpTo(camera);
+    else map.easeTo({ ...camera, duration: RECENTER_MS });
+    return () => {
+      marker.remove();
+    };
+  }, [atlasLng, atlasLat, ready]);
 
   // The heatmap: Atlas's country distribution, shown only while a reveal carries one, and
   // cleared with the reveal so the next round starts on a plain globe.

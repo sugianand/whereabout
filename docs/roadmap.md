@@ -806,11 +806,23 @@ yours to where you think the photo really is. Your pin scores on the main game's
 Atlas's, so every photo shows whether your second opinion helped the model or talked it out of a
 good answer. Still the static site with no accounts.
 
-- [ ] Web: Second opinion: `/second-opinion` deals five photos Atlas guessed; its pin stands on the
+- [x] Web: Second opinion: `/second-opinion` deals five photos Atlas guessed; its pin stands on the
   globe from the start, with the country it picked and how sure it was; *Keep Atlas's pin* (or K)
   or drop your own and *Guess*; the answer shows both pins against the real place, who was nearer
   and by how much; the end totals you against Atlas, counts the pins you moved and how many of
   them helped, and keeps the best of 25,000, in the Games menu and the controls sheet
+  (`web/src/lib/game/secondOpinion.ts`: `secondIds` deals every photo Atlas pinned into
+  `bundledSecondIds`; `atlasPick` reads the country Atlas gave the most, or its confidence when it
+  listed none; `secondRound` scores your pin and Atlas's on `scoreDistance`, a kept pin exactly as
+  Atlas's; `helped` and `hurt` need `LEVEL_KM` (1 km) either way, so a pin a few hundred metres
+  off never reads "0 m nearer"; a pure `secondReducer`; the best under
+  `whereabout:second-opinion-best`. The globe takes an `atlasPin` it draws while guessing and turns
+  to face. Unit tests for the deal over the real catalog, the pick, the scoring, the reducer, the
+  words and the best; component tests for Atlas's pin and pick, keeping by button, guessing by key
+  and a whole game by keyboard to a best; e2e on desktop and phone opens it from the Games menu,
+  moves three pins and keeps two, finds the best in the Games menu, presses K from the controls
+  sheet and fits a 320px phone; axe on its first screen and an answer, the controls sheets and the
+  Games menu's 360px check)
 - [ ] Web: today's Second opinion: the same five photos for everyone each UTC day, one try, kept
   after every photo so a reload resumes it, shared as a square per photo (kept, moved nearer,
   moved further), on Today with a Beat Atlas stamp

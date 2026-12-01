@@ -5,7 +5,7 @@
  * Nothing new is stored here. Each mode keeps its own best under its own key (blitz.ts,
  * streak.ts, survival.ts, furtherNorth.ts, oddOneOut.ts, howFar.ts, whichWay.ts, hotCold.ts, bullseye.ts, thinkAtlas.ts,
  * spotClue.ts, trustAtlas.ts, hedge.ts, fooledAtlas.ts, matchUp.ts, nameCountry.ts, lineUp.ts, closeUp.ts, leftRight.ts,
- * whichClimate.ts, clueMix.ts, onTheGround.ts, photoByPhoto.ts, pushLuck.ts); this only reads them back through the
+ * whichClimate.ts, clueMix.ts, onTheGround.ts, photoByPhoto.ts, pushLuck.ts, secondOpinion.ts); this only reads them back through the
  * same loaders, so a value a mode would refuse (a negative streak, junk JSON) is refused here too.
  */
 
@@ -31,6 +31,7 @@ import { MATCH_MAX, loadBestMatch } from "./matchUp";
 import { PBP_MAX, loadBestPbp } from "./photoByPhoto";
 import { LUCK_MAX, loadBestLuck } from "./pushLuck";
 import { regionSlug } from "./regions";
+import { SECOND_MAX, loadBestSecond } from "./secondOpinion";
 import { loadBestSpot } from "./spotClue";
 import { loadBestStreak } from "./streak";
 import { loadBestSurvival, type SurvivalBest } from "./survival";
@@ -57,6 +58,7 @@ export const QUICK_MODES = [
   "match-up",
   "photo-by-photo",
   "push-your-luck",
+  "second-opinion",
   "name-country",
   "line-up",
   "close-up",
@@ -108,6 +110,8 @@ export interface QuickBests {
   "photo-by-photo": number | null;
   /** The most points in a whole Push your luck game. */
   "push-your-luck": number | null;
+  /** The most points in a whole Second opinion game. */
+  "second-opinion": number | null;
   /** The longest run of countries named. */
   "name-country": number | null;
   /** The most photos put in place in a whole game. */
@@ -142,6 +146,7 @@ export const NO_BESTS: QuickBests = {
   "match-up": null,
   "photo-by-photo": null,
   "push-your-luck": null,
+  "second-opinion": null,
   "name-country": null,
   "line-up": null,
   "close-up": null,
@@ -189,6 +194,7 @@ export function loadQuickBests(): QuickBests {
     "match-up": positive(loadBestMatch()),
     "photo-by-photo": positive(loadBestPbp()),
     "push-your-luck": positive(loadBestLuck()),
+    "second-opinion": positive(loadBestSecond()),
     "name-country": positive(loadBestName()),
     "line-up": positive(loadBestLine()),
     "close-up": positive(loadBestClose()),
@@ -248,6 +254,10 @@ export function bestLine(mode: QuickMode, bests: QuickBests): string | null {
     case "push-your-luck": {
       const n = bests[mode];
       return n === null ? null : `Best: ${formatPoints(n)} of ${formatPoints(LUCK_MAX)} points`;
+    }
+    case "second-opinion": {
+      const n = bests[mode];
+      return n === null ? null : `Best: ${formatPoints(n)} of ${formatPoints(SECOND_MAX)} points`;
     }
     case "trust-atlas": {
       const n = bests[mode];

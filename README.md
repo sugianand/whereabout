@@ -263,6 +263,14 @@ are kept, never a photo or a pin.
 Stamps has a Push your luck group: *All in* for a whole game, free or today's, with all five photos
 taken to a pin that kept the pot, and *House edge* for keeping more points than Atlas over at least
 25 photos, as When to stop counts them; a challenge counts toward the photos but not All in.
+**Second opinion** (at `/second-opinion`, in the Games menu) turns Atlas into a teammate you can
+overrule. On each of five photos Atlas pins first: its pin stands on the globe, turned to face you,
+with the country it picked and how sure it was. *Keep Atlas's pin* (or K) to take its guess, or drop
+your own and *Guess* (or G). Both pins score on the main game's curve by their distance to the real
+place, so a kept pin draws level and only a pin you moved can win or lose ground. The answer shows
+who was nearer and by how much (under a kilometre either way is level); the end totals you against
+Atlas, counts the pins you moved and how many landed nearer, and keeps the best of 25,000 in your
+browser for the Games menu.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

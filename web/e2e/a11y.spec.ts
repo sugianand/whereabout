@@ -64,6 +64,7 @@ const FIRST_SCREENS = [
   "./match-up",
   "./photo-by-photo",
   "./push-your-luck",
+  "./second-opinion",
   "./bullseye/daily",
   "./spot-the-clue/daily",
   "./trust-atlas/daily",
@@ -254,6 +255,17 @@ for (const colorScheme of ["dark", "light"] as const) {
       await page.goto("./map");
       await expect(page.getByTestId("think-read-line")).toBeVisible();
       await expectAccessible(page, "how you read atlas");
+    });
+
+    // Second opinion's answer card, after a pin of your own, with Atlas's pin beside it.
+    test("second opinion passes axe at an answer to a moved pin", async ({ page }) => {
+      await page.goto("./second-opinion");
+      await expect(page.getByRole("button", { name: "Zoom in on the photo" })).toBeVisible();
+      await page.getByRole("application", { name: /Globe/ }).focus();
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("g");
+      await expect(page.getByTestId("second-atlas")).toBeVisible();
+      await expectAccessible(page, "second opinion answer");
     });
 
     // Push your luck's names screen, then its answer over the globe after a banked continent.
