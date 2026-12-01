@@ -17,6 +17,8 @@ import { rememberHedgeDay } from "./hedgeDaily";
 import { thinkRound } from "./thinkAtlas";
 import { rememberThinkDay } from "./thinkDaily";
 import { rememberPbpDay } from "./pbpDaily";
+import { rememberLuckDay } from "./luckDaily";
+import type { LuckResult } from "./pushLuck";
 import type { PbpResult } from "./photoByPhoto";
 import { hotAtlas, hotPin, hotRound } from "./hotCold";
 import { rememberHotDay } from "./hotDaily";
@@ -396,6 +398,18 @@ const PBP_GAME: PbpResult[] = ["FR", "DE", "IT", "ES", "PT"].map((country, i) =>
   atlas: { picked: country, shown: 2, p: 0.7, correct: true, points: 3 },
 }));
 
+/**
+ * A whole Push your luck day: the country banked on four photos and the pot lost on the last,
+ * while Atlas banks every continent. 12,000 points to Atlas's 5,000.
+ */
+const LUCK_GAME: LuckResult[] = ["l0", "l1", "l2", "l3", "l4"].map((id, i) => ({
+  id,
+  play: { went: 2, right: i < 4, km: null },
+  points: i < 4 ? 3000 : 0,
+  at: null,
+  atlas: { continent: "Europe", country: null, at: null, went: 1, right: true, km: null },
+}));
+
 /** Finish one game joined later on `day`, as it writes its own store. */
 const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   "line-up": (day) => rememberLineDay(day, { results: Array<RowResult>(5).fill(ROW) }),
@@ -419,6 +433,7 @@ const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   "match-up": (day) => rememberMatchDay(day, MATCH_GAME),
   "think-like-atlas": (day) => rememberThinkDay(day, THINK_GAME),
   "photo-by-photo": (day) => rememberPbpDay(day, PBP_GAME),
+  "push-your-luck": (day) => rememberLuckDay(day, LUCK_GAME),
 };
 
 /** Every daily game finished on `day` but `except`, each as it writes its own store. */
@@ -871,6 +886,39 @@ describe("today's Photo by photo on Today", () => {
 
   it("has a Beat Atlas game of its own", () => {
     expect(VERSUS_GAMES.some((g) => g.id === "photo-by-photo")).toBe(true);
+  });
+});
+
+describe("today's Push your luck on Today", () => {
+  const DAY_IN = "2026-12-03";
+  const AT = new Date(`${DAY_IN}T12:00:00Z`);
+  const game = () => todayGames(DAY_IN, IDS, AT).find((g) => g.id === "push-your-luck")!;
+
+  it("reads the photos as they're played, and calls the game against Atlas's points", () => {
+    expect(todayGames("2026-12-02", IDS, AT).some((g) => g.id === "push-your-luck")).toBe(false);
+    expect(game()).toMatchObject({
+      status: "new",
+      line: "Not started",
+      href: "/push-your-luck/daily",
+    });
+    rememberLuckDay(DAY_IN, LUCK_GAME.slice(0, 2));
+    expect(game()).toMatchObject({
+      status: "going",
+      line: "2 of 5 photos, 6,000 points",
+      atlas: "2,000 points",
+      versus: null,
+    });
+    finishJoined["push-your-luck"]!(DAY_IN);
+    expect(game()).toMatchObject({
+      status: "done",
+      line: "12,000 of 40,000",
+      atlas: "5,000 points",
+      versus: { you: 12000, atlas: 5000, unit: "points", call: "you" },
+    });
+  });
+
+  it("has a Beat Atlas game of its own", () => {
+    expect(VERSUS_GAMES.some((g) => g.id === "push-your-luck")).toBe(true);
   });
 });
 

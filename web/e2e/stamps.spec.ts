@@ -134,6 +134,16 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
       keep("whereabout:photo-by-photo-daily", {
         results: ["FR", "DE", "IT", "ES", "PT"].map(named),
       });
+      // And Push your luck from 2026-12-03 on: every photo's continent banked.
+      const continentBanked = (id: string) => ({
+        id,
+        play: { went: 1, right: true, km: null },
+        at: null,
+        atlas: null,
+      });
+      keep("whereabout:push-your-luck-daily", {
+        results: ["a", "b", "c", "d", "e"].map(continentBanked),
+      });
     },
     { played: [pin("p1", "AU", 900), pin("p2", "NZ", 120), pin("p3", "PF", 3000)], day: yesterday },
   );

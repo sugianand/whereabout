@@ -15,7 +15,16 @@ import { continentOf, type Continent } from "@/lib/continents";
 import { countryName } from "@/lib/countries";
 import { ROUND_KEYS, isShortcut } from "@/lib/controls";
 import { hashSeed, seededShuffle } from "@/lib/game/daily";
+import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
+import {
+  dailyLuckOrder,
+  dailyLuckSeed,
+  loadLuckDay,
+  luckDailyShare,
+  luckResume,
+  rememberLuckDay,
+} from "@/lib/game/luckDaily";
 import { nameOptions } from "@/lib/game/nameCountry";
 import {
   COUNTRY_POT,
@@ -34,6 +43,7 @@ import {
   luckVerdict,
   rememberLuck,
   type AtlasLuck,
+  type LuckAction,
   type LuckResult,
 } from "@/lib/game/pushLuck";
 import { formatDistance, formatPoints, type LngLat } from "@/lib/geo";
@@ -42,6 +52,7 @@ import type { Units } from "@/lib/units";
 import { useUnits } from "@/lib/useUnits";
 
 import ControlsHelp from "./ControlsHelp";
+import { DailyRunResult } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
 import Globe from "./Globe";
 import PhotoViewer from "./PhotoViewer";
@@ -55,6 +66,13 @@ type PushYourLuckProps = {
   loadRecords?: (ids: string[]) => Promise<GameRecord[]>;
   /** For tests: the randomness that deals each game. */
   random?: () => number;
+  /**
+   * Today's game (src/lib/game/luckDaily.ts): the day's five photos, one try a day, picked back up
+   * after a reload at the first photo not yet played.
+   */
+  daily?: boolean;
+  /** For tests: the clock that picks today's game. */
+  now?: () => Date;
 };
 
 /** The four country names for a photo in a game seeded `seed`. */
@@ -72,7 +90,14 @@ export function luckOptions(
  * the continent, the country and a pin, banking the pot or going on after each right answer.
  * Atlas runs the same photos on its own sureness.
  */
-export default function PushYourLuck({ deck, ids, loadRecords, random }: PushYourLuckProps) {
+export default function PushYourLuck({
+  deck,
+  ids,
+  loadRecords,
+  random,
+  daily = false,
+  now,
+}: PushYourLuckProps) {
   const [state, dispatch] = useReducer(luckReducer, initialLuck);
   const [seed, setSeed] = useState(0);
   const [best, setBest] = useState(0);
@@ -81,15 +106,25 @@ export default function PushYourLuck({ deck, ids, loadRecords, random }: PushYou
   const [records, setRecords] = useState<ReadonlyMap<string, GameRecord>>(() => new Map());
   const [error, setError] = useState<string | null>(null);
   const units = useUnits();
+  // The day today's game was dealt for, kept when the clock passes midnight mid-game.
+  const [day, setDay] = useState<string | null>(null);
 
   const start = useCallback(() => {
+    if (daily) {
+      const today = runToday(now?.());
+      const order = dailyLuckOrder(ids, today);
+      setDay(today);
+      setSeed(dailyLuckSeed(today));
+      dispatch({ type: "start", order, from: luckResume(order, loadLuckDay(today)?.results) });
+      return;
+    }
     const stored = loadBestLuck();
     setBest(stored);
     setBestBefore(stored);
     const next = Math.floor((random ?? Math.random)() * 2 ** 32);
     setSeed(next);
     dispatch({ type: "start", order: seededShuffle([...ids], next).slice(0, LUCK_PHOTOS) });
-  }, [ids, random]);
+  }, [daily, ids, now, random]);
 
   // The game is dealt in the browser after hydration, never at build time.
   useEffect(() => {
@@ -150,40 +185,53 @@ export default function PushYourLuck({ deck, ids, loadRecords, random }: PushYou
     [current, continents, options],
   );
 
+  // Today's photos are kept the moment each one ends, so a reload can't take an answer back.
+  const play = useCallback(
+    (action: LuckAction) => {
+      if (day && playing) {
+        const after = luckReducer(playing, action);
+        if (after.phase === "answered") rememberLuckDay(day, after.results);
+      }
+      dispatch(action);
+    },
+    [day, playing],
+  );
+
   const pickContinent = useCallback(
     (picked: Continent) => {
       const truth = current ? continentOf(current.photo.country) : null;
       if (playing?.step !== 1 || !truth) return;
-      dispatch({ type: "continent", picked, truth, atlas });
+      play({ type: "continent", picked, truth, atlas });
     },
-    [atlas, current, playing],
+    [atlas, current, play, playing],
   );
 
   const pickCountry = useCallback(
     (picked: string) => {
       if (playing?.step !== 2 || !current) return;
-      dispatch({ type: "country", picked, options, truth: current.photo.country, atlas });
+      play({ type: "country", picked, options, truth: current.photo.country, atlas });
     },
-    [atlas, current, options, playing],
+    [atlas, current, options, play, playing],
   );
 
   const bank = useCallback(() => {
     if (!playing || playing.step === 1 || !current) return;
-    dispatch({ type: "bank", atlas });
-  }, [atlas, current, playing]);
+    play({ type: "bank", atlas });
+  }, [atlas, current, play, playing]);
 
   const onPinChange = useCallback((pin: LngLat) => dispatch({ type: "pinned", pin }), []);
 
   const guess = useCallback(() => {
     if (playing?.step !== 3 || !playing.pin || !current) return;
-    dispatch({ type: "guess", truth: current.photo, atlas });
-  }, [atlas, current, playing]);
+    play({ type: "guess", truth: current.photo, atlas });
+  }, [atlas, current, play, playing]);
 
   const next = useCallback(() => {
     const after = luckReducer(state, { type: "next" });
-    if (after.phase === "finished") setBest(rememberLuck(luckTotals(after.results).you));
+    // Today's game is played once for the day, apart from the free games' best.
+    if (after.phase === "finished" && !day) setBest(rememberLuck(luckTotals(after.results).you));
     dispatch({ type: "next" });
-  }, [state]);
+  }, [day, state]);
 
   // 1 to 6 name the continent, 1 to 4 the country; B banks; G guesses with a pin. Attached
   // before paint, so a key pressed the moment the names appear is never lost.
@@ -219,6 +267,10 @@ export default function PushYourLuck({ deck, ids, loadRecords, random }: PushYou
     return { truth: current.photo, guesses };
   }, [answered, current]);
 
+  if (state.phase === "finished" && day && state.results.length > 0) {
+    return <DayResult day={day} results={state.results} units={units} now={now} />;
+  }
+
   if (state.phase === "none" || state.phase === "finished") {
     return (
       <Finished
@@ -253,7 +305,7 @@ export default function PushYourLuck({ deck, ids, loadRecords, random }: PushYou
         >
           Whereabout
         </Link>
-        <p className="mt-1 text-sm text-chalk-dim">{`Push your luck: photo ${n} of ${of}`}</p>
+        <p className="mt-1 text-sm text-chalk-dim">{`Push your luck${daily ? ", today" : ""}: photo ${n} of ${of}`}</p>
         <p className="text-sm text-chalk-dim" data-testid="luck-ask">
           {answered
             ? "Here's how it went."
@@ -266,6 +318,12 @@ export default function PushYourLuck({ deck, ids, loadRecords, random }: PushYou
         <div className="pointer-events-auto mt-2 flex items-center gap-2">
           <GamesMenu screen="push-your-luck" streakHref="/streak" />
           <ControlsHelp screen="push-your-luck" />
+          <Link
+            href={daily ? "/push-your-luck" : "/push-your-luck/daily"}
+            className="whitespace-nowrap text-sm text-gold underline underline-offset-2 hover:brightness-110"
+          >
+            {daily ? "Free games" : "Today's game"}
+          </Link>
         </div>
       </div>
       <div className="pointer-events-auto shrink-0 text-right">
@@ -296,10 +354,12 @@ export default function PushYourLuck({ deck, ids, loadRecords, random }: PushYou
               </dd>
             </div>
           )}
-          <div className="flex justify-end gap-1.5">
-            <dt>Best</dt>
-            <dd className="tabular">{formatPoints(best)}</dd>
-          </div>
+          {!daily && (
+            <div className="flex justify-end gap-1.5">
+              <dt>Best</dt>
+              <dd className="tabular">{formatPoints(best)}</dd>
+            </div>
+          )}
         </dl>
       </div>
     </header>
@@ -335,7 +395,7 @@ export default function PushYourLuck({ deck, ids, loadRecords, random }: PushYou
         data-step={step}
         data-photo={current?.photo.id}
       >
-        <h1 className="sr-only">{`Whereabout: Push your luck, photo ${n} of ${of}`}</h1>
+        <h1 className="sr-only">{`Whereabout: Push your luck${daily ? ", today" : ""}, photo ${n} of ${of}`}</h1>
         {header}
         <div className="relative min-h-0 flex-1 overflow-hidden" data-testid="luck-photo">
           {photo}
@@ -387,7 +447,7 @@ export default function PushYourLuck({ deck, ids, loadRecords, random }: PushYou
       data-step={answered ? "done" : step}
       data-photo={current?.photo.id}
     >
-      <h1 className="sr-only">{`Whereabout: Push your luck, photo ${n} of ${of}`}</h1>
+      <h1 className="sr-only">{`Whereabout: Push your luck${daily ? ", today" : ""}, photo ${n} of ${of}`}</h1>
       <div className="wb-photo">{photo}</div>
       {header}
       <div className="wb-globe-panel z-10" data-pinned={playing?.pin ? "true" : "false"}>
@@ -559,6 +619,52 @@ function AnswerCard({
   );
 }
 
+/** Each photo of a game: how far you went and what it paid, and Atlas's run. */
+function PhotoList({ results, units }: { results: readonly LuckResult[]; units: Units }) {
+  return (
+    <ol className="mt-6 space-y-2" aria-label="Your photos">
+      {results.map((r, i) => (
+        <li key={r.id} className="text-sm" data-testid="luck-row">
+          <span className="flex items-baseline justify-between gap-4">
+            <span className="text-chalk-dim">{`Photo ${i + 1}: ${luckHeadline(r.play, units)}`}</span>
+            <span className="tabular shrink-0 font-semibold">{formatPoints(r.points)}</span>
+          </span>
+          <span className="block text-chalk-dim">{atlasLuckLine(r.atlas, units)}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Today's Push your luck once its last photo is played, on this visit or an earlier one. */
+function DayResult({
+  day,
+  results,
+  units,
+  now,
+}: {
+  day: string;
+  results: readonly LuckResult[];
+  units: Units;
+  now?: () => Date;
+}) {
+  const { you, atlas, allTheWay } = luckTotals(results);
+  return (
+    <DailyRunResult
+      game="Push your luck"
+      day={day}
+      unit="game"
+      headline={`${formatPoints(you)} points`}
+      summary={`${luckVerdict(you, atlas)}: ${formatPoints(you)} to Atlas's ${formatPoints(atlas)}. You took ${allTheWay} of ${results.length} all the way.`}
+      shareText={(href) => luckDailyShare(day, results, href)}
+      freeHref="/push-your-luck"
+      now={now}
+    >
+      <PhotoList results={results} units={units} />
+    </DailyRunResult>
+  );
+}
+
 function Finished({
   results,
   best,
@@ -594,17 +700,7 @@ function Finished({
                 ? `Your best is ${formatPoints(best)}.`
                 : ""}
           </p>
-          <ol className="mt-6 space-y-2" aria-label="Your photos">
-            {results.map((r, i) => (
-              <li key={r.id} className="text-sm" data-testid="luck-row">
-                <span className="flex items-baseline justify-between gap-4">
-                  <span className="text-chalk-dim">{`Photo ${i + 1}: ${luckHeadline(r.play, units)}`}</span>
-                  <span className="tabular shrink-0 font-semibold">{formatPoints(r.points)}</span>
-                </span>
-                <span className="block text-chalk-dim">{atlasLuckLine(r.atlas, units)}</span>
-              </li>
-            ))}
-          </ol>
+          <PhotoList results={results} units={units} />
         </>
       )}
       <div className="mt-8 flex flex-wrap items-center gap-4">

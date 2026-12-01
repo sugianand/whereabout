@@ -179,3 +179,81 @@ test("a 320px phone fits the continents, the names, the pin and the answer", asy
   expect(nb.y + nb.height).toBeLessThanOrEqual(568 + 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("today's Push your luck deals the day's five once, picks up after a reload, and shares squares", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const today = new Date().toISOString().slice(0, 10);
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading", { level: 2 }) });
+  const bankContinent = async () => {
+    const photo = await onPhoto(page);
+    await page.locator(`[data-continent="${continentOf(photo.country)}"]`).click();
+    await page.getByRole("button", { name: "Bank 1,000" }).click();
+    await expect(card.getByRole("heading", { level: 2 })).toHaveText("Banked 1,000");
+    return photo;
+  };
+
+  // The free game links to today's.
+  await page.goto("./push-your-luck");
+  await onPhoto(page);
+  await page.getByRole("link", { name: "Today's game" }).click();
+  await expect(page).toHaveURL(/\/push-your-luck\/daily\/?$/, { timeout: 20_000 });
+  await expect(page.getByText("Push your luck, today: photo 1 of 5")).toBeVisible();
+  const first = (await onPhoto(page)).id;
+
+  // Everyone on one day gets the same photos: a fresh player is dealt the same first one.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  expect((await onPhoto(page)).id).toBe(first);
+
+  // Photo 1 banked; once it ends, a reload can't take it back.
+  await bankContinent();
+  await page.reload();
+  await expect(page.getByText("Push your luck, today: photo 2 of 5")).toBeVisible();
+  await expect(page.getByTestId("luck-score")).toHaveText("1,000");
+  await expect(page.getByText("Best", { exact: true })).toHaveCount(0);
+
+  for (let i = 2; i <= 5; i++) {
+    await expect(page.getByText(`Push your luck, today: photo ${i} of 5`)).toBeVisible();
+    await bankContinent();
+    await card.getByRole("button", { name: i === 5 ? "See the result" : "Next photo" }).click();
+  }
+
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText("5,000 points");
+  await page.reload();
+  await expect(heading).toHaveText("5,000 points");
+  await expect(page.getByText(/all the way\. The next game is dealt in/)).toBeVisible();
+  await expect(page.getByTestId("luck-row")).toHaveCount(5);
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (t: string) => void ((window as unknown as { sent: string }).sent = t),
+      },
+      configurable: true,
+    });
+  });
+  await page.getByRole("button", { name: "Share today's game" }).click();
+  await expect(page.getByText("Result copied. Paste it anywhere.")).toBeVisible();
+  const sent = await page.evaluate(() => (window as unknown as { sent: string }).sent);
+  expect(sent).toMatch(
+    new RegExp(
+      `^Whereabout · Push your luck · ${today}\\n🎰 5,000 of 40,000 · Atlas [\\d,]+\\nAll the way on 0 of 5\\n🟧🟧🟧🟧🟧\\n`,
+    ),
+  );
+  expect(sent).toMatch(/\/whereabout\/push-your-luck\/daily\/?$/);
+  expect(await page.evaluate(() => localStorage.getItem("whereabout:push-your-luck-best"))).toBe(
+    null,
+  );
+
+  // The result fits a 320px phone.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(page.getByRole("button", { name: "Share today's game" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  expect(errors).toEqual([]);
+});

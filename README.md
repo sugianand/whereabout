@@ -243,6 +243,12 @@ bank that, or go on with a pin, which adds its points on the main game's curve i
 the continent it gives the most, then the country only if it gives it 60% of the four names, then
 its own pin only if it gave that country half of everything. The answer shows the real place and
 Atlas's run; the best game of 40,000 is kept in your browser and shown in the Games menu.
+**Today's game** (at `/push-your-luck/daily`, on Today from 2026-12-03) deals everyone the same
+five photos and the same country names on the same UTC day, one try a day. Each photo is kept as it
+ends, so a reload picks up at the next one and can't take an answer back; both sides' points, and
+whether a pin was within 1,000 km, are worked out again from what was kept rather than read from
+storage. Today sets your points against Atlas's for a *Beat Atlas* stamp, and the share line is
+both scores, the photos taken all the way and a square a photo by how far it went, naming no place.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

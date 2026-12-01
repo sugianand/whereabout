@@ -7,7 +7,7 @@
  * ./lineDaily.ts, ./closeDaily.ts, ./climateDaily.ts, ./groundDaily.ts, ./bullseyeDaily.ts,
  * ./spotDaily.ts, ./trustDaily.ts), the bets of Hedge your bets (./hedgeDaily.ts) and the boards
  * of Match up (./matchDaily.ts), the pins of Think like Atlas (./thinkDaily.ts) and the names of
- * Photo by photo (./pbpDaily.ts). Which
+ * Photo by photo (./pbpDaily.ts) and the runs of Push your luck (./luckDaily.ts). Which
  * fooled Atlas? is a streak game too (./fooledDaily.ts). What a game can't read back counts as
  * not started.
  *
@@ -51,6 +51,8 @@ import { THINK_PHOTOS, THINK_PHOTO_POINTS, thinkTotals } from "./thinkAtlas";
 import { loadThinkDay } from "./thinkDaily";
 import { PBP_COUNTRIES, PBP_PHOTOS, pbpTotals } from "./photoByPhoto";
 import { loadPbpDay } from "./pbpDaily";
+import { LUCK_PHOTOS, LUCK_PHOTO_MAX, luckTotals } from "./pushLuck";
+import { loadLuckDay } from "./luckDaily";
 import { HOT_PHOTOS, PHOTO_POINTS, atlasTotal as hotAtlasTotal, hotTotal } from "./hotCold";
 import { loadHotDay } from "./hotDaily";
 import { PAIRS, PAIR_POINTS, atlasTotal, totalPoints } from "./howFar";
@@ -87,7 +89,8 @@ export type TodayGameId =
   | "hedge"
   | "match-up"
   | "think-like-atlas"
-  | "photo-by-photo";
+  | "photo-by-photo"
+  | "push-your-luck";
 
 /** One daily game: where it lives, whatever the browser holds. */
 export interface TodayGameInfo {
@@ -278,6 +281,15 @@ export const TODAY_GAMES: readonly TodayGameInfo[] = [
     blurb: "Five countries, a photo at a time: name each from as few as you dare.",
     // From the next UTC day, so a day already played in full isn't left one game short.
     since: "2026-12-02",
+  },
+  {
+    id: "push-your-luck",
+    name: "Push your luck",
+    href: "/push-your-luck/daily",
+    icon: "🎰",
+    blurb: "Continent, country, pin: bank the pot or go on, before a wrong answer loses it.",
+    // A day after Photo by photo joins, so each joins a day of full games on its own.
+    since: "2026-12-03",
   },
 ];
 
@@ -587,6 +599,8 @@ export function todayGames(
         return { ...info, ...thinkLikeAtlas(day) };
       case "photo-by-photo":
         return { ...info, ...photoByPhoto(day) };
+      case "push-your-luck":
+        return { ...info, ...pushYourLuck(day) };
     }
   });
 }
@@ -621,6 +635,21 @@ function photoByPhoto(day: string) {
     return { status: "going" as const, line, atlas: rival, versus: null };
   }
   const line = `${you} of ${PBP_COUNTRIES * PBP_PHOTOS}`;
+  return { status: "done" as const, line, atlas: rival, versus: versus(you, atlas, "points") };
+}
+
+/** Today's Push your luck, against Atlas's points from its own runs on the same photos. */
+function pushYourLuck(day: string) {
+  const results = loadLuckDay(day)?.results ?? [];
+  if (results.length === 0)
+    return { status: "new" as const, line: NOT_STARTED, atlas: null, versus: null };
+  const { you, atlas } = luckTotals(results);
+  const rival = `${formatPoints(atlas)} points`;
+  if (results.length < LUCK_PHOTOS) {
+    const line = `${results.length} of ${LUCK_PHOTOS} photos, ${formatPoints(you)} points`;
+    return { status: "going" as const, line, atlas: rival, versus: null };
+  }
+  const line = `${formatPoints(you)} of ${formatPoints(LUCK_PHOTOS * LUCK_PHOTO_MAX)}`;
   return { status: "done" as const, line, atlas: rival, versus: versus(you, atlas, "points") };
 }
 

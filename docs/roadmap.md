@@ -748,9 +748,21 @@ worth betting on. Still the static site with no accounts.
   game by keyboard; e2e on desktop and phone opens it from the Games menu, pins, banks, loses a
   pot, finds the best in the Games menu and fits a 320px phone; axe on its screens, the controls
   sheets and the Games menu's 360px check)
-- [ ] Web: today's Push your luck: the same five photos for everyone each UTC day, one try, kept
+- [x] Web: today's Push your luck: the same five photos for everyone each UTC day, one try, kept
   after every photo so a reload resumes it, shared as a square per photo by how far it went, on
   Today with a Beat Atlas stamp
+  (`/push-your-luck/daily`; `web/src/lib/game/luckDaily.ts`: `dailyLuckOrder` shuffles the photos
+  by a seed hashed from `whereabout:push-your-luck:<day>`, which also picks each photo's names;
+  each photo is kept under `whereabout:push-your-luck-daily` as each side's play and pins, and
+  `parseLuckDay` works the points and a pin's rightness out again from them; `luckResume` picks a
+  day up only while its photos are the day's, in order. The share is both scores, the photos
+  taken all the way and a square a photo (🟩 a pin that paid, 🟨 the country banked, 🟧 the
+  continent banked, 🟥 a lost pot). Today lists it from 2026-12-03, a day after Photo by photo,
+  against Atlas's points, adding a *Beat Atlas* stamp. Unit tests for the deal, the kept day,
+  forged points, junk, resuming, the squares, the share and Today; component tests resume after a
+  remount and finish and share the day; e2e on desktop and phone plays the day from the free
+  game's link across a reload, shares it, finds it not dealt again and fits 320px; Today's and
+  Stamps' full days seed it; axe on the new page)
 - [ ] Web: challenge a friend to Push your luck: the same photos from a link with how far the
   sender went and what they banked, shown after yours on each answer, *Send yours back* and a
   head-to-head picture

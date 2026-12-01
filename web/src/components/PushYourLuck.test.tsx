@@ -1,9 +1,10 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { continentOf } from "@/lib/continents";
 import { bundledById, bundledLuckIds } from "@/lib/game/bundled";
 import { seededShuffle } from "@/lib/game/daily";
+import { dailyLuckOrder, loadLuckDay } from "@/lib/game/luckDaily";
 import { BEST_LUCK_KEY, LUCK_PHOTOS } from "@/lib/game/pushLuck";
 import { bundledGame } from "@/test/deck";
 import { FakeMap, resetFakes } from "@/test/maplibre-mock";
@@ -143,5 +144,107 @@ describe("PushYourLuck", () => {
     expect(screen.getAllByTestId("luck-row")).toHaveLength(5);
     expect(screen.getByTestId("luck-final")).toHaveTextContent("That's your new best!");
     expect(localStorage.getItem(BEST_LUCK_KEY)).toBe("15000");
+  });
+});
+
+function useClipboard() {
+  const sent = { text: "" };
+  Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+  Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: async (t: string) => void (sent.text = t) },
+    configurable: true,
+  });
+  return sent;
+}
+
+describe("today's Push your luck", () => {
+  const DAY = "2026-12-03";
+  const now = () => new Date(`${DAY}T12:00:00Z`);
+  const today = dailyLuckOrder(bundledLuckIds, DAY).map((id) => bundledById.get(id)!);
+
+  function setupDay() {
+    render(
+      <PushYourLuck
+        deck={bundledGame.deck}
+        ids={bundledLuckIds}
+        loadRecords={bundledGame.loadRecords}
+        daily
+        now={now}
+      />,
+    );
+  }
+
+  async function onDay(i: number) {
+    await waitFor(() =>
+      expect(document.querySelector("main")).toHaveAttribute("data-photo", today[i]!.photo.id),
+    );
+    await waitFor(() => expect(screen.getByTestId("luck-continent-1")).toBeEnabled());
+  }
+
+  const bankContinent = (i: number) => {
+    fireEvent.click(
+      document.querySelector(`[data-continent="${continentOf(today[i]!.photo.country)}"]`)!,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Bank 1,000" }));
+  };
+
+  it("deals the day's photos and picks up after a reload at the next one", async () => {
+    setupDay();
+    await onDay(0);
+    expect(screen.getByText("Push your luck, today: photo 1 of 5")).toBeInTheDocument();
+    expect(screen.queryByText("Best")).toBeNull();
+    expect(screen.getByRole("link", { name: "Free games" })).toHaveAttribute(
+      "href",
+      "/push-your-luck",
+    );
+    bankContinent(0);
+    await screen.findByRole("region");
+    expect(loadLuckDay(DAY)?.results).toMatchObject([
+      { id: today[0]!.photo.id, play: { went: 1, right: true }, points: 1000 },
+    ]);
+
+    cleanup();
+    setupDay();
+    await onDay(1);
+    expect(screen.getByText("Push your luck, today: photo 2 of 5")).toBeInTheDocument();
+    expect(screen.getByTestId("luck-score")).toHaveTextContent("1,000");
+  });
+
+  it("ends in the day's result with a share of squares, never dealt again, the free best untouched", async () => {
+    const sent = useClipboard();
+    setupDay();
+    for (let i = 0; i < LUCK_PHOTOS; i++) {
+      await onDay(i);
+      bankContinent(i);
+      const card = await screen.findByRole("region");
+      fireEvent.click(
+        within(card).getByRole("button", { name: i === 4 ? "See the result" : "Next photo" }),
+      );
+    }
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "5,000 points" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/You took 0 of 5 all the way\. The next game is dealt/),
+    ).toBeInTheDocument();
+    const share = screen.getByRole("button", { name: "Share today's game" });
+    expect(share).toHaveFocus();
+    expect(screen.getAllByTestId("luck-row")).toHaveLength(5);
+    expect(localStorage.getItem(BEST_LUCK_KEY)).toBeNull();
+
+    fireEvent.click(share);
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    const lines = sent.text.split("\n");
+    expect(lines[0]).toBe(`Whereabout · Push your luck · ${DAY}`);
+    expect(lines[1]).toMatch(/^🎰 5,000 of 40,000 · Atlas [\d,]+$/);
+    expect(lines.slice(2, 4)).toEqual(["All the way on 0 of 5", "🟧🟧🟧🟧🟧"]);
+    for (const { photo } of today) expect(sent.text).not.toContain(photo.place);
+
+    cleanup();
+    setupDay();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "5,000 points" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("luck-continent-1")).toBeNull();
   });
 });
