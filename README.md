@@ -252,6 +252,13 @@ back; both sides' points are worked out again from what was named and after how 
 than read from storage. Today sets your points against Atlas's for a *Beat Atlas* stamp, and the
 share line is both scores, how many countries you named from how many photos, and a square a
 country by its points, naming no country.
+After a whole free game, *Challenge a friend* sends a link to the same five countries, the same
+photos in the same order and the same four names, with how many photos you took on each and whether
+you were right. The link carries the photos, not the countries (each is worked out from its four
+photos, which must all be one country's photos the game deals), and the points to beat are worked
+out from the plays rather than read from the link. The friend sees your play on each country once
+they have named it; the end says who won and offers *Send yours back* and a head-to-head picture. A
+challenge never counts as a best.
 **Name the country** (at `/name-country`, in the Games menu) shows one photo and four countries from
 the same continent, drawn from the countries the globe draws: tap the right one, or press 1 to 4,
 and go on until your first miss. Atlas picks too, the name it gave the most of the four, and the

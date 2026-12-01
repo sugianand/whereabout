@@ -18,6 +18,7 @@ import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import { atlasPercent } from "@/lib/game/nameCountry";
 import {
+  PBP_COUNTRIES,
   PBP_PHOTOS,
   dealPbp,
   initialPbp,
@@ -33,7 +34,18 @@ import {
   rememberPbp,
   type AtlasPbp,
   type PbpResult,
+  type PbpRound,
 } from "@/lib/game/photoByPhoto";
+import {
+  PBP_CHALLENGE_PARAM,
+  parsePbpChallenge,
+  pbpChallengeLine,
+  pbpChallengeScore,
+  pbpChallengeText,
+  pbpFriendWords,
+  pbpHeadToHead,
+  type PbpChallenge,
+} from "@/lib/game/pbpChallenge";
 import {
   dailyPbpRounds,
   dailyPbpSeed,
@@ -43,10 +55,12 @@ import {
   rememberPbpDay,
 } from "@/lib/game/pbpDaily";
 import { sources } from "@/lib/photoSources";
+import { sendShare, type ShareOutcome } from "@/lib/share";
 
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
+import { HeadToHeadButton } from "./HeadToHeadButton";
 import PhotoViewer from "./PhotoViewer";
 
 type PhotoByPhotoProps = {
@@ -64,6 +78,27 @@ type PhotoByPhotoProps = {
   daily?: boolean;
   /** For tests: the clock that picks today's game. */
   now?: () => Date;
+};
+
+/** Why a challenge link was set aside for a fresh game. */
+export const PBP_CHALLENGE_NOTICE = {
+  malformed: "That challenge link was cut short, so here's a fresh game instead.",
+  missing: "That challenge's photos aren't in the game any more, so here's a fresh game instead.",
+} as const;
+
+/** Take the challenge out of the address, so a reload deals a fresh game, not the old link. */
+function dropChallengeParam() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has(PBP_CHALLENGE_PARAM)) return;
+  url.searchParams.delete(PBP_CHALLENGE_PARAM);
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+const CHALLENGE_NOTE: Record<ShareOutcome, string> = {
+  shared: "Challenge sent.",
+  copied: "Challenge link copied. Whoever opens it plays these five countries, photo by photo.",
+  cancelled: "",
+  failed: "Couldn't copy the link. Your browser blocked the clipboard.",
 };
 
 /**
@@ -90,28 +125,49 @@ export default function PhotoByPhoto({
   const [viewing, setViewing] = useState(0);
   // The day today's game was dealt for, kept when the clock passes midnight mid-game.
   const [day, setDay] = useState<string | null>(null);
+  // A friend's challenge this game answers (src/lib/game/pbpChallenge.ts): their countries,
+  // photos and names, and how they played each, shown once you have named that country.
+  const [challenge, setChallenge] = useState<PbpChallenge | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const start = useCallback(() => {
-    setViewing(0);
-    if (daily) {
-      const today = runToday(now?.());
-      const rounds = dailyPbpRounds(countries, today);
-      setDay(today);
-      setSeed(dailyPbpSeed(today));
-      dispatch({ type: "start", rounds, from: pbpResume(rounds, loadPbpDay(today)?.results) });
-      return;
-    }
-    const stored = loadBestPbp();
-    setBest(stored);
-    setBestBefore(stored);
-    const next = Math.floor((random ?? Math.random)() * 2 ** 32);
-    setSeed(next);
-    dispatch({ type: "start", rounds: dealPbp(countries, next) });
-  }, [countries, daily, now, random]);
+  /** Deal a game; `fromLink` takes up a challenge the address carries, as the page opens. */
+  const start = useCallback(
+    (fromLink = false) => {
+      setViewing(0);
+      if (daily) {
+        const today = runToday(now?.());
+        const rounds = dailyPbpRounds(countries, today);
+        setDay(today);
+        setSeed(dailyPbpSeed(today));
+        dispatch({ type: "start", rounds, from: pbpResume(rounds, loadPbpDay(today)?.results) });
+        return;
+      }
+      const stored = loadBestPbp();
+      setBest(stored);
+      setBestBefore(stored);
+      const value = fromLink
+        ? new URLSearchParams(window.location.search).get(PBP_CHALLENGE_PARAM)
+        : null;
+      const linked = value === null ? null : parsePbpChallenge(value, countries);
+      setNotice(linked && !linked.ok ? PBP_CHALLENGE_NOTICE[linked.reason] : null);
+      if (linked?.ok) {
+        setChallenge(linked.challenge);
+        setSeed(linked.challenge.seed);
+        dispatch({ type: "start", rounds: linked.challenge.rounds });
+        return;
+      }
+      setChallenge(null);
+      dropChallengeParam();
+      const next = Math.floor((random ?? Math.random)() * 2 ** 32);
+      setSeed(next);
+      dispatch({ type: "start", rounds: dealPbp(countries, next) });
+    },
+    [countries, daily, now, random],
+  );
 
   // The game is dealt in the browser after hydration, never at build time.
   useEffect(() => {
-    const id = requestAnimationFrame(() => start());
+    const id = requestAnimationFrame(() => start(true));
     return () => cancelAnimationFrame(id);
   }, [start]);
 
@@ -192,11 +248,14 @@ export default function PhotoByPhoto({
 
   const next = useCallback(() => {
     const after = pbpReducer(state, { type: "next" });
-    // Today's game is played once for the day, apart from the free games' best.
-    if (after.phase === "finished" && !day) setBest(rememberPbp(pbpTotals(after.results).you));
+    // Today's game is played once for the day, apart from the free games' best, and a friend's
+    // challenge never counts as one: its countries were picked by someone who had seen them.
+    if (after.phase === "finished" && !day && !challenge) {
+      setBest(rememberPbp(pbpTotals(after.results).you));
+    }
     setViewing(0);
     dispatch({ type: "next" });
-  }, [day, state]);
+  }, [challenge, day, state]);
 
   // 1 to 4 name the country, N shows another photo. Attached before paint, so a key pressed the
   // moment the names appear is never lost to a listener that hasn't caught up.
@@ -224,9 +283,14 @@ export default function PhotoByPhoto({
     return (
       <Finished
         results={state.phase === "finished" ? state.results : []}
+        rounds={state.phase === "finished" ? state.rounds : []}
+        seed={seed}
         best={best}
-        newBest={state.phase === "finished" && pbpTotals(state.results).you > bestBefore}
-        onAgain={start}
+        newBest={
+          !challenge && state.phase === "finished" && pbpTotals(state.results).you > bestBefore
+        }
+        challenge={challenge}
+        onAgain={() => start()}
       />
     );
   }
@@ -261,6 +325,11 @@ export default function PhotoByPhoto({
               ? `All ${PBP_PHOTOS} of its photos`
               : `${photosWord(shown)} out: a right name scores ${worth}`}
           </p>
+          {challenge && (
+            <p className="text-sm text-chalk-dim" data-testid="pbp-challenge">
+              {`A friend's challenge: ${pbpChallengeScore(challenge)} to beat`}
+            </p>
+          )}
           <div className="mt-2 flex items-center gap-2">
             <GamesMenu screen="photo-by-photo" streakHref="/streak" />
             <ControlsHelp screen="photo-by-photo" />
@@ -290,7 +359,15 @@ export default function PhotoByPhoto({
                 </dd>
               </div>
             )}
-            {!daily && (
+            {challenge && (
+              <div className="flex justify-end gap-1.5 text-sm text-chalk-dim">
+                <dt>Friend</dt>
+                <dd className="tabular text-flare" data-testid="pbp-friend-score">
+                  {pbpChallengeScore(challenge, results.length)}
+                </dd>
+              </div>
+            )}
+            {!daily && !challenge && (
               <div className="flex justify-end gap-1.5 text-sm text-chalk-dim">
                 <dt>Best</dt>
                 <dd className="tabular">{best}</dd>
@@ -359,6 +436,11 @@ export default function PhotoByPhoto({
         ))}
       </div>
 
+      {notice && naming && results.length === 0 && (
+        <p role="status" className="px-4 pt-2 text-center text-sm text-chalk-dim">
+          {notice}
+        </p>
+      )}
       {error && (
         <p role="alert" className="px-4 pt-2 text-center text-sm text-flare">
           {error}
@@ -372,6 +454,7 @@ export default function PhotoByPhoto({
             result={answered.result}
             places={roundRecords.map((r) => (r ? placeOnly(r.photo.place) : ""))}
             last={answered.index + 1 >= answered.rounds.length}
+            friend={challenge?.plays[answered.index] ?? null}
             credit={current?.photo.credit}
             onNext={next}
           />
@@ -505,6 +588,7 @@ function AnswerCard({
   result,
   places,
   last,
+  friend,
   credit,
   onNext,
 }: {
@@ -512,6 +596,8 @@ function AnswerCard({
   /** Where each of the country's photos was taken, in the order they came. */
   places: readonly string[];
   last: boolean;
+  /** On a friend's challenge: how they played this country, shown once you've named it. */
+  friend: { shown: number; right: boolean } | null;
   credit: GameRecord["photo"]["credit"] | undefined;
   onNext: () => void;
 }) {
@@ -542,6 +628,12 @@ function AnswerCard({
       <p className="mt-1 text-sm text-chalk-dim" data-testid="pbp-atlas">
         {atlasLine(result.atlas)}
       </p>
+      {friend && (
+        <p className="mt-1 text-sm text-chalk-dim" data-testid="pbp-friend">
+          <span className="text-flare">Friend</span>
+          {`: ${pbpFriendWords(friend)}.`}
+        </p>
+      )}
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 md:mt-3">
         <button
           ref={nextRef}
@@ -565,10 +657,17 @@ function sideLine(picked: string, shown: number, points: number, truth: string):
 }
 
 /** Each country of a game: what each side named, after how many photos, and the points. */
-function CountryList({ results }: { results: readonly PbpResult[] }) {
+function CountryList({
+  results,
+  friend = null,
+}: {
+  results: readonly PbpResult[];
+  /** On a friend's challenge: how they played each country, listed under yours. */
+  friend?: PbpChallenge | null;
+}) {
   return (
     <ol className="mt-6 space-y-3" aria-label="Your countries">
-      {results.map((r) => (
+      {results.map((r, i) => (
         <li
           key={r.country}
           className="rounded-2xl border border-graticule/70 px-4 py-3"
@@ -581,6 +680,12 @@ function CountryList({ results }: { results: readonly PbpResult[] }) {
               ? `Atlas: ${sideLine(r.atlas.picked, r.atlas.shown, r.atlas.points, r.country)}.`
               : "Atlas sat it out."}
           </p>
+          {friend?.plays[i] && (
+            <p className="text-sm text-chalk-dim">
+              <span className="text-flare">Friend</span>
+              {`: ${pbpFriendWords(friend.plays[i])}.`}
+            </p>
+          )}
         </li>
       ))}
     </ol>
@@ -616,13 +721,21 @@ function DayResult({
 
 function Finished({
   results,
+  rounds,
+  seed,
   best,
   newBest,
+  challenge,
   onAgain,
 }: {
   results: readonly PbpResult[];
+  /** The game's countries and photos, for a challenge link. */
+  rounds: readonly PbpRound[];
+  seed: number;
   best: number;
   newBest: boolean;
+  /** The friend's challenge this game answered, if it was one. */
+  challenge: PbpChallenge | null;
   onAgain: () => void;
 }) {
   const none = results.length === 0;
@@ -642,9 +755,20 @@ function Finished({
         <>
           <p className="mt-4 text-lg text-chalk-dim" data-testid="pbp-final">
             {`${pbpVerdict(you, atlas)}: ${pointsWord(you)} to Atlas's ${atlas}. You named ${right} of ${results.length} countries, Atlas ${atlasRight}. `}
-            {newBest ? "That's your new best!" : best > 0 ? `Your best is ${best}.` : ""}
+            {challenge
+              ? ""
+              : newBest
+                ? "That's your new best!"
+                : best > 0
+                  ? `Your best is ${best}.`
+                  : ""}
           </p>
-          <CountryList results={results} />
+          {challenge && (
+            <p className="mt-2 text-chalk" data-testid="pbp-challenge-line">
+              {pbpChallengeLine(results, challenge)}
+            </p>
+          )}
+          <CountryList results={results} friend={challenge} />
         </>
       )}
       <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -654,13 +778,63 @@ function Finished({
             onClick={onAgain}
             className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
           >
-            Play again
+            {challenge ? "Play a fresh game" : "Play again"}
           </button>
+        )}
+        {results.length === PBP_COUNTRIES && rounds.length === PBP_COUNTRIES && (
+          <ChallengeButton seed={seed} rounds={rounds} results={results} answering={challenge} />
         )}
         <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
           Back to the main game
         </Link>
       </div>
     </main>
+  );
+}
+
+/**
+ * Challenge a friend from a whole free game (src/lib/game/pbpChallenge.ts): a link to the same
+ * countries, photos and names with how you played each. Answering a challenge, it sends one back,
+ * with the head-to-head picture beside it.
+ */
+function ChallengeButton({
+  seed,
+  rounds,
+  results,
+  answering,
+}: {
+  seed: number;
+  rounds: readonly PbpRound[];
+  results: readonly PbpResult[];
+  answering: PbpChallenge | null;
+}) {
+  const [sent, setSent] = useState("");
+  const text = () =>
+    pbpChallengeText(seed, rounds, results, window.location.href, answering ?? undefined);
+  async function send() {
+    setSent(CHALLENGE_NOTE[await sendShare(text(), navigator)]);
+  }
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="flex flex-wrap gap-x-3 gap-y-2">
+        <button
+          type="button"
+          onClick={send}
+          className="rounded-full border-2 border-gold px-5 py-2.5 font-semibold text-gold transition hover:bg-gold/10"
+        >
+          {answering ? "Send yours back" : "Challenge a friend"}
+        </button>
+        {answering && (
+          <HeadToHeadButton
+            headToHead={pbpHeadToHead(results, answering, window.location.href)}
+            replyText={text}
+            onNote={setSent}
+          />
+        )}
+      </span>
+      <span role="status" className={sent ? "mt-1 text-xs text-chalk-dim" : "sr-only"}>
+        {sent}
+      </span>
+    </span>
   );
 }

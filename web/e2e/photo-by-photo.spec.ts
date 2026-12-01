@@ -247,3 +247,86 @@ test("today's Photo by photo deals the day's five once, picks up after a reload,
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   expect(errors).toEqual([]);
 });
+
+test("a challenge link deals a friend the same countries, photos and names, with the sender's play after theirs", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const useClipboard = (p: Page) =>
+    p.evaluate(() => {
+      Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async (t: string) => void ((window as unknown as { sent: string }).sent = t),
+        },
+        configurable: true,
+      });
+    });
+  const sentText = (p: Page) => p.evaluate(() => (window as unknown as { sent: string }).sent);
+
+  // The sender names every country right on its first photo but the last, wrong.
+  await page.goto("./photo-by-photo");
+  const dealt: { country: string; names: string[]; photo: string }[] = [];
+  for (let i = 0; i < 5; i++) {
+    const { country, names } = await ready(page);
+    const photo = (await page.getByTestId("pbp-thumb-1").getAttribute("data-photo"))!;
+    dealt.push({ country, names, photo });
+    const pick = i === 4 ? names.find((c) => c !== country)! : country;
+    await option(page, names.indexOf(pick) + 1).click();
+    await page.getByRole("button", { name: i === 4 ? "See the result" : "Next country" }).click();
+  }
+  await expect(page.getByRole("heading", { name: "16 of 20 points" })).toBeVisible();
+  await useClipboard(page);
+  await page.getByRole("button", { name: "Challenge a friend" }).click();
+  await expect(page.getByText(/^Challenge link copied/)).toBeVisible();
+  const text = await sentText(page);
+  const link = text.split("\n").at(-1)!;
+  expect(link).toMatch(
+    /\/whereabout\/photo-by-photo\/?\?challenge=\d+_[\w.-]+_1r\.1r\.1r\.1r\.1w$/,
+  );
+  for (const { country } of dealt) expect(text).not.toContain(countryName(country));
+
+  // The friend, in a browser of their own, gets the same five, photo and names alike.
+  const friend = await browser.newPage({ viewport: page.viewportSize()! });
+  friend.on("pageerror", (e) => errors.push(e.message));
+  await friend.route(/wikimedia\.org/, (route) =>
+    route.fulfill({ body: PHOTO, contentType: "image/png" }),
+  );
+  await friend.goto(link);
+  await expect(friend.getByTestId("pbp-challenge")).toHaveText("A friend's challenge: 16 to beat");
+  for (let i = 0; i < 5; i++) {
+    const { country, names } = await ready(friend);
+    expect({ country, names }).toEqual({ country: dealt[i]!.country, names: dealt[i]!.names });
+    await expect(friend.getByTestId("pbp-thumb-1")).toHaveAttribute("data-photo", dealt[i]!.photo);
+    await expect(friend.getByTestId("pbp-friend")).toHaveCount(0);
+    // Right on every one, after two photos.
+    await friend.keyboard.press("n");
+    await friend.keyboard.press(String(names.indexOf(country) + 1));
+    await expect(friend.getByTestId("pbp-friend")).toHaveText(
+      i === 4 ? "Friend: wrong after 1 photo, 0." : "Friend: right after 1 photo, +4.",
+    );
+    await friend.getByRole("button", { name: i === 4 ? "See the result" : "Next country" }).click();
+  }
+  await expect(friend.getByRole("heading", { name: "15 of 20 points" })).toBeVisible();
+  await expect(friend.getByTestId("pbp-challenge-line")).toHaveText("Your friend's 16 wins, by 1.");
+  await expect(friend.getByRole("button", { name: "Share head to head" })).toBeVisible();
+  await useClipboard(friend);
+  await friend.getByRole("button", { name: "Send yours back" }).click();
+  const back = await sentText(friend);
+  expect(back.split("\n")[1]).toBe("Your 16 wins this time. Try them again?");
+  expect(back).toMatch(/_2r\.2r\.2r\.2r\.2r$/);
+  expect(
+    await friend.evaluate(() => localStorage.getItem("whereabout:photo-by-photo-best")),
+  ).toBeNull();
+
+  // The end fits a 320px phone.
+  await friend.setViewportSize({ width: 320, height: 640 });
+  expect(await friend.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    320,
+  );
+  await friend.close();
+  expect(errors).toEqual([]);
+});

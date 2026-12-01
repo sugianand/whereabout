@@ -690,9 +690,17 @@ the way it helps a player. Still the static site with no accounts.
   component tests resume after a remount and finish and share the day; e2e on desktop and phone
   plays the day from the free game's link across a reload, shares it, finds it not dealt again and
   fits 320px; Today's and Stamps' full days seed it; axe on the new page)
-- [ ] Web: challenge a friend to Photo by photo: the same countries and photos from a link with how
+- [x] Web: challenge a friend to Photo by photo: the same countries and photos from a link with how
   many photos the sender took and whether they were right, shown after yours on each answer, *Send
   yours back* and a head-to-head picture
+  (`web/src/lib/game/pbpChallenge.ts`: `?challenge=<seed>_<20 photo ids>_<plays>`, a play being
+  the photos out and `r` or `w`; the seed picks the same names through `pbpOptions`; each run of
+  four photos must be one dealt country's, so the link names no country and a stale one is set
+  aside with a notice; the friend's points come from `pbpPoints`, never the link. Unit tests for
+  the link both ways, junk, stale photos, the points, the lines and the head-to-head; component
+  tests play a link to its end, send one back and offer one from a free game; e2e on desktop and
+  phone sends a link from a free game and plays it in a second page with the same countries,
+  photos and names, the sender's play after each answer, and fits 320px)
 - [ ] Web: how early you call it on Your map: over every Photo by photo country, how many photos
   you took and how often you were right at each count, beside Atlas's pooled calls, by continent
 - [ ] Web: Photo by photo stamps: one for a game named right on the first photo every time, and one

@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { countryName } from "@/lib/countries";
 import { bundledById, bundledDeck, bundledPbpCountries } from "@/lib/game/bundled";
@@ -7,14 +7,16 @@ import {
   BEST_PBP_KEY,
   PBP_COUNTRIES,
   atlasPbp,
+  dealPbp,
   pbpOptions,
   placeOnly,
   type AtlasPbp,
 } from "@/lib/game/photoByPhoto";
+import { encodePbpChallenge } from "@/lib/game/pbpChallenge";
 import { dailyPbpRounds, loadPbpDay } from "@/lib/game/pbpDaily";
 import { bundledGame } from "@/test/deck";
 
-import PhotoByPhoto, { atlasLine } from "./PhotoByPhoto";
+import PhotoByPhoto, { PBP_CHALLENGE_NOTICE, atlasLine } from "./PhotoByPhoto";
 
 beforeEach(() => localStorage.clear());
 
@@ -276,5 +278,104 @@ describe("today's Photo by photo", () => {
       await screen.findByRole("heading", { level: 1, name: "16 of 20 points" }),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("pbp-option-1")).toBeNull();
+  });
+});
+
+describe("a Photo by photo challenge", () => {
+  const FRIEND_SEED = 987654321;
+  const ROUNDS = dealPbp(bundledPbpCountries, FRIEND_SEED);
+  // The friend was right after 1, 2, 3 and 4 photos, and wrong on the last after one: 10 points.
+  const VALUE = encodePbpChallenge({
+    seed: FRIEND_SEED,
+    rounds: ROUNDS,
+    plays: [
+      { shown: 1, right: true },
+      { shown: 2, right: true },
+      { shown: 3, right: true },
+      { shown: 4, right: true },
+      { shown: 1, right: false },
+    ],
+  });
+
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  async function open(value: string) {
+    window.history.replaceState(null, "", `/photo-by-photo?challenge=${value}`);
+    return setup();
+  }
+
+  it("deals the friend's countries, photos and names, shows their play once you've named, and sends yours back", async () => {
+    const sent = useClipboard();
+    const { country, ready } = await open(VALUE);
+    expect(screen.getByTestId("pbp-challenge")).toHaveTextContent(
+      "A friend's challenge: 10 to beat",
+    );
+    expect(screen.queryByText("Best")).toBeNull();
+    for (const [i, round] of ROUNDS.entries()) {
+      await ready();
+      expect(country()).toBe(round.country);
+      expect(screen.getByTestId("pbp-thumb-1")).toHaveAttribute("data-photo", round.ids[0]);
+      // The same four names the friend saw, from their seed.
+      expect([1, 2, 3, 4].map((n) => option(n).getAttribute("data-country"))).toEqual(
+        pbpOptions(round.country, bundledDeck.countryPool, FRIEND_SEED),
+      );
+      expect(screen.queryByTestId("pbp-friend")).toBeNull();
+      act(() => {
+        fireEvent.click(optionFor(round.country));
+      });
+      expect(screen.getByTestId("pbp-friend")).toHaveTextContent(
+        i === 4 ? "Friend: wrong after 1 photo, 0." : `Friend: right after ${i + 1}`,
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: i === 4 ? "See the result" : "Next country" }),
+      );
+    }
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("20 of 20 points");
+    expect(screen.getByTestId("pbp-challenge-line")).toHaveTextContent(
+      "You beat your friend's 10 by 10.",
+    );
+    // A challenge never counts as a best.
+    expect(screen.queryByText("That's your new best!")).toBeNull();
+    expect(localStorage.getItem(BEST_PBP_KEY)).toBeNull();
+    expect(screen.getByRole("button", { name: "Share head to head" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Send yours back" }));
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    const lines = sent.text.split("\n");
+    expect(lines[1]).toBe("That beats your 10. Your turn to name them.");
+    expect(lines[2]).toBe(
+      `http://localhost:3000/photo-by-photo?challenge=${VALUE.replace("1r.2r.3r.4r.1w", "1r.1r.1r.1r.1r")}`,
+    );
+  });
+
+  it("sets a broken link aside for a fresh game, saying why", async () => {
+    await open("nope");
+    expect(screen.getByText(PBP_CHALLENGE_NOTICE.malformed)).toBeInTheDocument();
+    expect(screen.queryByTestId("pbp-challenge")).toBeNull();
+    expect(window.location.search).toBe("");
+  });
+
+  it("offers a challenge from a whole free game", async () => {
+    const sent = useClipboard();
+    const { ready } = await setup();
+    const dealt = dealPbp(bundledPbpCountries, SEED);
+    for (const [i, round] of dealt.entries()) {
+      await ready();
+      act(() => {
+        fireEvent.click(optionFor(round.country));
+      });
+      fireEvent.click(
+        screen.getByRole("button", { name: i === 4 ? "See the result" : "Next country" }),
+      );
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Challenge a friend" }));
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    expect(sent.text).toContain(
+      `?challenge=${encodePbpChallenge({
+        seed: SEED,
+        rounds: dealt,
+        plays: dealt.map(() => ({ shown: 1, right: true })),
+      })}`,
+    );
   });
 });
