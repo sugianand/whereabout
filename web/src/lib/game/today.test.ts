@@ -16,6 +16,8 @@ import type { HedgeResult } from "./hedge";
 import { rememberHedgeDay } from "./hedgeDaily";
 import { thinkRound } from "./thinkAtlas";
 import { rememberThinkDay } from "./thinkDaily";
+import { rememberPbpDay } from "./pbpDaily";
+import type { PbpResult } from "./photoByPhoto";
 import { hotAtlas, hotPin, hotRound } from "./hotCold";
 import { rememberHotDay } from "./hotDaily";
 import { type PairResult } from "./howFar";
@@ -382,6 +384,18 @@ const THINK_GAME = Array.from({ length: 5 }, (_, i) =>
 );
 const ANSWER = THINK_GAME[0]!.answerScore;
 
+/**
+ * A whole Photo by photo day: four countries named right on the first photo and one wrong, while
+ * Atlas names every one right after two photos. 16 points to Atlas's 15.
+ */
+const PBP_GAME: PbpResult[] = ["FR", "DE", "IT", "ES", "PT"].map((country, i) => ({
+  country,
+  picked: i < 4 ? country : "GB",
+  shown: 1,
+  points: i < 4 ? 4 : 0,
+  atlas: { picked: country, shown: 2, p: 0.7, correct: true, points: 3 },
+}));
+
 /** Finish one game joined later on `day`, as it writes its own store. */
 const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   "line-up": (day) => rememberLineDay(day, { results: Array<RowResult>(5).fill(ROW) }),
@@ -404,6 +418,7 @@ const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   hedge: (day) => rememberHedgeDay(day, HEDGE_GAME),
   "match-up": (day) => rememberMatchDay(day, MATCH_GAME),
   "think-like-atlas": (day) => rememberThinkDay(day, THINK_GAME),
+  "photo-by-photo": (day) => rememberPbpDay(day, PBP_GAME),
 };
 
 /** Every daily game finished on `day` but `except`, each as it writes its own store. */
@@ -823,6 +838,39 @@ describe("today's Think like Atlas on Today", () => {
 
   it("has a Beat Atlas game of its own", () => {
     expect(VERSUS_GAMES.some((g) => g.id === "think-like-atlas")).toBe(true);
+  });
+});
+
+describe("today's Photo by photo on Today", () => {
+  const DAY_IN = "2026-12-02";
+  const AT = new Date(`${DAY_IN}T12:00:00Z`);
+  const game = () => todayGames(DAY_IN, IDS, AT).find((g) => g.id === "photo-by-photo")!;
+
+  it("reads the countries as they're named, and calls the game against Atlas's points", () => {
+    expect(todayGames("2026-12-01", IDS, AT).some((g) => g.id === "photo-by-photo")).toBe(false);
+    expect(game()).toMatchObject({
+      status: "new",
+      line: "Not started",
+      href: "/photo-by-photo/daily",
+    });
+    rememberPbpDay(DAY_IN, PBP_GAME.slice(0, 2));
+    expect(game()).toMatchObject({
+      status: "going",
+      line: "2 of 5 countries, 8 points",
+      atlas: "6 points",
+      versus: null,
+    });
+    finishJoined["photo-by-photo"]!(DAY_IN);
+    expect(game()).toMatchObject({
+      status: "done",
+      line: "16 of 20",
+      atlas: "15 points",
+      versus: { you: 16, atlas: 15, unit: "points", call: "you" },
+    });
+  });
+
+  it("has a Beat Atlas game of its own", () => {
+    expect(VERSUS_GAMES.some((g) => g.id === "photo-by-photo")).toBe(true);
   });
 });
 

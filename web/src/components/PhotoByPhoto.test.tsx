@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { countryName } from "@/lib/countries";
@@ -11,6 +11,7 @@ import {
   placeOnly,
   type AtlasPbp,
 } from "@/lib/game/photoByPhoto";
+import { dailyPbpRounds, loadPbpDay } from "@/lib/game/pbpDaily";
 import { bundledGame } from "@/test/deck";
 
 import PhotoByPhoto, { atlasLine } from "./PhotoByPhoto";
@@ -167,5 +168,113 @@ describe("PhotoByPhoto", () => {
     expect(
       await screen.findByRole("heading", { name: "No countries to play yet" }),
     ).toBeInTheDocument();
+  });
+});
+
+function useClipboard() {
+  const sent = { text: "" };
+  Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+  Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: async (t: string) => void (sent.text = t) },
+    configurable: true,
+  });
+  return sent;
+}
+
+describe("today's Photo by photo", () => {
+  const DAY = "2026-12-02";
+  const now = () => new Date(`${DAY}T12:00:00Z`);
+  const rounds = dailyPbpRounds(bundledPbpCountries, DAY);
+
+  async function setupDay() {
+    const { container } = render(
+      <PhotoByPhoto
+        deck={bundledGame.deck}
+        countries={bundledPbpCountries}
+        loadRecords={bundledGame.loadRecords}
+        daily
+        now={now}
+      />,
+    );
+    const main = () => container.querySelector("main")!;
+    const ready = () =>
+      waitFor(() => expect(screen.getByTestId("pbp-option-4")).toBeEnabled(), { timeout: 5000 });
+    return { main, ready };
+  }
+
+  it("deals the day's countries in order and picks up after a reload at the next one", async () => {
+    const { main, ready } = await setupDay();
+    await ready();
+    expect(main()).toHaveAttribute("data-country", rounds[0]!.country);
+    expect(screen.getByTestId("pbp-thumb-1")).toHaveAttribute("data-photo", rounds[0]!.ids[0]);
+    expect(screen.getByText("Photo by photo, today: country 1 of 5")).toBeInTheDocument();
+    expect(screen.queryByText("Best")).toBeNull();
+    expect(screen.getByRole("link", { name: "Free games" })).toHaveAttribute(
+      "href",
+      "/photo-by-photo",
+    );
+
+    // Named right after two photos, kept the moment it is named.
+    fireEvent.keyDown(window, { key: "n" });
+    fireEvent.click(optionFor(rounds[0]!.country));
+    await screen.findByRole("heading", { level: 2 });
+    expect(loadPbpDay(DAY)?.results).toMatchObject([
+      { country: rounds[0]!.country, picked: rounds[0]!.country, shown: 2, points: 3 },
+    ]);
+
+    cleanup();
+    const again = await setupDay();
+    await again.ready();
+    expect(again.main()).toHaveAttribute("data-country", rounds[1]!.country);
+    expect(again.main()).toHaveAttribute("data-shown", "1");
+    expect(screen.getByText("Photo by photo, today: country 2 of 5")).toBeInTheDocument();
+    expect(screen.getByTestId("pbp-score")).toHaveTextContent("3");
+  });
+
+  it("ends in the day's result with a share that names no country, never dealt again", async () => {
+    const sent = useClipboard();
+    const { ready } = await setupDay();
+    for (const [i, round] of rounds.entries()) {
+      await ready();
+      // Right on the first photo, but wrong on the last country.
+      const button = i < 4 ? optionFor(round.country) : wrongOf(round.country);
+      act(() => {
+        fireEvent.click(button);
+      });
+      fireEvent.click(
+        screen.getByRole("button", { name: i === 4 ? "See the result" : "Next country" }),
+      );
+    }
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "16 of 20 points" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/You named 4 of 5 countries.* The next game is dealt/),
+    ).toBeInTheDocument();
+    const share = screen.getByRole("button", { name: "Share today's game" });
+    expect(share).toHaveFocus();
+    expect(screen.getAllByTestId("pbp-row")).toHaveLength(5);
+    expect(localStorage.getItem(BEST_PBP_KEY)).toBeNull();
+
+    // Atlas played the same photos with the same names as the free game would with this seed.
+    const kept = loadPbpDay(DAY)!.results;
+    const atlas = kept.reduce((sum, r) => sum + (r.atlas?.points ?? 0), 0);
+
+    fireEvent.click(share);
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    expect(sent.text.split("\n").slice(0, 4)).toEqual([
+      `Whereabout · Photo by photo · ${DAY}`,
+      `📷 16 of 20 · Atlas ${atlas}`,
+      "4 of 5 named from 5 photos",
+      "🟩🟩🟩🟩🟥",
+    ]);
+    for (const { country } of rounds) expect(sent.text).not.toContain(countryName(country));
+
+    cleanup();
+    await setupDay();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "16 of 20 points" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("pbp-option-1")).toBeNull();
   });
 });

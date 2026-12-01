@@ -70,6 +70,7 @@ const FIRST_SCREENS = [
   "./hedge/daily",
   "./match-up/daily",
   "./think-like-atlas/daily",
+  "./photo-by-photo/daily",
   "./name-country",
   "./line-up",
   "./close-up",

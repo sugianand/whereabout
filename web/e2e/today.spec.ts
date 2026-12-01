@@ -224,6 +224,11 @@ test("full days count up on a calendar that fits the screen", async ({ page }) =
         missKm: 1000,
       });
       keep("whereabout:think-like-atlas-daily", { results: ["a", "b", "c", "d", "e"].map(pinned) });
+      // And Photo by photo from 2026-12-02 on: every country named right on its first photo.
+      const named = (country: string) => ({ country, picked: country, shown: 1, atlas: null });
+      keep("whereabout:photo-by-photo-daily", {
+        results: ["FR", "DE", "IT", "ES", "PT"].map(named),
+      });
     },
     { full: [before(1), before(2)], partly: before(3) },
   );

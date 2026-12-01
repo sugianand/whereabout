@@ -4,6 +4,8 @@ import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 import { continentOf } from "../src/lib/continents";
+import { countryName } from "../src/lib/countries";
+import { TODAY_GAMES } from "../src/lib/game/today";
 
 const PHOTO = readFileSync(resolve(process.cwd(), "e2e/fixtures/photo.png"));
 const CATALOG: { id: string; country: string; place: string }[] = JSON.parse(
@@ -147,4 +149,101 @@ test("a 320px phone fits the photos, the names and the answer without scrolling 
   const box = (await next.boundingBox())!;
   expect(box.y + box.height).toBeLessThanOrEqual(568 + 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("today's Photo by photo deals the day's five once, picks up after a reload, and shares squares", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const today = new Date().toISOString().slice(0, 10);
+  const main = page.locator("main");
+
+  // The free game links to today's.
+  await page.goto("./photo-by-photo");
+  await ready(page);
+  await page.getByRole("link", { name: "Today's game" }).click();
+  await expect(page).toHaveURL(/\/photo-by-photo\/daily\/?$/, { timeout: 20_000 });
+  await expect(page.getByText("Photo by photo, today: country 1 of 5")).toBeVisible();
+  const first = await ready(page);
+  const firstPhoto = await page.getByTestId("pbp-thumb-1").getAttribute("data-photo");
+
+  // Everyone on one day gets the same country, photo and names: a fresh player is dealt them too.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  expect(await ready(page)).toEqual(first);
+  await expect(page.getByTestId("pbp-thumb-1")).toHaveAttribute("data-photo", firstPhoto!);
+
+  // Country 1 named right after two photos; once named, a reload can't take it back.
+  await page.keyboard.press("n");
+  await expect(main).toHaveAttribute("data-shown", "2");
+  await option(page, first.names.indexOf(first.country) + 1).click();
+  await expect(page.getByTestId("pbp-score")).toHaveText("3");
+  await page.reload();
+  await expect(page.getByText("Photo by photo, today: country 2 of 5")).toBeVisible();
+  await expect(main).toHaveAttribute("data-shown", "1");
+  await expect(page.getByTestId("pbp-score")).toHaveText("3");
+  await expect(page.getByText("Best", { exact: true })).toHaveCount(0);
+
+  // The rest right on the first photo.
+  for (let i = 2; i <= 5; i++) {
+    await expect(page.getByText(`Photo by photo, today: country ${i} of 5`)).toBeVisible();
+    const { country, names } = await ready(page);
+    await page.keyboard.press(String(names.indexOf(country) + 1));
+    await page.getByRole("button", { name: i === 5 ? "See the result" : "Next country" }).click();
+  }
+
+  // The day's result, again after a reload: never dealt a second time.
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText("19 of 20 points");
+  await page.reload();
+  await expect(heading).toHaveText("19 of 20 points");
+  await expect(
+    page.getByText(/You named 5 of 5 countries, Atlas \d\. The next game is dealt in/),
+  ).toBeVisible();
+  await expect(page.getByTestId("pbp-row")).toHaveCount(5);
+  await expect(page.getByTestId("pbp-option-1")).toHaveCount(0);
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (t: string) => void ((window as unknown as { sent: string }).sent = t),
+      },
+      configurable: true,
+    });
+  });
+  await page.getByRole("button", { name: "Share today's game" }).click();
+  await expect(page.getByText("Result copied. Paste it anywhere.")).toBeVisible();
+  const sent = await page.evaluate(() => (window as unknown as { sent: string }).sent);
+  expect(sent).toMatch(
+    new RegExp(
+      `^Whereabout · Photo by photo · ${today}\\n📷 19 of 20 · Atlas \\d+\\n5 of 5 named from 6 photos\\n🟨🟩🟩🟩🟩\\n`,
+    ),
+  );
+  expect(sent).toMatch(/\/whereabout\/photo-by-photo\/daily\/?$/);
+  expect(sent).not.toContain(countryName(first.country));
+
+  // The free game's best is its own, and Today counts the day once it is one of its games.
+  expect(await page.evaluate(() => localStorage.getItem("whereabout:photo-by-photo-best"))).toBe(
+    null,
+  );
+  const since = TODAY_GAMES.find((g) => g.id === "photo-by-photo")!.since!;
+  if (today >= since) {
+    await page.goto("./today");
+    const row = page.getByTestId("today-photo-by-photo");
+    await expect(row).toHaveAttribute("data-status", "done");
+    await expect(row).toContainText("19 of 20");
+  }
+
+  // The result fits a 320px phone.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("./photo-by-photo/daily");
+  await expect(heading).toHaveText("19 of 20 points");
+  const share = page.getByRole("button", { name: "Share today's game" });
+  const box = (await share.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(320 + 1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  expect(errors).toEqual([]);
 });

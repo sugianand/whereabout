@@ -128,6 +128,11 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
         missKm: 1000,
       });
       keep("whereabout:think-like-atlas-daily", { results: ["a", "b", "c", "d", "e"].map(pinned) });
+      // And Photo by photo from 2026-12-02 on: every country named right on its first photo.
+      const named = (country: string) => ({ country, picked: country, shown: 1, atlas: null });
+      keep("whereabout:photo-by-photo-daily", {
+        results: ["FR", "DE", "IT", "ES", "PT"].map(named),
+      });
     },
     { played: [pin("p1", "AU", 900), pin("p2", "NZ", 120), pin("p3", "PF", 3000)], day: yesterday },
   );

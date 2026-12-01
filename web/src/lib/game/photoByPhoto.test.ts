@@ -242,6 +242,27 @@ describe("pbpReducer", () => {
     expect(pbpReducer(s, { type: "next" })).toBe(s);
     expect(pbpReducer(initialPbp, { type: "start", rounds: [] })).toEqual({ phase: "none" });
   });
+
+  it("picks a game up after the countries already named, or at its end when all are", () => {
+    const named = {
+      country: "PE",
+      picked: "PE",
+      shown: 2,
+      points: 3,
+      atlas: null,
+    };
+    expect(pbpReducer(initialPbp, { type: "start", rounds, from: [named] })).toMatchObject({
+      phase: "naming",
+      index: 1,
+      shown: 1,
+      results: [named],
+    });
+    const both = [named, { ...named, country: "CL", picked: "PE", points: 0 }];
+    expect(pbpReducer(initialPbp, { type: "start", rounds, from: both })).toMatchObject({
+      phase: "finished",
+      results: both,
+    });
+  });
 });
 
 describe("words", () => {

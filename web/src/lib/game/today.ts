@@ -6,7 +6,8 @@
  * What's on the ground?, Bullseye, Spot the clue and Trust Atlas? (./farDaily.ts, ./hotDaily.ts,
  * ./lineDaily.ts, ./closeDaily.ts, ./climateDaily.ts, ./groundDaily.ts, ./bullseyeDaily.ts,
  * ./spotDaily.ts, ./trustDaily.ts), the bets of Hedge your bets (./hedgeDaily.ts) and the boards
- * of Match up (./matchDaily.ts) and the pins of Think like Atlas (./thinkDaily.ts). Which
+ * of Match up (./matchDaily.ts), the pins of Think like Atlas (./thinkDaily.ts) and the names of
+ * Photo by photo (./pbpDaily.ts). Which
  * fooled Atlas? is a streak game too (./fooledDaily.ts). What a game can't read back counts as
  * not started.
  *
@@ -48,6 +49,8 @@ import { BOARD, BOARDS } from "./matchUp";
 import { loadMatchDay, matchTotals } from "./matchDaily";
 import { THINK_PHOTOS, THINK_PHOTO_POINTS, thinkTotals } from "./thinkAtlas";
 import { loadThinkDay } from "./thinkDaily";
+import { PBP_COUNTRIES, PBP_PHOTOS, pbpTotals } from "./photoByPhoto";
+import { loadPbpDay } from "./pbpDaily";
 import { HOT_PHOTOS, PHOTO_POINTS, atlasTotal as hotAtlasTotal, hotTotal } from "./hotCold";
 import { loadHotDay } from "./hotDaily";
 import { PAIRS, PAIR_POINTS, atlasTotal, totalPoints } from "./howFar";
@@ -83,7 +86,8 @@ export type TodayGameId =
   | "fooled-atlas"
   | "hedge"
   | "match-up"
-  | "think-like-atlas";
+  | "think-like-atlas"
+  | "photo-by-photo";
 
 /** One daily game: where it lives, whatever the browser holds. */
 export interface TodayGameInfo {
@@ -265,6 +269,15 @@ export const TODAY_GAMES: readonly TodayGameInfo[] = [
     blurb: "Five photos Atlas got wrong: pin where it guessed, not where they were taken.",
     // From the next UTC day, so a day already played in full isn't left one game short.
     since: "2026-12-01",
+  },
+  {
+    id: "photo-by-photo",
+    name: "Photo by photo",
+    href: "/photo-by-photo/daily",
+    icon: "📷",
+    blurb: "Five countries, a photo at a time: name each from as few as you dare.",
+    // From the next UTC day, so a day already played in full isn't left one game short.
+    since: "2026-12-02",
   },
 ];
 
@@ -572,6 +585,8 @@ export function todayGames(
         return { ...info, ...matchUp(day) };
       case "think-like-atlas":
         return { ...info, ...thinkLikeAtlas(day) };
+      case "photo-by-photo":
+        return { ...info, ...photoByPhoto(day) };
     }
   });
 }
@@ -592,6 +607,21 @@ function thinkLikeAtlas(day: string) {
   }
   const line = `${formatPoints(total)} of ${formatPoints(THINK_PHOTOS * THINK_PHOTO_POINTS)}`;
   return { status: "done" as const, line, atlas: rival, versus: versus(total, answer, "points") };
+}
+
+/** Today's Photo by photo, against Atlas's points from its pooled reads of the same photos. */
+function photoByPhoto(day: string) {
+  const results = loadPbpDay(day)?.results ?? [];
+  if (results.length === 0)
+    return { status: "new" as const, line: NOT_STARTED, atlas: null, versus: null };
+  const { you, atlas } = pbpTotals(results);
+  const rival = `${atlas} points`;
+  if (results.length < PBP_COUNTRIES) {
+    const line = `${results.length} of ${PBP_COUNTRIES} countries, ${you} points`;
+    return { status: "going" as const, line, atlas: rival, versus: null };
+  }
+  const line = `${you} of ${PBP_COUNTRIES * PBP_PHOTOS}`;
+  return { status: "done" as const, line, atlas: rival, versus: versus(you, atlas, "points") };
 }
 
 /** How many of the day's games are finished. */

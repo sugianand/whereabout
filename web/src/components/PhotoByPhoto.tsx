@@ -14,6 +14,7 @@ import {
 import { continentOf } from "@/lib/continents";
 import { countryName } from "@/lib/countries";
 import { isShortcut } from "@/lib/controls";
+import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import { atlasPercent } from "@/lib/game/nameCountry";
 import {
@@ -33,9 +34,18 @@ import {
   type AtlasPbp,
   type PbpResult,
 } from "@/lib/game/photoByPhoto";
+import {
+  dailyPbpRounds,
+  dailyPbpSeed,
+  loadPbpDay,
+  pbpResume,
+  pbpDailyShare,
+  rememberPbpDay,
+} from "@/lib/game/pbpDaily";
 import { sources } from "@/lib/photoSources";
 
 import ControlsHelp from "./ControlsHelp";
+import { DailyRunResult } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
 import PhotoViewer from "./PhotoViewer";
 
@@ -47,6 +57,13 @@ type PhotoByPhotoProps = {
   loadRecords?: (ids: string[]) => Promise<GameRecord[]>;
   /** For tests: the randomness that deals each game. */
   random?: () => number;
+  /**
+   * Today's game (src/lib/game/pbpDaily.ts): the day's five countries and photos, one try a day,
+   * picked back up after a reload at the first country not yet named.
+   */
+  daily?: boolean;
+  /** For tests: the clock that picks today's game. */
+  now?: () => Date;
 };
 
 /**
@@ -54,7 +71,14 @@ type PhotoByPhotoProps = {
  * name it from four as early as you dare. Atlas pools its reads of the same photos and names one
  * when it is sure enough.
  */
-export default function PhotoByPhoto({ deck, countries, loadRecords, random }: PhotoByPhotoProps) {
+export default function PhotoByPhoto({
+  deck,
+  countries,
+  loadRecords,
+  random,
+  daily = false,
+  now,
+}: PhotoByPhotoProps) {
   const [state, dispatch] = useReducer(pbpReducer, initialPbp);
   const [seed, setSeed] = useState(0);
   const [best, setBest] = useState(0);
@@ -64,16 +88,26 @@ export default function PhotoByPhoto({ deck, countries, loadRecords, random }: P
   const [error, setError] = useState<string | null>(null);
   // Which of the photos out is on the big screen: the newest, unless one is tapped.
   const [viewing, setViewing] = useState(0);
+  // The day today's game was dealt for, kept when the clock passes midnight mid-game.
+  const [day, setDay] = useState<string | null>(null);
 
   const start = useCallback(() => {
+    setViewing(0);
+    if (daily) {
+      const today = runToday(now?.());
+      const rounds = dailyPbpRounds(countries, today);
+      setDay(today);
+      setSeed(dailyPbpSeed(today));
+      dispatch({ type: "start", rounds, from: pbpResume(rounds, loadPbpDay(today)?.results) });
+      return;
+    }
     const stored = loadBestPbp();
     setBest(stored);
     setBestBefore(stored);
     const next = Math.floor((random ?? Math.random)() * 2 ** 32);
     setSeed(next);
-    setViewing(0);
     dispatch({ type: "start", rounds: dealPbp(countries, next) });
-  }, [countries, random]);
+  }, [countries, daily, now, random]);
 
   // The game is dealt in the browser after hydration, never at build time.
   useEffect(() => {
@@ -147,17 +181,22 @@ export default function PhotoByPhoto({ deck, countries, loadRecords, random }: P
     (country: string) => {
       if (!naming || !ready) return;
       const atlas = roundRecords.map((r) => r!.atlas);
-      dispatch({ type: "picked", country, options, atlas });
+      const action = { type: "picked", country, options, atlas } as const;
+      // Today's names are kept after every one, so a reload can't take one back.
+      const after = pbpReducer(naming, action);
+      if (day && after.phase === "answered") rememberPbpDay(day, after.results);
+      dispatch(action);
     },
-    [naming, ready, roundRecords, options],
+    [naming, ready, roundRecords, options, day],
   );
 
   const next = useCallback(() => {
     const after = pbpReducer(state, { type: "next" });
-    if (after.phase === "finished") setBest(rememberPbp(pbpTotals(after.results).you));
+    // Today's game is played once for the day, apart from the free games' best.
+    if (after.phase === "finished" && !day) setBest(rememberPbp(pbpTotals(after.results).you));
     setViewing(0);
     dispatch({ type: "next" });
-  }, [state]);
+  }, [day, state]);
 
   // 1 to 4 name the country, N shows another photo. Attached before paint, so a key pressed the
   // moment the names appear is never lost to a listener that hasn't caught up.
@@ -176,6 +215,10 @@ export default function PhotoByPhoto({ deck, countries, loadRecords, random }: P
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [state.phase, ready, options, choose, more]);
+
+  if (state.phase === "finished" && day && state.results.length > 0) {
+    return <DayResult day={day} results={state.results} now={now} />;
+  }
 
   if (state.phase === "none" || state.phase === "finished") {
     return (
@@ -200,7 +243,7 @@ export default function PhotoByPhoto({ deck, countries, loadRecords, random }: P
       data-country={round?.country}
       data-shown={shown}
     >
-      <h1 className="sr-only">{`Whereabout: Photo by photo, country ${(playing?.index ?? 0) + 1} of ${of}`}</h1>
+      <h1 className="sr-only">{`Whereabout: Photo by photo${daily ? ", today" : ""}, country ${(playing?.index ?? 0) + 1} of ${of}`}</h1>
 
       <header className="flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6">
         <div className="min-w-0">
@@ -211,7 +254,7 @@ export default function PhotoByPhoto({ deck, countries, loadRecords, random }: P
             Whereabout
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
-            {`Photo by photo: country ${(playing?.index ?? 0) + 1} of ${of}`}
+            {`Photo by photo${daily ? ", today" : ""}: country ${(playing?.index ?? 0) + 1} of ${of}`}
           </p>
           <p className="text-sm text-chalk-dim" data-testid="pbp-worth">
             {answered
@@ -221,6 +264,12 @@ export default function PhotoByPhoto({ deck, countries, loadRecords, random }: P
           <div className="mt-2 flex items-center gap-2">
             <GamesMenu screen="photo-by-photo" streakHref="/streak" />
             <ControlsHelp screen="photo-by-photo" />
+            <Link
+              href={daily ? "/photo-by-photo" : "/photo-by-photo/daily"}
+              className="whitespace-nowrap text-sm text-gold underline underline-offset-2 hover:brightness-110"
+            >
+              {daily ? "Free games" : "Today's game"}
+            </Link>
           </div>
         </div>
         <div className="shrink-0">
@@ -241,10 +290,12 @@ export default function PhotoByPhoto({ deck, countries, loadRecords, random }: P
                 </dd>
               </div>
             )}
-            <div className="flex justify-end gap-1.5 text-sm text-chalk-dim">
-              <dt>Best</dt>
-              <dd className="tabular">{best}</dd>
-            </div>
+            {!daily && (
+              <div className="flex justify-end gap-1.5 text-sm text-chalk-dim">
+                <dt>Best</dt>
+                <dd className="tabular">{best}</dd>
+              </div>
+            )}
           </dl>
         </div>
       </header>
@@ -513,6 +564,56 @@ function sideLine(picked: string, shown: number, points: number, truth: string):
     : `said ${countryName(picked)}, 0`;
 }
 
+/** Each country of a game: what each side named, after how many photos, and the points. */
+function CountryList({ results }: { results: readonly PbpResult[] }) {
+  return (
+    <ol className="mt-6 space-y-3" aria-label="Your countries">
+      {results.map((r) => (
+        <li
+          key={r.country}
+          className="rounded-2xl border border-graticule/70 px-4 py-3"
+          data-testid="pbp-row"
+        >
+          <p className="font-semibold">{countryName(r.country)}</p>
+          <p className="text-sm text-chalk-dim">
+            {`You: ${sideLine(r.picked, r.shown, r.points, r.country)}. `}
+            {r.atlas
+              ? `Atlas: ${sideLine(r.atlas.picked, r.atlas.shown, r.atlas.points, r.country)}.`
+              : "Atlas sat it out."}
+          </p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Today's Photo by photo once its last country is named, on this visit or an earlier one. */
+function DayResult({
+  day,
+  results,
+  now,
+}: {
+  day: string;
+  results: readonly PbpResult[];
+  now?: () => Date;
+}) {
+  const { you, atlas, right, atlasRight } = pbpTotals(results);
+  return (
+    <DailyRunResult
+      game="Photo by photo"
+      day={day}
+      unit="game"
+      headline={`${you} of ${results.length * PBP_PHOTOS} points`}
+      summary={`${pbpVerdict(you, atlas)}: ${pointsWord(you)} to Atlas's ${atlas}. You named ${right} of ${results.length} countries, Atlas ${atlasRight}.`}
+      shareText={(href) => pbpDailyShare(day, results, href)}
+      freeHref="/photo-by-photo"
+      now={now}
+    >
+      <CountryList results={results} />
+    </DailyRunResult>
+  );
+}
+
 function Finished({
   results,
   best,
@@ -543,23 +644,7 @@ function Finished({
             {`${pbpVerdict(you, atlas)}: ${pointsWord(you)} to Atlas's ${atlas}. You named ${right} of ${results.length} countries, Atlas ${atlasRight}. `}
             {newBest ? "That's your new best!" : best > 0 ? `Your best is ${best}.` : ""}
           </p>
-          <ol className="mt-6 space-y-3" aria-label="Your countries">
-            {results.map((r) => (
-              <li
-                key={r.country}
-                className="rounded-2xl border border-graticule/70 px-4 py-3"
-                data-testid="pbp-row"
-              >
-                <p className="font-semibold">{countryName(r.country)}</p>
-                <p className="text-sm text-chalk-dim">
-                  {`You: ${sideLine(r.picked, r.shown, r.points, r.country)}. `}
-                  {r.atlas
-                    ? `Atlas: ${sideLine(r.atlas.picked, r.atlas.shown, r.atlas.points, r.country)}.`
-                    : "Atlas sat it out."}
-                </p>
-              </li>
-            ))}
-          </ol>
+          <CountryList results={results} />
         </>
       )}
       <div className="mt-8 flex flex-wrap items-center gap-4">

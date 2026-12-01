@@ -675,9 +675,21 @@ the way it helps a player. Still the static site with no accounts.
   and phone opens it from the Games menu, names four countries after one to four photos and one
   wrong, finds the best in the Games menu and fits a 320px phone; it joins the axe audit, the
   controls sheets and the Games menu's 360px check)
-- [ ] Web: today's Photo by photo: the same five countries and photos for everyone each UTC day,
+- [x] Web: today's Photo by photo: the same five countries and photos for everyone each UTC day,
   one try, kept after every country so a reload resumes it, shared as a square per country by the
   photos it took (no place), on Today with a Beat Atlas stamp
+  (`/photo-by-photo/daily`; `web/src/lib/game/pbpDaily.ts`: `dailyPbpRounds` deals with `dealPbp`
+  from a seed hashed from `whereabout:photo-by-photo:<day>`, which also picks each country's
+  names; each country is kept under `whereabout:photo-by-photo-daily` as what each side named and
+  after how many photos, and `parsePbpDay` works both sides' points out again, so storage can't
+  claim points; `pbpResume` picks a kept day up only while its countries are the day's, in order;
+  the reducer's `start` takes `from`. The share is both scores, the countries named from how many
+  photos and a square a country by points (🟩 4, 🟨 3, 🟧 2 or 1, 🟥 wrong), no country. Today
+  lists it from 2026-12-02 against Atlas's points, adding a *Beat Atlas* stamp. Unit tests for the
+  deal, the kept day, forged points, junk, resuming, the squares, the share, the reducer and Today;
+  component tests resume after a remount and finish and share the day; e2e on desktop and phone
+  plays the day from the free game's link across a reload, shares it, finds it not dealt again and
+  fits 320px; Today's and Stamps' full days seed it; axe on the new page)
 - [ ] Web: challenge a friend to Photo by photo: the same countries and photos from a link with how
   many photos the sender took and whether they were right, shown after yours on each answer, *Send
   yours back* and a head-to-head picture

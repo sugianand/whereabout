@@ -173,7 +173,8 @@ export type PbpState =
   | { phase: "finished"; rounds: readonly PbpRound[]; results: readonly PbpResult[] };
 
 export type PbpAction =
-  | { type: "start"; rounds: readonly PbpRound[] }
+  /** `from`: countries already named, in order, to pick a game up after them (today's game). */
+  | { type: "start"; rounds: readonly PbpRound[]; from?: readonly PbpResult[] }
   /** Show the next photo; ignored once every photo is out. */
   | { type: "more" }
   | {
@@ -190,10 +191,13 @@ export const initialPbp: PbpState = { phase: "idle" };
 
 export function pbpReducer(state: PbpState, action: PbpAction): PbpState {
   switch (action.type) {
-    case "start":
-      return action.rounds.length === 0
-        ? { phase: "none" }
-        : { phase: "naming", rounds: action.rounds, index: 0, results: [], shown: 1 };
+    case "start": {
+      const { rounds } = action;
+      if (rounds.length === 0) return { phase: "none" };
+      const results = action.from ?? [];
+      if (results.length >= rounds.length) return { phase: "finished", rounds, results };
+      return { phase: "naming", rounds, index: results.length, results, shown: 1 };
+    }
     case "more": {
       if (state.phase !== "naming") return state;
       const photos = state.rounds[state.index]!.ids.length;

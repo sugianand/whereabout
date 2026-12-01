@@ -149,6 +149,7 @@ describe("readStamps", () => {
       "beat-atlas-hedge",
       "beat-atlas-match-up",
       "beat-atlas-think-like-atlas",
+      "beat-atlas-photo-by-photo",
       "road-reader",
       "climate-reader",
       "ground-reader",

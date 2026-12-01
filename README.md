@@ -245,6 +245,13 @@ for good), and names the leader once the pool gives it 60% of the four, or after
 whatever it says. Its points follow your rule, and it never sees the answer first. The answer shows
 all four photos with their places and Atlas's call; the best of 20 is kept in your browser and shown
 in the Games menu.
+**Today's game** (at `/photo-by-photo/daily`, on Today from 2026-12-02) deals everyone the same five
+countries, the same photos in the same order and the same four names on the same UTC day, one try a
+day. Each country is kept as it is named, so a reload picks up at the next one and can't take a name
+back; both sides' points are worked out again from what was named and after how many photos rather
+than read from storage. Today sets your points against Atlas's for a *Beat Atlas* stamp, and the
+share line is both scores, how many countries you named from how many photos, and a square a
+country by its points, naming no country.
 **Name the country** (at `/name-country`, in the Games menu) shows one photo and four countries from
 the same continent, drawn from the countries the globe draws: tap the right one, or press 1 to 4,
 and go on until your first miss. Atlas picks too, the name it gave the most of the four, and the
