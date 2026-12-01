@@ -798,6 +798,32 @@ worth betting on. Still the static site with no accounts.
   kept; e2e on desktop and phone plays a game pinned all the way from the group's link and finds
   All in earned and five photos counted)
 
+## Milestone 34 — Second opinion: Atlas pins first
+
+A game about working with the model instead of against it: Atlas drops its pin first, in plain
+sight on the globe, with how sure it was of its country. Keep its pin with one press, or move
+yours to where you think the photo really is. Your pin scores on the main game's curve against
+Atlas's, so every photo shows whether your second opinion helped the model or talked it out of a
+good answer. Still the static site with no accounts.
+
+- [ ] Web: Second opinion: `/second-opinion` deals five photos Atlas guessed; its pin stands on the
+  globe from the start, with the country it picked and how sure it was; *Keep Atlas's pin* (or K)
+  or drop your own and *Guess*; the answer shows both pins against the real place, who was nearer
+  and by how much; the end totals you against Atlas, counts the pins you moved and how many of
+  them helped, and keeps the best of 25,000, in the Games menu and the controls sheet
+- [ ] Web: today's Second opinion: the same five photos for everyone each UTC day, one try, kept
+  after every photo so a reload resumes it, shared as a square per photo (kept, moved nearer,
+  moved further), on Today with a Beat Atlas stamp
+- [ ] Web: challenge a friend to Second opinion: the same photos from a link with whether the
+  sender kept or moved Atlas's pin and how far theirs landed, shown after yours on each answer,
+  *Send yours back* and a head-to-head picture
+- [ ] Web: when to overrule on Your map: over every Second opinion photo, how often moving Atlas's
+  pin helped, by how sure Atlas was and by continent, beside what keeping every pin would have
+  scored
+- [ ] Web: Second opinion stamps: one for a game where every pin you moved landed nearer than
+  Atlas's, and one for out-scoring Atlas over at least 25 photos, in a group on Stamps with
+  progress
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New
