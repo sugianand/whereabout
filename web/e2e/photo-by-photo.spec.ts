@@ -359,3 +359,45 @@ test("each country named counts on Your map's How early you call it, beside Atla
     page.viewportSize()!.width,
   );
 });
+
+test("a perfect game earns First look, with every country counted toward Quick draw", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+
+  await page.goto("./stamps");
+  await expect(page.getByRole("heading", { name: "Photo by photo", level: 2 })).toBeVisible();
+  const firstLook = page.getByTestId("stamp-pbp-first-look");
+  await expect(firstLook).toHaveAttribute("data-earned", "false");
+  await expect(page.getByTestId("stamp-pbp-first-look-progress")).toHaveText("0 of 20 points");
+  await expect(page.getByTestId("stamp-pbp-quick-draw-progress")).toHaveText(
+    "0 of 25 countries named",
+  );
+
+  await page
+    .getByTestId("stamps-pbp-intro")
+    .getByRole("link", { name: "Photo by photo", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/photo-by-photo\/?$/);
+  for (let i = 0; i < 5; i++) {
+    const { country, names } = await ready(page);
+    await page.keyboard.press(String(names.indexOf(country) + 1));
+    await page.getByRole("button", { name: i === 4 ? "See the result" : "Next country" }).click();
+  }
+  await expect(page.getByRole("heading", { name: "20 of 20 points" })).toBeVisible();
+
+  await page.goto("./stamps");
+  await expect(firstLook).toHaveAttribute("data-earned", "true");
+  await expect(page.getByTestId("stamp-pbp-quick-draw-progress")).toHaveText(
+    "5 of 25 countries named",
+  );
+  await expect(page.getByTestId("stamp-pbp-quick-draw")).toContainText(
+    /So far: you 20 points, Atlas \d+/,
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+  expect(errors).toEqual([]);
+});

@@ -36,6 +36,9 @@ import { keepMatchBoard, type MatchBoardLog } from "@/lib/game/matchMixUps";
 import { BEST_THINK_KEY, thinkRound } from "@/lib/game/thinkAtlas";
 import { rememberThinkDay } from "@/lib/game/thinkDaily";
 import { recordThinkRead, type ThinkRead } from "@/lib/game/thinkRead";
+import { BEST_PBP_KEY, pbpPoints, type PbpResult } from "@/lib/game/photoByPhoto";
+import { rememberPbpDay } from "@/lib/game/pbpDaily";
+import { recordPbpCall, type PbpCalls } from "@/lib/game/pbpCalls";
 import { addPair, emptyFooledRead, recordFooledRead, type FooledRead } from "@/lib/game/fooledRead";
 import { addCall, emptyTrustRead, recordTrustRead, type TrustRead } from "@/lib/game/trustRead";
 import type { AtlasLooked } from "@/lib/game/types";
@@ -75,6 +78,7 @@ import {
   loadHedgeSources,
   loadMatchSources,
   loadThinkSources,
+  loadPbpSources,
   loadKeptStamps,
   longestFullRun,
   nextStamp,
@@ -170,6 +174,8 @@ describe("readStamps", () => {
       "match-fine-print",
       "think-model-student",
       "think-inside-job",
+      "pbp-first-look",
+      "pbp-quick-draw",
     ]);
     expect(stamps.every((s) => !s.earned)).toBe(true);
     // Every id read is one the store accepts.
@@ -1384,6 +1390,108 @@ describe("loadThinkSources", () => {
     recordThinkRead(guess("a", true), "FR");
     expect(loadThinkSources().read).toEqual({
       Europe: { photos: 1, youKm: 0, missKm: guess("a", true).missKm, nearer: 1 },
+    });
+  });
+});
+
+describe("Photo by photo stamps", () => {
+  const pbp = (bestGame: number, calls: PbpCalls = {}) => sources({ pbp: { bestGame, calls } });
+  /** `n` countries in Europe, you right on the `you`th photo, Atlas on the `atlas`th. */
+  const calls = (n: number, you: number, atlas: number): PbpCalls => {
+    const at = (k: number) => Array.from({ length: 4 }, (_, i) => (i === k - 1 ? n : 0));
+    return {
+      Europe: {
+        you: { calls: at(you), right: at(you) },
+        atlas: { calls: at(atlas), right: at(atlas) },
+      },
+    };
+  };
+
+  it("lists both under Photo by photo, none earned in a fresh browser", () => {
+    const stamps = readStamps(sources()).filter((s) => s.group === "pbp");
+    expect(stamps.map((s) => s.id)).toEqual(["pbp-first-look", "pbp-quick-draw"]);
+    expect(stamps.every((s) => !s.earned)).toBe(true);
+    expect(byId(stamps, "pbp-first-look").progress).toEqual({
+      have: 0,
+      need: 20,
+      unit: ["point", "points"],
+    });
+    expect(byId(stamps, "pbp-first-look").how).toBe(
+      "Name every country right on its first photo in one whole Photo by photo game, 20 points",
+    );
+    expect(byId(stamps, "pbp-quick-draw").progress).toEqual({
+      have: 0,
+      need: 25,
+      unit: ["country named", "countries named"],
+    });
+    expect(byId(stamps, "pbp-quick-draw").note).toBeNull();
+  });
+
+  it("earns First look only for a perfect game", () => {
+    const short = byId(readStamps(pbp(19)), "pbp-first-look");
+    expect(short.earned).toBe(false);
+    expect(toGo(short.progress!)).toBe("1 point to go");
+    expect(byId(readStamps(pbp(20)), "pbp-first-look").earned).toBe(true);
+  });
+
+  it("waits for 25 countries before Quick draw, noting both scores so far", () => {
+    const stamp = byId(readStamps(pbp(0, calls(24, 1, 2))), "pbp-quick-draw");
+    expect(stamp.earned).toBe(false);
+    expect(stamp.progress?.have).toBe(24);
+    expect(stamp.note).toBe("So far: you 96 points, Atlas 72");
+  });
+
+  it("earns Quick draw once you out-score Atlas over 25 countries, and not when level or behind", () => {
+    const ahead = byId(readStamps(pbp(0, calls(25, 1, 2))), "pbp-quick-draw");
+    expect(ahead.earned).toBe(true);
+    expect(ahead.progress).toBeNull();
+    expect(ahead.note).toBe("Over 25 countries: you 100 points, Atlas 75");
+    const level = byId(readStamps(pbp(0, calls(25, 2, 2))), "pbp-quick-draw");
+    expect(level.earned).toBe(false);
+    expect(level.note).toMatch(/\. Call on to pull ahead\.$/);
+    expect(byId(readStamps(pbp(0, calls(30, 3, 1))), "pbp-quick-draw").earned).toBe(false);
+  });
+});
+
+describe("loadPbpSources", () => {
+  beforeEach(() => localStorage.clear());
+
+  const named = (country: string, shown: number, right = true): PbpResult => ({
+    country,
+    picked: right ? country : "XX",
+    shown,
+    points: pbpPoints(shown, right),
+    atlas: null,
+  });
+
+  it("is empty in a fresh browser", () => {
+    expect(loadPbpSources()).toEqual({ bestGame: 0, calls: {} });
+  });
+
+  it("takes the most of the free best and today's games named through, never one half-done", () => {
+    localStorage.setItem(BEST_PBP_KEY, "12");
+    rememberPbpDay("2026-11-09", [
+      named("FR", 1),
+      named("DE", 1),
+      named("IT", 1),
+      named("ES", 2),
+      named("PT", 1, false),
+    ]);
+    expect(loadPbpSources().bestGame).toBe(15);
+    rememberPbpDay(
+      TODAY,
+      ["FR", "DE", "IT", "ES"].map((c) => named(c, 1)),
+    );
+    expect(loadPbpSources().bestGame).toBe(15);
+  });
+
+  it("reads every country as how early you call it keeps them", () => {
+    recordPbpCall(named("FR", 2));
+    expect(loadPbpSources().calls).toEqual({
+      Europe: {
+        you: { calls: [0, 1, 0, 0], right: [0, 1, 0, 0] },
+        atlas: { calls: [0, 0, 0, 0], right: [0, 0, 0, 0] },
+      },
     });
   });
 });

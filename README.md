@@ -263,6 +263,10 @@ Your map's *How early you call it* counts every country you name, in any of thes
 how many photos you took and how often you were right after one, two, three or four, beside
 Atlas's pooled calls on the same countries, overall and by continent. Only counts are kept, never a
 country or a photo.
+Stamps has a Photo by photo group: *First look* for a whole game, free or today's, with every
+country named right on its first photo (20 points), and *Quick draw* for more points than Atlas's
+pooled calls over at least 25 countries, as How early you call it counts them; a challenge counts
+toward the countries but not First look.
 **Name the country** (at `/name-country`, in the Games menu) shows one photo and four countries from
 the same continent, drawn from the countries the globe draws: tap the right one, or press 1 to 4,
 and go on until your first miss. Atlas picks too, the name it gave the most of the four, and the

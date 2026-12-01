@@ -17,6 +17,8 @@ import { BEST_MATCH_KEY, type LockedBoard } from "@/lib/game/matchUp";
 import { rememberMatchDay } from "@/lib/game/matchDaily";
 import { MATCH_BOARDS_KEY } from "@/lib/game/matchMixUps";
 import { BEST_THINK_KEY } from "@/lib/game/thinkAtlas";
+import { BEST_PBP_KEY } from "@/lib/game/photoByPhoto";
+import { PBP_CALLS_KEY } from "@/lib/game/pbpCalls";
 import { THINK_READ_KEY } from "@/lib/game/thinkRead";
 import { rememberClimateDay } from "@/lib/game/climateDaily";
 import { rememberGroundDay } from "@/lib/game/groundDaily";
@@ -51,7 +53,7 @@ beforeEach(() => localStorage.clear());
 describe("Stamps", () => {
   it("shows every stamp uncollected on a first visit, with the next one up", async () => {
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
-    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^0 of 48 collected\.$/);
+    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^0 of 50 collected\.$/);
     expect(screen.getByRole("heading", { name: "Continents cleared" })).toBeInTheDocument();
     expect(screen.getByTestId("stamp-cleared-oceania")).toHaveAttribute("data-earned", "false");
     expect(screen.getByTestId("stamp-cleared-oceania-progress")).toHaveTextContent(
@@ -90,7 +92,7 @@ describe("Stamps", () => {
     );
     const { unmount } = render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     const standing = await screen.findByTestId("stamps-standing");
-    expect(standing).toHaveTextContent("2 of 48 collected. 2 new stamps since you last looked.");
+    expect(standing).toHaveTextContent("2 of 50 collected. 2 new stamps since you last looked.");
     const oceania = screen.getByTestId("stamp-cleared-oceania");
     expect(oceania).toHaveAttribute("data-earned", "true");
     expect(within(oceania).getByText("New")).toBeInTheDocument();
@@ -111,7 +113,7 @@ describe("Stamps", () => {
     // The map forgotten, the stamp stays, no longer new.
     localStorage.removeItem(PLAYED_KEY);
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
-    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^2 of 48 collected\.$/);
+    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^2 of 50 collected\.$/);
     const kept = screen.getByTestId("stamp-cleared-oceania");
     expect(kept).toHaveAttribute("data-earned", "true");
     expect(within(kept).queryByText("New")).toBeNull();
@@ -124,7 +126,7 @@ describe("Stamps", () => {
     rememberOddDay("2026-11-10", { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" });
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(
-      "1 of 48 collected. 1 new stamp since you last looked.",
+      "1 of 50 collected. 1 new stamp since you last looked.",
     );
     expect(screen.getByRole("heading", { name: "Beat Atlas" })).toBeInTheDocument();
     const won = screen.getByTestId("stamp-beat-atlas-name-country");
@@ -176,7 +178,7 @@ describe("Stamps", () => {
     );
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(
-      "4 of 48 collected. 4 new stamps since you last looked.",
+      "4 of 50 collected. 4 new stamps since you last looked.",
     );
     expect(screen.getByRole("heading", { name: "Reading the clues" })).toBeInTheDocument();
     expect(screen.getByTestId("stamp-road-reader")).toHaveAttribute("data-earned", "true");
@@ -579,6 +581,43 @@ describe("Stamps", () => {
     );
     expect(screen.getByTestId("stamp-think-inside-job")).toHaveTextContent(
       "So far: your pins 400 km from Atlas's on average, Atlas's 2,000 km from the truth",
+    );
+  });
+
+  it("shows Photo by photo's stamps from the best game kept and how early you call it", async () => {
+    localStorage.setItem(BEST_PBP_KEY, "17");
+    localStorage.setItem(
+      PBP_CALLS_KEY,
+      JSON.stringify({
+        Asia: {
+          you: { calls: [2, 1, 0, 0], right: [2, 1, 0, 0] },
+          atlas: { calls: [0, 3, 0, 0], right: [0, 2, 0, 0] },
+        },
+      }),
+    );
+    render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
+    expect(await screen.findByRole("heading", { name: "Photo by photo" })).toBeInTheDocument();
+    const intro = screen.getByTestId("stamps-pbp-intro");
+    expect(within(intro).getByRole("link", { name: "Photo by photo" })).toHaveAttribute(
+      "href",
+      "/photo-by-photo",
+    );
+    expect(within(intro).getByRole("link", { name: "today's game" })).toHaveAttribute(
+      "href",
+      "/photo-by-photo/daily",
+    );
+    expect(
+      within(intro).getByRole("link", { name: /how early you call it on Your map/ }),
+    ).toHaveAttribute("href", "/map");
+    expect(screen.getByTestId("stamp-pbp-first-look")).toHaveAttribute("data-earned", "false");
+    expect(screen.getByTestId("stamp-pbp-first-look-progress")).toHaveTextContent(
+      "17 of 20 points",
+    );
+    expect(screen.getByTestId("stamp-pbp-quick-draw-progress")).toHaveTextContent(
+      "3 of 25 countries named",
+    );
+    expect(screen.getByTestId("stamp-pbp-quick-draw")).toHaveTextContent(
+      "So far: you 11 points, Atlas 6",
     );
   });
 });

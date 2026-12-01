@@ -711,8 +711,15 @@ the way it helps a player. Still the static site with no accounts.
   Unit tests for the counting, the kept tally, junk, the sums and the lines; component tests for
   the empty and filled section and the game's counting; e2e on desktop and phone names two
   countries and finds them on Your map after a reload; axe on the answer and the section)
-- [ ] Web: Photo by photo stamps: one for a game named right on the first photo every time, and one
+- [x] Web: Photo by photo stamps: one for a game named right on the first photo every time, and one
   for out-scoring Atlas over at least 25 countries, in a group on Stamps with progress
+  (`web/src/lib/stamps.ts`: *First look* from the best whole game kept, free or today's, at
+  `PBP_MAX`; *Quick draw* from how early you call it's counts, your points against Atlas's over
+  at least `PBP_CALL_COUNTRIES` (25) countries, a country Atlas sat out scoring it nothing and
+  level not ahead; `loadPbpSources` reads both, a challenge counting toward the countries only.
+  Unit tests for both stamps' progress, notes and edges and for the sources; a component test for
+  the group, its links and progress; e2e on desktop and phone plays a perfect game from the
+  group's link and finds First look earned and five countries counted)
 
 ## Beyond
 

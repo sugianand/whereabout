@@ -44,6 +44,9 @@
  * - Think like Atlas (`lib/game/thinkAtlas.ts`): Model student for `THINK_GAME_STAMP` points in one
  *   whole game, free or today's, and pins nearer Atlas's guesses than the real places are, on
  *   average over at least `THINK_READ_PHOTOS` photos, from how you read Atlas on Your map.
+ * - Photo by photo (`lib/game/photoByPhoto.ts`): First look for every country named right on its
+ *   first photo in one whole game, free or today's, and more points than Atlas's pooled calls over
+ *   at least `PBP_CALL_COUNTRIES` countries, from how early you call it on Your map.
  *
  * The days every game keeps are the last `ARCHIVE_DAYS`, and the map's history is capped, so a
  * stamp could otherwise fade once its proof is gone. Each stamp is therefore written down under
@@ -93,6 +96,15 @@ import { loadMatchBoards, matchLogTotals, type MatchBoardLog } from "@/lib/game/
 import { loadBestThink, thinkTotals } from "@/lib/game/thinkAtlas";
 import { loadThinkDays, thinkDayDone } from "@/lib/game/thinkDaily";
 import { loadThinkRead, thinkReadTotal, type ThinkRead } from "@/lib/game/thinkRead";
+import { PBP_MAX, loadBestPbp, pbpTotals } from "@/lib/game/photoByPhoto";
+import { loadPbpDays, pbpDayDone } from "@/lib/game/pbpDaily";
+import {
+  loadPbpCalls,
+  pbpCallsTotal,
+  sideCalls,
+  sidePoints,
+  type PbpCalls,
+} from "@/lib/game/pbpCalls";
 import {
   emptyFooledRead,
   fooledReadLeader,
@@ -210,6 +222,12 @@ export const THINK_READ_PHOTOS = 25;
 export const THINK_STAMP_IDS = ["think-model-student", "think-inside-job"] as const;
 export type ThinkStampId = (typeof THINK_STAMP_IDS)[number];
 
+/** Countries named in Photo by photo before out-scoring Atlas's pooled calls earns a stamp. */
+export const PBP_CALL_COUNTRIES = 25;
+
+export const PBP_STAMP_IDS = ["pbp-first-look", "pbp-quick-draw"] as const;
+export type PbpStampId = (typeof PBP_STAMP_IDS)[number];
+
 export type StampId =
   | BadgeId
   | ContinentStampId
@@ -227,7 +245,8 @@ export type StampId =
   | FooledStampId
   | HedgeStampId
   | MatchStampId
-  | ThinkStampId;
+  | ThinkStampId
+  | PbpStampId;
 
 export type StampGroup =
   | "badges"
@@ -243,7 +262,8 @@ export type StampGroup =
   | "fooled"
   | "hedge"
   | "match"
-  | "think";
+  | "think"
+  | "pbp";
 
 export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "badges", title: "Badges" },
@@ -260,6 +280,7 @@ export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "hedge", title: "Hedge your bets" },
   { id: "match", title: "Match up" },
   { id: "think", title: "Think like Atlas" },
+  { id: "pbp", title: "Photo by photo" },
 ];
 
 /** How far along an unearned stamp is: `have` of `need`, counted in `unit`. */
@@ -319,6 +340,16 @@ export interface StampSources {
   match?: MatchSources;
   /** What Think like Atlas keeps (`loadThinkSources`); none played if not given. */
   think?: ThinkSources;
+  /** What Photo by photo keeps (`loadPbpSources`); none played if not given. */
+  pbp?: PbpSources;
+}
+
+/** What Photo by photo keeps, for its stamps. */
+export interface PbpSources {
+  /** The most points in one whole game, free or today's. */
+  bestGame: number;
+  /** Every country named, as how early you call it on Your map keeps them. */
+  calls: PbpCalls;
 }
 
 /** What Think like Atlas keeps, for its stamps. */
@@ -452,6 +483,7 @@ export const STAMP_IDS: readonly StampId[] = [
   ...HEDGE_STAMP_IDS,
   ...MATCH_STAMP_IDS,
   ...THINK_STAMP_IDS,
+  ...PBP_STAMP_IDS,
 ];
 
 const KNOWN: ReadonlySet<string> = new Set(STAMP_IDS);
@@ -1177,6 +1209,51 @@ function thinkStamps({ think }: StampSources): Stamp[] {
   ];
 }
 
+/**
+ * Photo by photo's stamps. First look counts the best whole game kept: every country right on its
+ * first photo is the most a game can score. Quick draw sets your points against Atlas's pooled
+ * calls over the same countries as how early you call it keeps them, a country Atlas sat out
+ * scoring it nothing; level is not ahead.
+ */
+function pbpStamps({ pbp }: StampSources): Stamp[] {
+  const best = Math.min(pbp?.bestGame ?? 0, PBP_MAX);
+  const total = pbpCallsTotal(pbp?.calls ?? {});
+  const countries = sideCalls(total.you);
+  const you = sidePoints(total.you);
+  const atlas = sidePoints(total.atlas);
+  const enough = countries >= PBP_CALL_COUNTRIES;
+  const ahead = enough && you > atlas;
+  const counts = `you ${you} points, Atlas ${atlas}`;
+  let note: string | null = null;
+  if (ahead) note = `Over ${countries} countries: ${counts}`;
+  else if (enough) note = `Over ${countries} countries: ${counts}. Call on to pull ahead.`;
+  else if (countries > 0) note = `So far: ${counts}`;
+  return [
+    {
+      id: "pbp-first-look",
+      group: "pbp",
+      name: "First look",
+      how: `Name every country right on its first photo in one whole Photo by photo game, ${PBP_MAX} points`,
+      icon: "👀",
+      earned: best >= PBP_MAX,
+      progress: { have: best, need: PBP_MAX, unit: ["point", "points"] },
+      note: null,
+    },
+    {
+      id: "pbp-quick-draw",
+      group: "pbp",
+      name: "Quick draw",
+      how: `Score more than Atlas's pooled calls over at least ${PBP_CALL_COUNTRIES} Photo by photo countries`,
+      icon: "⚡",
+      earned: ahead,
+      progress: enough
+        ? null
+        : { have: countries, need: PBP_CALL_COUNTRIES, unit: ["country named", "countries named"] },
+      note,
+    },
+  ];
+}
+
 /** Every stamp as the browser's records stand, before what was kept is added in. */
 export function readStamps(sources: StampSources): Stamp[] {
   return [
@@ -1194,6 +1271,7 @@ export function readStamps(sources: StampSources): Stamp[] {
     ...hedgeStamps(sources),
     ...matchStamps(sources),
     ...thinkStamps(sources),
+    ...pbpStamps(sources),
   ];
 }
 
@@ -1284,6 +1362,19 @@ export function loadThinkSources(): ThinkSources {
     .filter((d) => thinkDayDone(d))
     .map((d) => thinkTotals(d.results).total);
   return { bestGame: Math.max(loadBestThink(), ...days), read: loadThinkRead() };
+}
+
+/**
+ * What Photo by photo keeps in this browser, for `StampSources.pbp`: the best free game (kept only
+ * once a whole game is named), or the most points of today's games named through, and every
+ * country as how early you call it counts them. A friend's challenge counts toward the countries
+ * but not First look, as it never counts toward the best either.
+ */
+export function loadPbpSources(): PbpSources {
+  const days = Object.values(loadPbpDays())
+    .filter((d) => pbpDayDone(d))
+    .map((d) => pbpTotals(d.results).you);
+  return { bestGame: Math.max(loadBestPbp(), ...days), calls: loadPbpCalls() };
 }
 
 /**
