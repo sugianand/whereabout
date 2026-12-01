@@ -8,6 +8,7 @@ import {
   ATLAS_GO,
   ATLAS_PIN,
   BEST_LUCK_KEY,
+  BEST_LUCK_PAID_KEY,
   COUNTRY_POT,
   CONTINENT_POT,
   LUCK_MAX,
@@ -25,6 +26,8 @@ import {
   luckTotals,
   luckVerdict,
   rememberLuck,
+  rememberLuckPaid,
+  loadBestLuckPaid,
   type AtlasLuck,
   type LuckState,
 } from "./pushLuck";
@@ -291,6 +294,23 @@ describe("the best game", () => {
     for (const junk of ["40001", "-1", "1.5", '"x"', "{"]) {
       localStorage.setItem(BEST_LUCK_KEY, junk);
       expect(loadBestLuck()).toBe(0);
+    }
+  });
+});
+
+describe("the most photos paid all the way", () => {
+  it("keeps a higher count only, up to a game's photos, and refuses junk", () => {
+    expect(loadBestLuckPaid()).toBe(0);
+    expect(rememberLuckPaid(0)).toBe(0);
+    expect(localStorage.getItem(BEST_LUCK_PAID_KEY)).toBeNull();
+    expect(rememberLuckPaid(3)).toBe(3);
+    expect(rememberLuckPaid(2)).toBe(3);
+    expect(rememberLuckPaid(6)).toBe(3);
+    expect(rememberLuckPaid(5)).toBe(5);
+    expect(loadBestLuckPaid()).toBe(5);
+    for (const junk of ["6", "-1", "2.5", '"x"', "{"]) {
+      localStorage.setItem(BEST_LUCK_PAID_KEY, junk);
+      expect(loadBestLuckPaid()).toBe(0);
     }
   });
 });

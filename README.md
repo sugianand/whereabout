@@ -260,6 +260,9 @@ Your map's *When to stop* counts every Push your luck photo, in any of these gam
 you went on past the continent and past the country, how often that paid, and the points those
 photos ended with beside what banking would have paid, yours beside Atlas's. Only counts and sums
 are kept, never a photo or a pin.
+Stamps has a Push your luck group: *All in* for a whole game, free or today's, with all five photos
+taken to a pin that kept the pot, and *House edge* for keeping more points than Atlas over at least
+25 photos, as When to stop counts them; a challenge counts toward the photos but not All in.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

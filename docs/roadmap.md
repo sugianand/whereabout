@@ -786,8 +786,17 @@ worth betting on. Still the static site with no accounts.
   junk, the steps, the totals and the lines; component tests for the empty and filled section and
   the game's counting; e2e on desktop and phone plays two photos and finds them on Your map after
   a reload; axe on the section)
-- [ ] Web: Push your luck stamps: one for a game where every photo went all the way and paid, and
+- [x] Web: Push your luck stamps: one for a game where every photo went all the way and paid, and
   one for out-banking Atlas over at least 25 photos, in a group on Stamps with progress
+  (`web/src/lib/stamps.ts`: *All in* from the most photos a whole game took to a pin that paid,
+  kept for free games under `whereabout:push-your-luck-paid` (`rememberLuckPaid`) and worked out
+  from today's games played through; *House edge* from when to stop's counts, the points you kept
+  against Atlas's over at least `LUCK_STOP_PHOTOS` (25) photos, a photo Atlas sat out keeping it
+  nothing and level not ahead; `loadLuckSources` reads both, a challenge counting toward the photos
+  only. Unit tests for both stamps' progress, notes and edges, the kept count and the sources;
+  component tests for the group, its links and progress and for a game pinned all the way being
+  kept; e2e on desktop and phone plays a game pinned all the way from the group's link and finds
+  All in earned and five photos counted)
 
 ## Beyond
 

@@ -14,8 +14,9 @@
  * then its own pin if it gave that country `ATLAS_PIN` of everything. It never sees the answer
  * before it commits, so its points follow the same rule as yours.
  *
- * The rules live here as a pure reducer so they can be tested without photos. The best game is
- * kept in this browser only, best effort.
+ * The rules live here as a pure reducer so they can be tested without photos. The best game, and
+ * the most photos a whole game took all the way and kept, are kept in this browser only, best
+ * effort.
  */
 
 import { CONTINENTS, continentOf, type Continent } from "@/lib/continents";
@@ -38,6 +39,8 @@ export const PIN_KM = 1000;
 export const LUCK_PHOTO_MAX = COUNTRY_POT + scoreDistance(0);
 export const LUCK_MAX = LUCK_PHOTOS * LUCK_PHOTO_MAX;
 export const BEST_LUCK_KEY = "whereabout:push-your-luck-best";
+/** The most photos one whole free game took all the way to a pin that paid. */
+export const BEST_LUCK_PAID_KEY = "whereabout:push-your-luck-paid";
 /** How much of the four names Atlas must give one before it goes on to name it. */
 export const ATLAS_GO = 0.6;
 /** How much of everything Atlas must give its country before it goes on to pin it. */
@@ -342,4 +345,33 @@ export function rememberLuck(points: number): number {
     // Private mode or full storage: the game still counts for this visit.
   }
   return points;
+}
+
+/**
+ * The most photos one whole free game has taken all the way to a pin that paid, or 0 when none is
+ * stored or it can't be read.
+ */
+export function loadBestLuckPaid(): number {
+  try {
+    const raw = storage()?.getItem(BEST_LUCK_PAID_KEY);
+    if (!raw) return 0;
+    const value: unknown = JSON.parse(raw);
+    return typeof value === "number" && Number.isInteger(value) && value > 0 && value <= LUCK_PHOTOS
+      ? value
+      : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Keep a whole game's photos paid all the way if they beat the stored most; return the most. */
+export function rememberLuckPaid(paid: number): number {
+  const most = loadBestLuckPaid();
+  if (!Number.isInteger(paid) || paid <= most || paid > LUCK_PHOTOS) return most;
+  try {
+    storage()?.setItem(BEST_LUCK_PAID_KEY, JSON.stringify(paid));
+  } catch {
+    // Private mode or full storage: the game still counts for this visit.
+  }
+  return paid;
 }

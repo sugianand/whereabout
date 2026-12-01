@@ -7,7 +7,7 @@ import { seededShuffle } from "@/lib/game/daily";
 import { encodeLuckChallenge } from "@/lib/game/luckChallenge";
 import { loadLuckStops } from "@/lib/game/luckStops";
 import { dailyLuckOrder, loadLuckDay } from "@/lib/game/luckDaily";
-import { BEST_LUCK_KEY, LUCK_PHOTOS } from "@/lib/game/pushLuck";
+import { BEST_LUCK_KEY, BEST_LUCK_PAID_KEY, LUCK_PHOTOS } from "@/lib/game/pushLuck";
 import { bundledGame } from "@/test/deck";
 import { FakeMap, resetFakes } from "@/test/maplibre-mock";
 
@@ -118,6 +118,30 @@ describe("PushYourLuck", () => {
     expect(screen.getByTestId("luck-score")).toHaveTextContent("8,000");
   });
 
+  it("keeps a whole game that pinned every photo's real place as five paid all the way", async () => {
+    await setup();
+    for (let i = 0; i < LUCK_PHOTOS; i++) {
+      await onPhoto(i);
+      fireEvent.click(continentButton(i));
+      fireEvent.click(countryButton(i));
+      await waitFor(() => expect(FakeMap.instances.length).toBeGreaterThan(0));
+      const map = FakeMap.instances.at(-1)!;
+      act(() => map.emit("load"));
+      const { lng, lat } = ORDER[i]!.photo;
+      act(() => map.click(lng, lat));
+      fireEvent.keyDown(window, { key: "g" });
+      const card = await screen.findByRole("region");
+      expect(within(card).getByRole("heading", { level: 2 })).toHaveTextContent(/^\+8,000/);
+      fireEvent.click(
+        within(card).getByRole("button", { name: i === 4 ? "See the result" : "Next photo" }),
+      );
+    }
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "40,000 points" }),
+    ).toBeInTheDocument();
+    expect(localStorage.getItem(BEST_LUCK_PAID_KEY)).toBe("5");
+  });
+
   it("plays five photos by keyboard, banking each country, to an end and a best", async () => {
     await setup();
     for (let i = 0; i < LUCK_PHOTOS; i++) {
@@ -146,6 +170,8 @@ describe("PushYourLuck", () => {
     expect(screen.getAllByTestId("luck-row")).toHaveLength(5);
     expect(screen.getByTestId("luck-final")).toHaveTextContent("That's your new best!");
     expect(localStorage.getItem(BEST_LUCK_KEY)).toBe("15000");
+    // Banked every time, so no photo went all the way.
+    expect(localStorage.getItem(BEST_LUCK_PAID_KEY)).toBeNull();
     // Every photo counted once toward when to stop on Your map, each taken on to the country.
     expect(loadLuckStops().you).toMatchObject({
       photos: 5,

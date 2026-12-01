@@ -378,3 +378,53 @@ test("each photo counts on Your map's When to stop, beside Atlas", async ({ page
     page.viewportSize()!.width,
   );
 });
+
+test("a game pinned all the way every time earns All in, with every photo counted toward House edge", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+
+  await page.goto("./stamps");
+  await expect(page.getByRole("heading", { name: "Push your luck", level: 2 })).toBeVisible();
+  const allIn = page.getByTestId("stamp-luck-all-in");
+  await expect(allIn).toHaveAttribute("data-earned", "false");
+  await expect(page.getByTestId("stamp-luck-all-in-progress")).toHaveText(
+    "0 of 5 paying pins",
+  );
+  await expect(page.getByTestId("stamp-luck-house-edge-progress")).toHaveText(
+    "0 of 25 photos played",
+  );
+
+  await page
+    .getByTestId("stamps-luck-intro")
+    .getByRole("link", { name: "Push your luck", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/push-your-luck\/?$/);
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading", { level: 2 }) });
+  for (let i = 0; i < 5; i++) {
+    const photo = await onPhoto(page);
+    await page.locator(`[data-continent="${continentOf(photo.country)}"]`).click();
+    await page.locator(`[data-country="${photo.country}"]`).click();
+    await expect(page.locator("main")).toHaveAttribute("data-step", "3");
+    await pinNear(page, photo);
+    await page.keyboard.press("g");
+    await expect(card.getByRole("heading", { level: 2 })).toHaveText(/^\+[\d,]+: your pin was/);
+    await card.getByRole("button", { name: i === 4 ? "See the result" : "Next photo" }).click();
+  }
+  await expect(page.getByTestId("luck-row")).toHaveCount(5);
+
+  await page.goto("./stamps");
+  await expect(allIn).toHaveAttribute("data-earned", "true");
+  await expect(page.getByTestId("stamp-luck-house-edge-progress")).toHaveText(
+    "5 of 25 photos played",
+  );
+  await expect(page.getByTestId("stamp-luck-house-edge")).toContainText(
+    /So far: you kept [\d,]+ points, Atlas [\d,]+/,
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+  expect(errors).toEqual([]);
+});

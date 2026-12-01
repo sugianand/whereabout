@@ -47,6 +47,9 @@
  * - Photo by photo (`lib/game/photoByPhoto.ts`): First look for every country named right on its
  *   first photo in one whole game, free or today's, and more points than Atlas's pooled calls over
  *   at least `PBP_CALL_COUNTRIES` countries, from how early you call it on Your map.
+ * - Push your luck (`lib/game/pushLuck.ts`): All in for every photo of one whole game, free or
+ *   today's, taken all the way to a pin that paid, and more points kept than Atlas over at least
+ *   `LUCK_STOP_PHOTOS` photos, from when to stop on Your map.
  *
  * The days every game keeps are the last `ARCHIVE_DAYS`, and the map's history is capped, so a
  * stamp could otherwise fade once its proof is gone. Each stamp is therefore written down under
@@ -105,6 +108,9 @@ import {
   sidePoints,
   type PbpCalls,
 } from "@/lib/game/pbpCalls";
+import { LUCK_PHOTOS, loadBestLuckPaid, luckTotals } from "@/lib/game/pushLuck";
+import { loadLuckDays, luckDayDone } from "@/lib/game/luckDaily";
+import { bankedTotal, loadLuckStops, type LuckStops } from "@/lib/game/luckStops";
 import {
   emptyFooledRead,
   fooledReadLeader,
@@ -228,6 +234,12 @@ export const PBP_CALL_COUNTRIES = 25;
 export const PBP_STAMP_IDS = ["pbp-first-look", "pbp-quick-draw"] as const;
 export type PbpStampId = (typeof PBP_STAMP_IDS)[number];
 
+/** Push your luck photos played before keeping more than Atlas earns a stamp. */
+export const LUCK_STOP_PHOTOS = 25;
+
+export const LUCK_STAMP_IDS = ["luck-all-in", "luck-house-edge"] as const;
+export type LuckStampId = (typeof LUCK_STAMP_IDS)[number];
+
 export type StampId =
   | BadgeId
   | ContinentStampId
@@ -246,7 +258,8 @@ export type StampId =
   | HedgeStampId
   | MatchStampId
   | ThinkStampId
-  | PbpStampId;
+  | PbpStampId
+  | LuckStampId;
 
 export type StampGroup =
   | "badges"
@@ -263,7 +276,8 @@ export type StampGroup =
   | "hedge"
   | "match"
   | "think"
-  | "pbp";
+  | "pbp"
+  | "luck";
 
 export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "badges", title: "Badges" },
@@ -281,6 +295,7 @@ export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "match", title: "Match up" },
   { id: "think", title: "Think like Atlas" },
   { id: "pbp", title: "Photo by photo" },
+  { id: "luck", title: "Push your luck" },
 ];
 
 /** How far along an unearned stamp is: `have` of `need`, counted in `unit`. */
@@ -342,6 +357,16 @@ export interface StampSources {
   think?: ThinkSources;
   /** What Photo by photo keeps (`loadPbpSources`); none played if not given. */
   pbp?: PbpSources;
+  /** What Push your luck keeps (`loadLuckSources`); none played if not given. */
+  luck?: LuckSources;
+}
+
+/** What Push your luck keeps, for its stamps. */
+export interface LuckSources {
+  /** The most photos one whole game, free or today's, took all the way to a pin that paid. */
+  mostPaid: number;
+  /** Every photo played, as when to stop on Your map counts them. */
+  stops: LuckStops;
 }
 
 /** What Photo by photo keeps, for its stamps. */
@@ -484,6 +509,7 @@ export const STAMP_IDS: readonly StampId[] = [
   ...MATCH_STAMP_IDS,
   ...THINK_STAMP_IDS,
   ...PBP_STAMP_IDS,
+  ...LUCK_STAMP_IDS,
 ];
 
 const KNOWN: ReadonlySet<string> = new Set(STAMP_IDS);
@@ -1254,6 +1280,49 @@ function pbpStamps({ pbp }: StampSources): Stamp[] {
   ];
 }
 
+/**
+ * Push your luck's stamps. All in counts the most photos one whole game took all the way to a
+ * pin that kept the pot. House edge sets the points you kept against Atlas's over the photos when
+ * to stop counts, a photo Atlas sat out keeping it nothing; level is not ahead.
+ */
+function luckStamps({ luck }: StampSources): Stamp[] {
+  const most = Math.min(luck?.mostPaid ?? 0, LUCK_PHOTOS);
+  const photos = luck?.stops.you.photos ?? 0;
+  const you = luck ? bankedTotal(luck.stops.you) : 0;
+  const atlas = luck ? bankedTotal(luck.stops.atlas) : 0;
+  const enough = photos >= LUCK_STOP_PHOTOS;
+  const ahead = enough && you > atlas;
+  const counts = `you kept ${formatPoints(you)} points, Atlas ${formatPoints(atlas)}`;
+  let note: string | null = null;
+  if (ahead) note = `Over ${photos} photos: ${counts}`;
+  else if (enough) note = `Over ${photos} photos: ${counts}. Play on to pull ahead.`;
+  else if (photos > 0) note = `So far: ${counts}`;
+  return [
+    {
+      id: "luck-all-in",
+      group: "luck",
+      name: "All in",
+      how: `Take all ${LUCK_PHOTOS} photos of one whole Push your luck game to a pin that pays`,
+      icon: "🎲",
+      earned: most >= LUCK_PHOTOS,
+      progress: { have: most, need: LUCK_PHOTOS, unit: ["paying pin", "paying pins"] },
+      note: null,
+    },
+    {
+      id: "luck-house-edge",
+      group: "luck",
+      name: "House edge",
+      how: `Keep more points than Atlas over at least ${LUCK_STOP_PHOTOS} Push your luck photos`,
+      icon: "🏦",
+      earned: ahead,
+      progress: enough
+        ? null
+        : { have: photos, need: LUCK_STOP_PHOTOS, unit: ["photo played", "photos played"] },
+      note,
+    },
+  ];
+}
+
 /** Every stamp as the browser's records stand, before what was kept is added in. */
 export function readStamps(sources: StampSources): Stamp[] {
   return [
@@ -1272,6 +1341,7 @@ export function readStamps(sources: StampSources): Stamp[] {
     ...matchStamps(sources),
     ...thinkStamps(sources),
     ...pbpStamps(sources),
+    ...luckStamps(sources),
   ];
 }
 
@@ -1375,6 +1445,19 @@ export function loadPbpSources(): PbpSources {
     .filter((d) => pbpDayDone(d))
     .map((d) => pbpTotals(d.results).you);
   return { bestGame: Math.max(loadBestPbp(), ...days), calls: loadPbpCalls() };
+}
+
+/**
+ * What Push your luck keeps in this browser, for `StampSources.luck`: the most photos a whole free
+ * game took all the way and kept, or a whole day's, and every photo as when to stop counts them.
+ * A friend's challenge counts toward the photos but not All in, as it never counts toward the
+ * best either.
+ */
+export function loadLuckSources(): LuckSources {
+  const days = Object.values(loadLuckDays())
+    .filter((d) => luckDayDone(d))
+    .map((d) => luckTotals(d.results).allTheWay);
+  return { mostPaid: Math.max(loadBestLuckPaid(), ...days), stops: loadLuckStops() };
 }
 
 /**

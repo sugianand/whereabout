@@ -53,6 +53,7 @@ import {
   luckTotals,
   luckVerdict,
   rememberLuck,
+  rememberLuckPaid,
   type AtlasLuck,
   type LuckAction,
   type LuckPlay,
@@ -291,7 +292,9 @@ export default function PushYourLuck({
     // Today's game is played once for the day, apart from the free games' best, and a friend's
     // challenge never counts as one: its photos were picked by someone who had seen them.
     if (after.phase === "finished" && !day && !challenge) {
-      setBest(rememberLuck(luckTotals(after.results).you));
+      const totals = luckTotals(after.results);
+      setBest(rememberLuck(totals.you));
+      rememberLuckPaid(totals.allTheWay);
     }
     dispatch({ type: "next" });
   }, [challenge, day, state]);

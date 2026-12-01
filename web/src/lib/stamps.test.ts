@@ -39,6 +39,14 @@ import { recordThinkRead, type ThinkRead } from "@/lib/game/thinkRead";
 import { BEST_PBP_KEY, pbpPoints, type PbpResult } from "@/lib/game/photoByPhoto";
 import { rememberPbpDay } from "@/lib/game/pbpDaily";
 import { recordPbpCall, type PbpCalls } from "@/lib/game/pbpCalls";
+import {
+  BEST_LUCK_PAID_KEY,
+  luckPoints,
+  type LuckPlay,
+  type LuckResult,
+} from "@/lib/game/pushLuck";
+import { rememberLuckDay } from "@/lib/game/luckDaily";
+import { EMPTY_SIDE, EMPTY_STOPS, recordLuckStop, type LuckSide } from "@/lib/game/luckStops";
 import { addPair, emptyFooledRead, recordFooledRead, type FooledRead } from "@/lib/game/fooledRead";
 import { addCall, emptyTrustRead, recordTrustRead, type TrustRead } from "@/lib/game/trustRead";
 import type { AtlasLooked } from "@/lib/game/types";
@@ -79,6 +87,7 @@ import {
   loadMatchSources,
   loadThinkSources,
   loadPbpSources,
+  loadLuckSources,
   loadKeptStamps,
   longestFullRun,
   nextStamp,
@@ -177,6 +186,8 @@ describe("readStamps", () => {
       "think-inside-job",
       "pbp-first-look",
       "pbp-quick-draw",
+      "luck-all-in",
+      "luck-house-edge",
     ]);
     expect(stamps.every((s) => !s.earned)).toBe(true);
     // Every id read is one the store accepts.
@@ -1494,6 +1505,116 @@ describe("loadPbpSources", () => {
         atlas: { calls: [0, 0, 0, 0], right: [0, 0, 0, 0] },
       },
     });
+  });
+});
+
+describe("Push your luck stamps", () => {
+  /** `photos` photos each side, every one a banked continent for Atlas and `you` kept apiece. */
+  const side = (photos: number, banked: number): LuckSide => ({
+    ...EMPTY_SIDE,
+    photos,
+    continentRight: photos,
+    toCountry: photos,
+    countryRight: photos,
+    countryPoints: photos * banked,
+  });
+  const luck = (mostPaid: number, you?: LuckSide, atlas?: LuckSide) =>
+    sources({ luck: { mostPaid, stops: { you: you ?? EMPTY_SIDE, atlas: atlas ?? EMPTY_SIDE } } });
+
+  it("lists both under Push your luck, none earned in a fresh browser", () => {
+    const stamps = readStamps(sources()).filter((s) => s.group === "luck");
+    expect(stamps.map((s) => s.id)).toEqual(["luck-all-in", "luck-house-edge"]);
+    expect(stamps.every((s) => !s.earned)).toBe(true);
+    expect(byId(stamps, "luck-all-in").progress).toEqual({
+      have: 0,
+      need: 5,
+      unit: ["paying pin", "paying pins"],
+    });
+    expect(byId(stamps, "luck-all-in").how).toBe(
+      "Take all 5 photos of one whole Push your luck game to a pin that pays",
+    );
+    expect(byId(stamps, "luck-house-edge").progress).toEqual({
+      have: 0,
+      need: 25,
+      unit: ["photo played", "photos played"],
+    });
+    expect(byId(stamps, "luck-house-edge").note).toBeNull();
+  });
+
+  it("earns All in only when every photo of a game paid all the way", () => {
+    const short = byId(readStamps(luck(4)), "luck-all-in");
+    expect(short.earned).toBe(false);
+    expect(toGo(short.progress!)).toBe("1 paying pin to go");
+    expect(byId(readStamps(luck(5)), "luck-all-in").earned).toBe(true);
+  });
+
+  it("waits for 25 photos before House edge, noting what each side kept so far", () => {
+    const stamp = byId(readStamps(luck(0, side(24, 3000), side(24, 1000))), "luck-house-edge");
+    expect(stamp.earned).toBe(false);
+    expect(stamp.progress?.have).toBe(24);
+    expect(toGo(stamp.progress!)).toBe("1 photo played to go");
+    expect(stamp.note).toBe("So far: you kept 72,000 points, Atlas 24,000");
+  });
+
+  it("earns House edge once you keep more than Atlas over 25 photos, not when level or behind", () => {
+    const ahead = byId(readStamps(luck(0, side(25, 3000), side(25, 1000))), "luck-house-edge");
+    expect(ahead.earned).toBe(true);
+    expect(ahead.progress).toBeNull();
+    expect(ahead.note).toBe("Over 25 photos: you kept 75,000 points, Atlas 25,000");
+    const level = byId(readStamps(luck(0, side(25, 3000), side(25, 3000))), "luck-house-edge");
+    expect(level.earned).toBe(false);
+    expect(level.note).toMatch(/\. Play on to pull ahead\.$/);
+    const behind = luck(0, side(30, 1000), side(30, 3000));
+    expect(byId(readStamps(behind), "luck-house-edge").earned).toBe(false);
+  });
+
+  it("counts a photo Atlas sat out as nothing kept for it", () => {
+    const stamp = byId(readStamps(luck(0, side(25, 1000), EMPTY_SIDE)), "luck-house-edge");
+    expect(stamp.earned).toBe(true);
+    expect(stamp.note).toBe("Over 25 photos: you kept 25,000 points, Atlas 0");
+  });
+});
+
+describe("loadLuckSources", () => {
+  beforeEach(() => localStorage.clear());
+
+  const pin = (km: number): LuckPlay => ({ went: 3, right: km <= 1000, km });
+  const photo = (id: string, play: LuckPlay): LuckResult => ({
+    id,
+    play,
+    points: luckPoints(play),
+    at: play.went === 3 ? { lng: 2, lat: 48 } : null,
+    atlas: null,
+  });
+  const banked: LuckPlay = { went: 2, right: true, km: null };
+
+  it("is empty in a fresh browser", () => {
+    expect(loadLuckSources()).toEqual({ mostPaid: 0, stops: EMPTY_STOPS });
+  });
+
+  it("takes the most of the free games and today's games played through, never one half-done", () => {
+    localStorage.setItem(BEST_LUCK_PAID_KEY, "2");
+    rememberLuckDay("2026-11-09", [
+      photo("a", pin(10)),
+      photo("b", pin(200)),
+      photo("c", pin(900)),
+      photo("d", pin(1500)),
+      photo("e", banked),
+    ]);
+    expect(loadLuckSources().mostPaid).toBe(3);
+    rememberLuckDay(
+      TODAY,
+      ["a", "b", "c", "d"].map((id) => photo(id, pin(10))),
+    );
+    expect(loadLuckSources().mostPaid).toBe(3);
+  });
+
+  it("reads every photo as when to stop counts them", () => {
+    recordLuckStop(photo("a", banked));
+    const { stops } = loadLuckSources();
+    expect(stops.you.photos).toBe(1);
+    expect(stops.you.countryPoints).toBe(3000);
+    expect(stops.atlas).toEqual(EMPTY_SIDE);
   });
 });
 
