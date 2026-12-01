@@ -257,7 +257,9 @@ for (const colorScheme of ["dark", "light"] as const) {
     });
 
     // Push your luck's names screen, then its answer over the globe after a banked continent.
-    test("push your luck passes axe on its names and its answer", async ({ page }) => {
+    test("push your luck passes axe on its names, its answer and When to stop", async ({
+      page,
+    }) => {
       await page.goto("./push-your-luck");
       await expect(page.getByTestId("luck-continent-1")).toBeEnabled();
       await expectAccessible(page, "push your luck continents");
@@ -272,6 +274,9 @@ for (const colorScheme of ["dark", "light"] as const) {
       }
       await expect(page.getByTestId("luck-atlas")).toBeVisible();
       await expectAccessible(page, "push your luck answer");
+      await page.goto("./map");
+      await expect(page.getByTestId("luck-stops-line")).toBeVisible();
+      await expectAccessible(page, "when to stop");
     });
 
     // Photo by photo's answer card sits under its names; the country then shows on Your map's

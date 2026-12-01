@@ -17,6 +17,7 @@ import { ROUND_KEYS, isShortcut } from "@/lib/controls";
 import { hashSeed, seededShuffle } from "@/lib/game/daily";
 import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
+import { recordLuckStop } from "@/lib/game/luckStops";
 import {
   LUCK_CHALLENGE_PARAM,
   luckChallengeLine,
@@ -243,9 +244,13 @@ export default function PushYourLuck({
   // Today's photos are kept the moment each one ends, so a reload can't take an answer back.
   const play = useCallback(
     (action: LuckAction) => {
-      if (day && playing) {
+      if (playing) {
         const after = luckReducer(playing, action);
-        if (after.phase === "answered") rememberLuckDay(day, after.results);
+        if (after.phase === "answered") {
+          if (day) rememberLuckDay(day, after.results);
+          // Every photo counts once toward when to stop on Your map, in any game.
+          recordLuckStop(after.result);
+        }
       }
       dispatch(action);
     },

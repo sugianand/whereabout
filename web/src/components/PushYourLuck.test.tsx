@@ -5,6 +5,7 @@ import { continentOf } from "@/lib/continents";
 import { bundledById, bundledLuckIds } from "@/lib/game/bundled";
 import { seededShuffle } from "@/lib/game/daily";
 import { encodeLuckChallenge } from "@/lib/game/luckChallenge";
+import { loadLuckStops } from "@/lib/game/luckStops";
 import { dailyLuckOrder, loadLuckDay } from "@/lib/game/luckDaily";
 import { BEST_LUCK_KEY, LUCK_PHOTOS } from "@/lib/game/pushLuck";
 import { bundledGame } from "@/test/deck";
@@ -145,6 +146,13 @@ describe("PushYourLuck", () => {
     expect(screen.getAllByTestId("luck-row")).toHaveLength(5);
     expect(screen.getByTestId("luck-final")).toHaveTextContent("That's your new best!");
     expect(localStorage.getItem(BEST_LUCK_KEY)).toBe("15000");
+    // Every photo counted once toward when to stop on Your map, each taken on to the country.
+    expect(loadLuckStops().you).toMatchObject({
+      photos: 5,
+      toCountry: 5,
+      countryRight: 5,
+      toPin: 0,
+    });
   });
 });
 

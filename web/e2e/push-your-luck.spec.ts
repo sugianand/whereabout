@@ -346,3 +346,35 @@ test("a challenge link deals a friend the same photos and names, with the sender
   await friend.close();
   expect(errors).toEqual([]);
 });
+
+test("each photo counts on Your map's When to stop, beside Atlas", async ({ page }) => {
+  await page.goto("./push-your-luck");
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading", { level: 2 }) });
+  // Photo 1: on to the country, then banked; photo 2: the continent banked.
+  let photo = await onPhoto(page);
+  await page.locator(`[data-continent="${continentOf(photo.country)}"]`).click();
+  await page.locator(`[data-country="${photo.country}"]`).click();
+  await page.getByRole("button", { name: "Bank 3,000" }).click();
+  await card.getByRole("button", { name: "Next photo" }).click();
+  photo = await onPhoto(page);
+  await page.locator(`[data-continent="${continentOf(photo.country)}"]`).click();
+  await page.getByRole("button", { name: "Bank 1,000" }).click();
+  await expect(page.getByTestId("luck-atlas")).toBeVisible();
+
+  await page.goto("./map");
+  const section = page.getByTestId("luck-stops");
+  await expect(section.getByRole("heading", { name: "When to stop" })).toBeVisible();
+  await expect(page.getByTestId("luck-stops-line")).toContainText(
+    "Over 2 photos you kept 4,000 points",
+  );
+  await expect(page.getByTestId("luck-stops-country-you")).toHaveText(
+    "You: Went on 1 of 2 times, right on 1 (100%): 3,000 points where banking would have paid 1,000.",
+  );
+  await expect(page.getByTestId("luck-stops-pin-you")).toHaveText("You: Always banked (1 chance).");
+  // A reload counts nothing again.
+  await page.reload();
+  await expect(page.getByTestId("luck-stops-line")).toContainText("Over 2 photos");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+});

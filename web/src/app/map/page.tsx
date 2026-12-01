@@ -6,6 +6,7 @@ import FooledRead from "@/components/FooledRead";
 import HedgeOdds from "@/components/HedgeOdds";
 import HeadToHeadLog from "@/components/HeadToHeadLog";
 import MatchMixUps from "@/components/MatchMixUps";
+import LuckStops from "@/components/LuckStops";
 import MixUps from "@/components/MixUps";
 import PbpCalls from "@/components/PbpCalls";
 import PlayedMap from "@/components/PlayedMap";
@@ -33,7 +34,7 @@ const streakable = ((r) => CONTINENTS.filter((c) => r[c]))(
 export const metadata: Metadata = {
   title: "Your map — Whereabout",
   description:
-    "Every photo you've played in Whereabout on one globe, coloured by how close your pin landed, with the countries you've seen and how you stand against Atlas in the quick games, how often you read the road and the climate right, the climates and ground you misread, the countries you mix up, how often your Bullseye rings hold against Atlas's, how well you read where Atlas looks in Spot the clue, how well you call Atlas's answers in Trust Atlas? beside its own sureness, how well you read which photo fooled Atlas by how far apart its misses were, how true your Hedge your bets chips run beside Atlas's own odds, the countries you mix up in Match up beside Atlas's pins, how near your pins land to Atlas's guesses in Think like Atlas, how early you call a country in Photo by photo beside Atlas's pooled calls, and every friend's challenge you've answered. Kept only in your browser.",
+    "Every photo you've played in Whereabout on one globe, coloured by how close your pin landed, with the countries you've seen and how you stand against Atlas in the quick games, how often you read the road and the climate right, the climates and ground you misread, the countries you mix up, how often your Bullseye rings hold against Atlas's, how well you read where Atlas looks in Spot the clue, how well you call Atlas's answers in Trust Atlas? beside its own sureness, how well you read which photo fooled Atlas by how far apart its misses were, how true your Hedge your bets chips run beside Atlas's own odds, the countries you mix up in Match up beside Atlas's pins, how near your pins land to Atlas's guesses in Think like Atlas, how early you call a country in Photo by photo beside Atlas's pooled calls, when going on paid in Push your luck beside Atlas, and every friend's challenge you've answered. Kept only in your browser.",
 };
 
 export default function YourMapPage() {
@@ -70,6 +71,7 @@ export default function YourMapPage() {
       <MatchMixUps />
       <ThinkRead />
       <PbpCalls />
+      <LuckStops />
       <HeadToHeadLog />
     </main>
   );

@@ -256,6 +256,10 @@ are worked out from that rather than read from the link, and a link whose photos
 more is set aside for a fresh game. The friend sees your run on each photo once they have finished
 it; the end says who won and offers *Send yours back* and a head-to-head picture. A challenge never
 counts as a best.
+Your map's *When to stop* counts every Push your luck photo, in any of these games, once: how often
+you went on past the continent and past the country, how often that paid, and the points those
+photos ended with beside what banking would have paid, yours beside Atlas's. Only counts and sums
+are kept, never a photo or a pin.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

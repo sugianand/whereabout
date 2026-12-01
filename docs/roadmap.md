@@ -775,8 +775,17 @@ worth betting on. Still the static site with no accounts.
   broken one aside and offer one from a free game; e2e on desktop and phone sends a link from a
   free game and plays it in a second page with the same photos and names, the sender's run after
   each answer, and fits 320px)
-- [ ] Web: when to stop on Your map: over every Push your luck photo, how often going on paid at
+- [x] Web: when to stop on Your map: over every Push your luck photo, how often going on paid at
   each step, yours beside Atlas's, and what banking at each step would have scored
+  (`web/src/lib/game/luckStops.ts`: each photo is counted once as it ends, in a free game, a
+  challenge or today's game, under `whereabout:push-your-luck-stops` as two sides, each the photos,
+  right continents, photos taken on to the country with their right names and the points they
+  ended with, and the same for pins; `parseLuckStops` refuses counts that can't happen. Your map
+  shows what each side kept, the continents named, and at each step how often going on was
+  chosen and right and its points beside banking. Unit tests for the counting, the kept tally,
+  junk, the steps, the totals and the lines; component tests for the empty and filled section and
+  the game's counting; e2e on desktop and phone plays two photos and finds them on Your map after
+  a reload; axe on the section)
 - [ ] Web: Push your luck stamps: one for a game where every photo went all the way and paid, and
   one for out-banking Atlas over at least 25 photos, in a group on Stamps with progress
 
