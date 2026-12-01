@@ -721,6 +721,32 @@ the way it helps a player. Still the static site with no accounts.
   the group, its links and progress; e2e on desktop and phone plays a perfect game from the
   group's link and finds First look earned and five countries counted)
 
+## Milestone 33 — Push your luck: continent, country, pin
+
+A game about knowing when to stop: one photo, three questions, each riskier and worth more. Name
+the continent to put 1,000 in the pot; then bank it or go on to name the country (the pot grows to
+3,000) and, past that, drop a pin (the pot plus the pin's points if it lands within 1,000 km). A
+wrong answer at any step loses the whole pot. Atlas plays the same photo from its own belief, going
+on only while it is sure enough of the next answer, so every photo shows whether its confidence is
+worth betting on. Still the static site with no accounts.
+
+- [ ] Web: Push your luck: `/push-your-luck` deals five photos Atlas guessed; name the continent
+  from those the game deals, then *Bank* or *Go on* to the country from four on that continent,
+  then *Bank* or *Go on* to a pin on the globe; the answer shows the pot, the real place and
+  Atlas's run on the same photo (continent and country from its belief, going on only past a set
+  sureness, and its own pin); five photos a game, best kept, in the Games menu and the controls
+  sheet
+- [ ] Web: today's Push your luck: the same five photos for everyone each UTC day, one try, kept
+  after every photo so a reload resumes it, shared as a square per photo by how far it went, on
+  Today with a Beat Atlas stamp
+- [ ] Web: challenge a friend to Push your luck: the same photos from a link with how far the
+  sender went and what they banked, shown after yours on each answer, *Send yours back* and a
+  head-to-head picture
+- [ ] Web: when to stop on Your map: over every Push your luck photo, how often going on paid at
+  each step, yours beside Atlas's, and what banking at each step would have scored
+- [ ] Web: Push your luck stamps: one for a game where every photo went all the way and paid, and
+  one for out-banking Atlas over at least 25 photos, in a group on Stamps with progress
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New
