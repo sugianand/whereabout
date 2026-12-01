@@ -46,6 +46,7 @@ import {
   pbpHeadToHead,
   type PbpChallenge,
 } from "@/lib/game/pbpChallenge";
+import { recordPbpCall } from "@/lib/game/pbpCalls";
 import {
   dailyPbpRounds,
   dailyPbpSeed,
@@ -240,7 +241,11 @@ export default function PhotoByPhoto({
       const action = { type: "picked", country, options, atlas } as const;
       // Today's names are kept after every one, so a reload can't take one back.
       const after = pbpReducer(naming, action);
-      if (day && after.phase === "answered") rememberPbpDay(day, after.results);
+      if (after.phase === "answered") {
+        if (day) rememberPbpDay(day, after.results);
+        // Every country counts once toward how early you call it on Your map, in any game.
+        recordPbpCall(after.result);
+      }
       dispatch(action);
     },
     [naming, ready, roundRecords, options, day],

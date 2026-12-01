@@ -254,6 +254,21 @@ for (const colorScheme of ["dark", "light"] as const) {
       await expectAccessible(page, "how you read atlas");
     });
 
+    // Photo by photo's answer card sits under its names; the country then shows on Your map's
+    // How early you call it.
+    test("photo by photo passes axe at its first answer, and How early you call it after it", async ({
+      page,
+    }) => {
+      await page.goto("./photo-by-photo");
+      await expect(page.getByTestId("pbp-option-4")).toBeEnabled();
+      await page.keyboard.press("1");
+      await expect(page.getByTestId("pbp-atlas")).toBeVisible();
+      await expectAccessible(page, "photo by photo answer");
+      await page.goto("./map");
+      await expect(page.getByTestId("pbp-calls-line")).toBeVisible();
+      await expectAccessible(page, "how early you call it");
+    });
+
     // Which fooled Atlas?'s answer card sits over both photos, each tagged with Atlas's miss.
     // Match up's answer tags every photo with its place and Atlas's pairing.
     // The locked board then shows on Your map's Places you mix up.

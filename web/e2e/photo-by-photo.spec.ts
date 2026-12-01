@@ -330,3 +330,32 @@ test("a challenge link deals a friend the same countries, photos and names, with
   await friend.close();
   expect(errors).toEqual([]);
 });
+
+test("each country named counts on Your map's How early you call it, beside Atlas", async ({
+  page,
+}) => {
+  await page.goto("./photo-by-photo");
+  for (let i = 0; i < 2; i++) {
+    const { country, names } = await ready(page);
+    if (i === 1) await page.keyboard.press("n");
+    await page.keyboard.press(String(names.indexOf(country) + 1));
+    await expect(page.getByTestId("pbp-atlas")).toBeVisible();
+    await page.getByRole("button", { name: "Next country" }).click();
+  }
+  await page.goto("./map");
+  const section = page.getByTestId("pbp-calls");
+  await expect(section.getByRole("heading", { name: "How early you call it" })).toBeVisible();
+  await expect(page.getByTestId("pbp-calls-line")).toContainText(
+    "Over 2 countries you named them after 1.5 photos on average and were right on 2 (100%)",
+  );
+  const rows = page.getByTestId("pbp-calls-row");
+  await expect(rows.nth(0)).toContainText("1 of 1 right (100%)");
+  await expect(rows.nth(1)).toContainText("1 of 1 right (100%)");
+  await expect(page.getByTestId("pbp-calls-continent").first()).toBeVisible();
+  // A reload counts nothing again.
+  await page.reload();
+  await expect(page.getByTestId("pbp-calls-line")).toContainText("Over 2 countries");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+});

@@ -701,8 +701,16 @@ the way it helps a player. Still the static site with no accounts.
   tests play a link to its end, send one back and offer one from a free game; e2e on desktop and
   phone sends a link from a free game and plays it in a second page with the same countries,
   photos and names, the sender's play after each answer, and fits 320px)
-- [ ] Web: how early you call it on Your map: over every Photo by photo country, how many photos
+- [x] Web: how early you call it on Your map: over every Photo by photo country, how many photos
   you took and how often you were right at each count, beside Atlas's pooled calls, by continent
+  (`web/src/lib/game/pbpCalls.ts`: each country is counted once as it is named, in a free game,
+  a challenge or today's game, under `whereabout:photo-by-photo-calls` as two sides a continent,
+  each the names given after one to four photos and how many were right, Atlas's side only on
+  countries it played; `parsePbpCalls` drops a continent that isn't in that shape. Your map shows
+  the averages and rates, who scores more a country, a table by photos out and a card a continent.
+  Unit tests for the counting, the kept tally, junk, the sums and the lines; component tests for
+  the empty and filled section and the game's counting; e2e on desktop and phone names two
+  countries and finds them on Your map after a reload; axe on the answer and the section)
 - [ ] Web: Photo by photo stamps: one for a game named right on the first photo every time, and one
   for out-scoring Atlas over at least 25 countries, in a group on Stamps with progress
 

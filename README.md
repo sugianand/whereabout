@@ -259,6 +259,10 @@ photos, which must all be one country's photos the game deals), and the points t
 out from the plays rather than read from the link. The friend sees your play on each country once
 they have named it; the end says who won and offers *Send yours back* and a head-to-head picture. A
 challenge never counts as a best.
+Your map's *How early you call it* counts every country you name, in any of these games, once:
+how many photos you took and how often you were right after one, two, three or four, beside
+Atlas's pooled calls on the same countries, overall and by continent. Only counts are kept, never a
+country or a photo.
 **Name the country** (at `/name-country`, in the Games menu) shows one photo and four countries from
 the same continent, drawn from the countries the globe draws: tap the right one, or press 1 to 4,
 and go on until your first miss. Atlas picks too, the name it gave the most of the four, and the

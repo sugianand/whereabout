@@ -12,6 +12,7 @@ import {
   placeOnly,
   type AtlasPbp,
 } from "@/lib/game/photoByPhoto";
+import { loadPbpCalls, pbpCallsTotal } from "@/lib/game/pbpCalls";
 import { encodePbpChallenge } from "@/lib/game/pbpChallenge";
 import { dailyPbpRounds, loadPbpDay } from "@/lib/game/pbpDaily";
 import { bundledGame } from "@/test/deck";
@@ -152,6 +153,8 @@ describe("PhotoByPhoto", () => {
     expect(screen.getByTestId("pbp-final")).toHaveTextContent(/You named 5 of 5 countries/);
     expect(screen.getByTestId("pbp-final")).toHaveTextContent("That's your new best!");
     expect(localStorage.getItem(BEST_PBP_KEY)).toBe("20");
+    // Every country counted once toward how early you call it on Your map, all on the first photo.
+    expect(pbpCallsTotal(loadPbpCalls()).you).toEqual({ calls: [5, 0, 0, 0], right: [5, 0, 0, 0] });
 
     fireEvent.click(screen.getByRole("button", { name: "Play again" }));
     await ready();
