@@ -38,9 +38,7 @@ test("today's Further North deals the day's pairs once, resumes after a reload, 
   const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
   let streak = 0;
   for (let i = 0; i < 40; i++) {
-    await expect(
-      page.getByRole("button", { name: "Photo 1 is further north" }),
-    ).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Photo 1 is further north" })).toBeEnabled();
     await page.getByRole("button", { name: "Photo 1 is further north" }).click();
     await expect(card).toBeVisible();
     if ((await card.getByRole("heading").textContent()) === "Wrong") break;

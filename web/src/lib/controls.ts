@@ -43,6 +43,7 @@ export type HelpScreen =
   | "fooled-atlas"
   | "match-up"
   | "photo-by-photo"
+  | "push-your-luck"
   | "name-country"
   | "line-up"
   | "close-up"
@@ -307,6 +308,44 @@ export const CONTROLS: Record<HelpScreen, readonly ControlGroup[]> = {
           keys: [k("G", ROUND_KEYS.guess)],
           mouse: "Bet",
           touch: "Bet",
+        },
+        {
+          id: "next",
+          does: "Next photo, from the answer",
+          keys: [k("Enter")],
+          mouse: "Next photo",
+          touch: "Next photo",
+        },
+        HELP,
+      ],
+    },
+  ],
+  "push-your-luck": [
+    PHOTO_CONTROLS,
+    GLOBE_CONTROLS,
+    {
+      title: "Your run",
+      controls: [
+        {
+          id: "pick",
+          does: "Name the continent, then the country",
+          keys: [k("1"), k("2"), k("3"), k("4"), k("5"), k("6")],
+          mouse: "Click a name",
+          touch: "Tap a name",
+        },
+        {
+          id: "bank",
+          does: "Bank the pot and stop here",
+          keys: [k("B", "b")],
+          mouse: "Bank",
+          touch: "Bank",
+        },
+        {
+          id: "guess",
+          does: "Go on with your pin: within 1,000 km it adds its points to the pot",
+          keys: [k("G", ROUND_KEYS.guess)],
+          mouse: "Guess",
+          touch: "Guess",
         },
         {
           id: "next",
@@ -712,6 +751,7 @@ export const SCREEN_TITLES: Record<HelpScreen, string> = {
   "fooled-atlas": "Controls for Which fooled Atlas?",
   "match-up": "Controls for Match up",
   "photo-by-photo": "Controls for Photo by photo",
+  "push-your-luck": "Controls for Push your luck",
   "name-country": "Controls for Name the country",
   "line-up": "Controls for Line them up",
   "close-up": "Controls for Close-up",

@@ -96,7 +96,10 @@ test("a continent's blank card deals a game of the photos still missing there", 
   page,
 }) => {
   await page.goto("./album/");
-  const card = page.getByTestId("album-left").filter({ has: page.getByRole("link") }).first();
+  const card = page
+    .getByTestId("album-left")
+    .filter({ has: page.getByRole("link") })
+    .first();
   const left = (await card.locator("span").first().textContent())!.trim();
   const find = card.getByRole("link", { name: /^Find them in .+ →$/ });
   await expect(find).toHaveAttribute("href", /\?find=[a-z-]+$/);

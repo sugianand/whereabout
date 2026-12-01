@@ -27,9 +27,7 @@ test("Further North deals pairs of photos until the first wrong pick, and keeps 
 
   // Both photos and their pick buttons are on screen, side by side or stacked.
   for (const n of [1, 2]) {
-    await expect(
-      page.getByRole("button", { name: `Photo ${n} is further north` }),
-    ).toBeEnabled();
+    await expect(page.getByRole("button", { name: `Photo ${n} is further north` })).toBeEnabled();
     const box = (await page.getByTestId(`north-photo-${n}`).boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
@@ -105,8 +103,7 @@ test("a challenge link deals a friend the same pairs, with the run to beat and w
   });
   const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
   const sent = () => page.evaluate(() => (window as unknown as { sent: string }).sent);
-  const pick = (n: number) =>
-    page.getByRole("button", { name: `Photo ${n} is further north` });
+  const pick = (n: number) => page.getByRole("button", { name: `Photo ${n} is further north` });
 
   // The sender calls one pair right, then misses the first pair that isn't a tie.
   await page.goto("./further-north");

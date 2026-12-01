@@ -71,9 +71,13 @@ test("Line them up plays five rows by drag and tap, against Atlas, and keeps the
     for (let place = 0; place < want.length; place++) {
       const at = (await row(page)).indexOf(want[place]);
       if (at === place) continue;
-      await tile(page, place + 1).getByRole("button", { name: /^Photo in place/ }).click();
+      await tile(page, place + 1)
+        .getByRole("button", { name: /^Photo in place/ })
+        .click();
       await expect(page.getByRole("status")).toHaveText("Now tap the place it goes.");
-      await tile(page, at + 1).getByRole("button", { name: /^Photo in place/ }).click();
+      await tile(page, at + 1)
+        .getByRole("button", { name: /^Photo in place/ })
+        .click();
     }
     expect(await row(page)).toEqual(want);
 
@@ -195,7 +199,10 @@ test("today's Line them up deals the day's rows once, resumes after a reload, an
     await lock(page).click();
     if (i === 2) {
       // A reload on the reveal picks up at the next row, the score kept.
-      const kept = await page.getByText("Row 2 of 5", { exact: true }).locator("+ dd").textContent();
+      const kept = await page
+        .getByText("Row 2 of 5", { exact: true })
+        .locator("+ dd")
+        .textContent();
       await page.reload();
       await expect(page.getByText("Row 3 of 5", { exact: true })).toBeVisible();
       await expect(page.getByText("Row 3 of 5", { exact: true }).locator("+ dd")).toHaveText(kept!);
@@ -245,8 +252,12 @@ async function solve(page: Page) {
   for (let place = 0; place < want.length; place++) {
     const at = (await row(page)).indexOf(want[place]);
     if (at === place) continue;
-    await tile(page, place + 1).getByRole("button", { name: /^Photo in place/ }).click();
-    await tile(page, at + 1).getByRole("button", { name: /^Photo in place/ }).click();
+    await tile(page, place + 1)
+      .getByRole("button", { name: /^Photo in place/ })
+      .click();
+    await tile(page, at + 1)
+      .getByRole("button", { name: /^Photo in place/ })
+      .click();
   }
 }
 
@@ -307,7 +318,9 @@ test("a challenge link deals a friend the same rows, opening as they did, with t
   expect(total).toBeLessThan(20);
   await expect(page.getByRole("heading", { name: `${total} in place` })).toBeVisible();
   await expect(
-    page.getByText(new RegExp(`Your friend won by ${20 - total} in place\\. Your friend had 20\\.`)),
+    page.getByText(
+      new RegExp(`Your friend won by ${20 - total} in place\\. Your friend had 20\\.`),
+    ),
   ).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("whereabout:line-up-best"))).toBe(null);
 

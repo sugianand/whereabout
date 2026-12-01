@@ -153,17 +153,17 @@ test("today's Close-up deals the day's photos once, keeps a wrong name through a
   let { right } = dealt;
   const { wrong } = dealt;
   const first = await current();
-  const firstNames = await page.locator("[data-country]").evaluateAll((els) =>
-    els.map((el) => el.getAttribute("data-country")),
-  );
+  const firstNames = await page
+    .locator("[data-country]")
+    .evaluateAll((els) => els.map((el) => el.getAttribute("data-country")));
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await expect(option(page, 4)).toBeEnabled();
   expect(await current()).toBe(first);
   expect(
-    await page.locator("[data-country]").evaluateAll((els) =>
-      els.map((el) => el.getAttribute("data-country")),
-    ),
+    await page
+      .locator("[data-country]")
+      .evaluateAll((els) => els.map((el) => el.getAttribute("data-country"))),
   ).toEqual(firstNames);
 
   // The header's extra link leaves the names and the crop on screen, down to a 320px phone.
@@ -201,7 +201,9 @@ test("today's Close-up deals the day's photos once, keeps a wrong name through a
 
   const headline = page.getByRole("heading", { level: 1 });
   await expect(headline).toHaveText("14 of 15 points");
-  await expect(page.getByRole("list", { name: "Your photos" }).getByRole("listitem")).toHaveCount(5);
+  await expect(page.getByRole("list", { name: "Your photos" }).getByRole("listitem")).toHaveCount(
+    5,
+  );
 
   // A reload shows the day's result, never the photos again.
   await page.reload();
@@ -294,7 +296,9 @@ test("a challenge link deals a friend the same crops and names, with the points 
     await page.getByRole("button", { name: i === 4 ? "See the score" : "Next photo" }).click();
   }
   await expect(page.getByRole("heading", { name: "13 of 15 points" })).toBeVisible();
-  await expect(page.getByText(/^Your friend won by 1 point\. Your friend scored 14\./)).toBeVisible();
+  await expect(
+    page.getByText(/^Your friend won by 1 point\. Your friend scored 14\./),
+  ).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("whereabout:close-up-best"))).toBe(null);
 
   const back = page.getByRole("button", { name: "Send yours back" });

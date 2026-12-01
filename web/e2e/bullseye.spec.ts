@@ -212,9 +212,13 @@ test("today's Bullseye deals the day's five once, picks up after a reload, and s
   await expect(heading).toHaveText("1,400 points");
   await page.reload();
   await expect(heading).toHaveText("1,400 points");
-  await expect(page.getByText(/Your rings held 5 of 5 photos\..*The next game is dealt in \d+/)).toBeVisible();
+  await expect(
+    page.getByText(/Your rings held 5 of 5 photos\..*The next game is dealt in \d+/),
+  ).toBeVisible();
   await expect(page.getByRole("application")).toHaveCount(0);
-  await expect(page.getByRole("list", { name: "Your photos" }).getByRole("listitem")).toHaveCount(5);
+  await expect(page.getByRole("list", { name: "Your photos" }).getByRole("listitem")).toHaveCount(
+    5,
+  );
 
   await page.evaluate(() => {
     Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
@@ -301,7 +305,9 @@ test("a Bullseye challenge deals a friend the same five, with the sender's ring 
   await page.getByRole("button", { name: "Challenge a friend" }).click();
   await expect(page.getByText(/^Challenge (sent|link copied)/)).toBeVisible();
   const message = await sent();
-  expect(message).toMatch(new RegExp(`^Whereabout · Bullseye: ${total} points, \\d of 5 rings held\\.`));
+  expect(message).toMatch(
+    new RegExp(`^Whereabout · Bullseye: ${total} points, \\d of 5 rings held\\.`),
+  );
   const link = message.split("\n").at(-1)!;
   expect(link).toMatch(
     new RegExp(`/whereabout/bullseye/?\\?challenge=${game.join("\\.")}_44444_\\d+(\\.\\d+){4}$`),
@@ -483,7 +489,10 @@ test("five tight rings held in one game earn the Bullseye stamp, with the bets b
   );
 
   // A whole game on the place every time, on the 250 km ring.
-  await page.getByTestId("stamps-bullseye-intro").getByRole("link", { name: "Bullseye", exact: true }).click();
+  await page
+    .getByTestId("stamps-bullseye-intro")
+    .getByRole("link", { name: "Bullseye", exact: true })
+    .click();
   await expect(page).toHaveURL(/\/bullseye\/?$/);
   const card = page.getByRole("region").filter({ has: page.getByRole("heading", { level: 2 }) });
   let atlasBets = 0;

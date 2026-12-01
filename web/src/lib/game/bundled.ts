@@ -15,6 +15,7 @@ import { matchCountries } from "./matchUp";
 import { nameIds } from "./nameCountry";
 import { groundMap } from "./onTheGround";
 import { pbpCountries } from "./photoByPhoto";
+import { luckIds } from "./pushLuck";
 import { spotIds } from "./spotClue";
 import { thinkIds } from "./thinkAtlas";
 import { trustIds } from "./trustAtlas";
@@ -108,3 +109,9 @@ export const bundledPbpCountries = pbpCountries(
   bundledDeck.streakIds,
   bundledDeck.regions,
 );
+
+/**
+ * The photos Push your luck can deal: those Name the country could deal that Atlas guessed
+ * (`luckIds`). Ids only; the real place and Atlas's read arrive with each photo's record.
+ */
+export const bundledLuckIds = luckIds(bundledRecords, bundledDeck.streakIds, bundledDeck.regions);

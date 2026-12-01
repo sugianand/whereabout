@@ -108,6 +108,11 @@ const BLURBS: Record<QuickMode, { name: string; blurb: string }> = {
     blurb:
       "Two photos: pick the one Atlas placed further from home. Keep going until your first miss, against Atlas's own sureness.",
   },
+  "push-your-luck": {
+    name: "Push your luck",
+    blurb:
+      "Name the continent, then bank it or go on to the country, then to a pin. Each step pays more, a wrong one loses the pot. Five photos against Atlas betting on its own sureness.",
+  },
   "photo-by-photo": {
     name: "Photo by photo",
     blurb:
@@ -277,6 +282,7 @@ export default function QuickGames({
           "fooled-atlas",
           "match-up",
           "photo-by-photo",
+          "push-your-luck",
           "name-country",
           "line-up",
           "close-up",

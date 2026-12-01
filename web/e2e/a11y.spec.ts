@@ -63,6 +63,7 @@ const FIRST_SCREENS = [
   "./fooled-atlas",
   "./match-up",
   "./photo-by-photo",
+  "./push-your-luck",
   "./bullseye/daily",
   "./spot-the-clue/daily",
   "./trust-atlas/daily",
@@ -252,6 +253,24 @@ for (const colorScheme of ["dark", "light"] as const) {
       await page.goto("./map");
       await expect(page.getByTestId("think-read-line")).toBeVisible();
       await expectAccessible(page, "how you read atlas");
+    });
+
+    // Push your luck's names screen, then its answer over the globe after a banked continent.
+    test("push your luck passes axe on its names and its answer", async ({ page }) => {
+      await page.goto("./push-your-luck");
+      await expect(page.getByTestId("luck-continent-1")).toBeEnabled();
+      await expectAccessible(page, "push your luck continents");
+      // The first continent ends the photo when it's wrong, or goes on to the country names.
+      for (let n = 1; n <= 6; n++) {
+        if ((await page.locator("main").getAttribute("data-step")) !== "1") break;
+        await page.getByTestId(`luck-continent-${n}`).click();
+      }
+      if ((await page.locator("main").getAttribute("data-step")) === "2") {
+        await expectAccessible(page, "push your luck countries");
+        await page.getByRole("button", { name: /^Bank/ }).click();
+      }
+      await expect(page.getByTestId("luck-atlas")).toBeVisible();
+      await expectAccessible(page, "push your luck answer");
     });
 
     // Photo by photo's answer card sits under its names; the country then shows on Your map's

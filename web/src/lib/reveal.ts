@@ -81,6 +81,9 @@ export const REFERENCE_FRAME_PX = 800;
  * smaller side of the visible map area; a phone-sized frame zooms out further, since each
  * zoom level halves how much of the planet fits in the same pixels.
  */
+/** The span a reveal with no pins frames around the real place, in kilometres. */
+export const LONE_TRUTH_KM = 1500;
+
 export function revealCamera(
   view: RevealView,
   framePx = REFERENCE_FRAME_PX,
@@ -98,7 +101,9 @@ export function revealCamera(
   const [lng, lat] = path[Math.floor(path.length / 2)];
   return {
     center: { lng: ((((lng + 180) % 360) + 360) % 360) - 180, lat },
-    zoom: zoomForSpan(longestKm, framePx),
+    // With no pin to frame, the real place alone is shown at a country's breadth, not zoomed
+    // all the way in on a dot.
+    zoom: zoomForSpan(view.guesses.length === 0 ? LONE_TRUTH_KM : longestKm, framePx),
   };
 }
 

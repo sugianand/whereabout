@@ -730,12 +730,24 @@ wrong answer at any step loses the whole pot. Atlas plays the same photo from it
 on only while it is sure enough of the next answer, so every photo shows whether its confidence is
 worth betting on. Still the static site with no accounts.
 
-- [ ] Web: Push your luck: `/push-your-luck` deals five photos Atlas guessed; name the continent
+- [x] Web: Push your luck: `/push-your-luck` deals five photos Atlas guessed; name the continent
   from those the game deals, then *Bank* or *Go on* to the country from four on that continent,
   then *Bank* or *Go on* to a pin on the globe; the answer shows the pot, the real place and
   Atlas's run on the same photo (continent and country from its belief, going on only past a set
   sureness, and its own pin); five photos a game, best kept, in the Games menu and the controls
   sheet
+  (`web/src/lib/game/pushLuck.ts`: `luckIds` deals photos Name the country could deal that Atlas
+  guessed; `luckContinents` offers the continents a game deals; a photo's play is the steps
+  answered, whether the last was right and the pin's distance, and `luckPoints` pays 1,000, 3,000
+  or 3,000 plus the pin's points within `PIN_KM`; `atlasLuck` sums Atlas's belief by continent,
+  goes on to the country at `ATLAS_GO` (60%) of the four and pins at `ATLAS_PIN` (50%) overall; a
+  pure `luckReducer`; the best under `whereabout:push-your-luck-best`. A reveal with no pin now
+  frames the real place at a country's breadth (`LONE_TRUTH_KM`) rather than zoomed all the way
+  in. Unit tests for the points, the photos, Atlas's run at every stop and on every real photo,
+  the reducer, the words and the best; component tests bank, lose, pin the real place and play a
+  game by keyboard; e2e on desktop and phone opens it from the Games menu, pins, banks, loses a
+  pot, finds the best in the Games menu and fits a 320px phone; axe on its screens, the controls
+  sheets and the Games menu's 360px check)
 - [ ] Web: today's Push your luck: the same five photos for everyone each UTC day, one try, kept
   after every photo so a reload resumes it, shared as a square per photo by how far it went, on
   Today with a Beat Atlas stamp

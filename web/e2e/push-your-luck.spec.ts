@@ -1,0 +1,181 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { expect, test, type Page } from "@playwright/test";
+
+import { continentOf } from "../src/lib/continents";
+
+const PHOTO = readFileSync(resolve(process.cwd(), "e2e/fixtures/photo.png"));
+type Spot = { lng: number; lat: number };
+const CATALOG = new Map(
+  (
+    JSON.parse(readFileSync(resolve(process.cwd(), "src/data/photos.json"), "utf8")) as ({
+      id: string;
+      country: string;
+    } & Spot)[]
+  ).map((p) => [p.id, p]),
+);
+
+// Kilometres: a language region that reads distances in them.
+test.use({ locale: "de-DE" });
+
+test.beforeEach(async ({ page }) => {
+  await page.route(/wikimedia\.org/, (route) =>
+    route.fulfill({ body: PHOTO, contentType: "image/png" }),
+  );
+});
+
+/** The photo on screen, once its continents can be picked. */
+async function onPhoto(page: Page) {
+  await expect(page.getByTestId("luck-continent-1")).toBeEnabled();
+  const id = (await page.locator("main[data-photo]").getAttribute("data-photo"))!;
+  return CATALOG.get(id)!;
+}
+
+/** Drop the pin with the keyboard and walk it to within a degree of `target` (Shift moves 10°). */
+async function pinNear(page: Page, target: Spot) {
+  await page.getByRole("application", { name: /Globe/ }).focus();
+  await page.keyboard.press("Enter");
+  const status = await page.getByText(/^Your pin: /).innerText();
+  const m = status.match(/([\d.]+)° ([NS]), ([\d.]+)° ([EW])/)!;
+  const lat = Number(m[1]) * (m[2] === "S" ? -1 : 1);
+  const lng = Number(m[3]) * (m[4] === "W" ? -1 : 1);
+  let dx = Math.round(target.lng - lng);
+  if (dx > 180) dx -= 360;
+  if (dx < -180) dx += 360;
+  const dy = Math.round(target.lat - lat);
+  for (const [d, plus, minus] of [
+    [dx, "ArrowRight", "ArrowLeft"],
+    [dy, "ArrowUp", "ArrowDown"],
+  ] as const) {
+    const key = d < 0 ? minus : plus;
+    const n = Math.abs(d);
+    for (let i = 0; i < Math.floor(n / 10); i++) await page.keyboard.press(`Shift+${key}`);
+    for (let i = 0; i < n % 10; i++) await page.keyboard.press(key);
+  }
+}
+
+/** Everything a player taps on the names screen stays inside it. */
+async function expectNamesFit(page: Page, prefix: string, count: number) {
+  const { width, height } = page.viewportSize()!;
+  for (let n = 1; n <= count; n++) {
+    const box = (await page.getByTestId(`${prefix}-${n}`).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(height + 1);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  expect((await page.getByTestId("luck-photo").boundingBox())!.height).toBeGreaterThan(100);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    width,
+  );
+}
+
+test("Push your luck runs a photo to a pin, banks, loses a pot, and keeps the best", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+
+  await page.goto("./");
+  await page.getByRole("button", { name: "Games" }).click();
+  await page
+    .getByRole("dialog", { name: "Ways to play" })
+    .getByRole("link", { name: /^Push your luck/ })
+    .click();
+  await expect(page).toHaveURL(/\/push-your-luck\/?$/, { timeout: 20_000 });
+
+  const main = page.locator("main");
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading", { level: 2 }) });
+  const continent = (c: string) => page.locator(`[data-continent="${c}"]`);
+  const score = page.getByTestId("luck-score");
+
+  // Photo 1: all the way, the pin walked onto the real place.
+  let photo = await onPhoto(page);
+  await expect(page.getByTestId("luck-continent-6")).toBeVisible();
+  await expect(continent("Antarctica")).toHaveCount(0);
+  await expectNamesFit(page, "luck-continent", 6);
+  await continent(continentOf(photo.country)!).click();
+  await expect(main).toHaveAttribute("data-step", "2");
+  await expect(page.getByTestId("luck-pot")).toHaveText("1,000");
+  await expectNamesFit(page, "luck-option", 4);
+  await page.locator(`[data-country="${photo.country}"]`).click();
+  await expect(main).toHaveAttribute("data-step", "3");
+  await expect(page.getByRole("button", { name: "Bank 3,000" })).toBeVisible();
+  await pinNear(page, photo);
+  await page.keyboard.press("g");
+  await expect(card.getByRole("heading", { level: 2 })).toHaveText(/^\+[\d,]+: your pin was/);
+  await expect(page.getByTestId("luck-atlas")).toHaveText(/^Atlas said /);
+  const first = Number((await score.textContent())!.replace(/\D/g, ""));
+  expect(first).toBeGreaterThan(3000);
+  await card.getByRole("button", { name: "Next photo" }).click();
+
+  // Photo 2: bank the continent.
+  photo = await onPhoto(page);
+  await continent(continentOf(photo.country)!).click();
+  await page.getByRole("button", { name: "Bank 1,000" }).click();
+  await expect(card.getByRole("heading", { level: 2 })).toHaveText("Banked 1,000");
+  await card.getByRole("button", { name: "Next photo" }).click();
+
+  // Photo 3: a wrong country loses the pot.
+  photo = await onPhoto(page);
+  await continent(continentOf(photo.country)!).click();
+  await page
+    .locator(`[data-testid^="luck-option-"]:not([data-country="${photo.country}"])`)
+    .first()
+    .click();
+  await expect(card.getByRole("heading", { level: 2 })).toHaveText("Lost the pot: wrong country");
+  await card.getByRole("button", { name: "Next photo" }).click();
+
+  // Photos 4 and 5 by keyboard: the country banked.
+  for (let i = 4; i <= 5; i++) {
+    photo = await onPhoto(page);
+    const c = await continent(continentOf(photo.country)!).getAttribute("aria-keyshortcuts");
+    await page.keyboard.press(c!);
+    const n = await page
+      .locator(`[data-country="${photo.country}"]`)
+      .getAttribute("aria-keyshortcuts");
+    await page.keyboard.press(n!);
+    await expect(main).toHaveAttribute("data-step", "3");
+    await page.keyboard.press("b");
+    await expect(card.getByRole("heading", { level: 2 })).toHaveText("Banked 3,000");
+    await page.keyboard.press("Enter");
+  }
+
+  const total = first + 1000 + 6000;
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    `${total.toLocaleString("en-US")} points`,
+  );
+  await expect(page.getByTestId("luck-row")).toHaveCount(5);
+  await expect(page.getByText("That's your new best!")).toBeVisible();
+  await page.getByRole("button", { name: "Play again" }).click();
+  await onPhoto(page);
+  await page.getByRole("button", { name: "Games" }).click();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Ways to play" })
+      .getByText(/^Best: [\d.,]+ of 40[.,]000 points$/),
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a 320px phone fits the continents, the names, the pin and the answer", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("./push-your-luck");
+  const photo = await onPhoto(page);
+  await expectNamesFit(page, "luck-continent", 6);
+  await page.locator(`[data-continent="${continentOf(photo.country)}"]`).click();
+  await expectNamesFit(page, "luck-option", 4);
+  await page.locator(`[data-country="${photo.country}"]`).click();
+  const bank = page.getByRole("button", { name: /^Bank/ });
+  const box = (await bank.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(320 + 1);
+  expect(box.y + box.height).toBeLessThanOrEqual(568 + 1);
+  await bank.click();
+  const next = page.getByRole("button", { name: "Next photo" });
+  await expect(next).toBeFocused();
+  const nb = (await next.boundingBox())!;
+  expect(nb.y + nb.height).toBeLessThanOrEqual(568 + 1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

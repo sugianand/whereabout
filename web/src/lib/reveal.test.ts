@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   easeOut,
+  LONE_TRUTH_KM,
   revealCamera,
+  zoomForSpan,
   revealLines,
   revealPadding,
   visibleFrame,
@@ -54,6 +56,13 @@ describe("revealCamera", () => {
     const far = revealCamera(view);
     expect(close.zoom).toBeGreaterThan(far.zoom);
     expect(close.zoom).toBeLessThanOrEqual(5.5);
+  });
+
+  it("frames the real place alone at a country's breadth when there is no pin", () => {
+    const lone = revealCamera({ truth: KYOTO, guesses: [] });
+    expect(lone.center).toEqual(KYOTO);
+    expect(lone.zoom).toBeCloseTo(zoomForSpan(LONE_TRUTH_KM), 5);
+    expect(lone.zoom).toBeLessThan(5.5);
   });
 
   it("frames the longest arc: Paris to Kyoto is centred over Asia", () => {

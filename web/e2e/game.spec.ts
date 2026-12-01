@@ -736,10 +736,7 @@ test("on a phone the answer stays in view above the result card", async ({ page 
 test("on a phone a long Wikipedia link keeps to one line beside More, which opens it", async ({
   page,
 }) => {
-  test.skip(
-    (page.viewportSize()?.width ?? 1000) >= 768,
-    "wider screens show the postcard whole",
-  );
+  test.skip((page.viewportSize()?.width ?? 1000) >= 768, "wider screens show the postcard whole");
   // The five photos with the longest article titles, dealt through a challenge link.
   const catalog: { id: string; postcard?: { article?: { title: string } } }[] = JSON.parse(
     readFileSync(resolve(process.cwd(), "src/data/photos.json"), "utf8"),

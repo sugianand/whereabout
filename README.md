@@ -235,6 +235,14 @@ Every guess, in any of the three, also counts toward *How you read Atlas* on You
 pins land from Atlas's on average beside how far Atlas's landed from the real places, overall and by
 the continent each photo was taken on, with how many you read nearer than the truth. Only counts and
 summed distances are kept, never a photo or a pin.
+**Push your luck** (at `/push-your-luck`, in the Games menu) asks three things of each of five
+photos, each riskier and worth more. Name the continent (tap or 1 to 6) to put 1,000 in the pot;
+then *Bank* it (or B), or go on to name the country from four on that continent for 3,000; then
+bank that, or go on with a pin, which adds its points on the main game's curve if it lands within
+1,000 km. A wrong answer at any step loses the pot. Atlas runs the same photo from its own belief:
+the continent it gives the most, then the country only if it gives it 60% of the four names, then
+its own pin only if it gave that country half of everything. The answer shows the real place and
+Atlas's run; the best game of 40,000 is kept in your browser and shown in the Games menu.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

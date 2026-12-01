@@ -30,7 +30,10 @@ async function cachedCounts(page: Page) {
       const name = names.find((n) => n.startsWith(prefix));
       return name ? (await (await caches.open(name)).keys()).length : 0;
     };
-    return { records: await count("whereabout-records-"), photos: await count("whereabout-photos") };
+    return {
+      records: await count("whereabout-records-"),
+      photos: await count("whereabout-photos"),
+    };
   });
 }
 
@@ -56,7 +59,11 @@ test("the game installs: a manifest with its icons, and the app's own icon", asy
   const res = await page.request.get(href!);
   expect(res.ok()).toBe(true);
   const manifest = await res.json();
-  expect(manifest).toMatchObject({ short_name: "Whereabout", display: "standalone", start_url: "./" });
+  expect(manifest).toMatchObject({
+    short_name: "Whereabout",
+    display: "standalone",
+    start_url: "./",
+  });
   for (const icon of manifest.icons as { src: string; type: string }[]) {
     const file = await page.request.get(new URL(icon.src, res.url()).href);
     expect(file.ok(), icon.src).toBe(true);
@@ -83,10 +90,13 @@ test("a started game keeps going without a connection, even through a reload", a
     .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 30_000 })
     .toBe(true);
   await expect
-    .poll(async () => {
-      const { records, photos } = await cachedCounts(page);
-      return records === 5 && photos >= 10;
-    }, { timeout: 30_000 })
+    .poll(
+      async () => {
+        const { records, photos } = await cachedCounts(page);
+        return records === 5 && photos >= 10;
+      },
+      { timeout: 30_000 },
+    )
     .toBe(true);
 
   await playRound(page, 1);
