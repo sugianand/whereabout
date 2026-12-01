@@ -275,8 +275,12 @@ describe("today's Match up", () => {
     ).toBeInTheDocument();
     const rows = screen.getAllByTestId("match-day-board");
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveTextContent(
-      `${NAMES[TODAY[0].ids[0]]}: you said ${NAMES[TODAY[0].ids[1]]}`,
+    // Board 1 was played before the reload, so its places are fetched once the day is over and
+    // can arrive after the result shows: wait for them rather than read the first frame.
+    await waitFor(() =>
+      expect(rows[0]).toHaveTextContent(
+        `${NAMES[TODAY[0].ids[0]]}: you said ${NAMES[TODAY[0].ids[1]]}`,
+      ),
     );
     expect(rows[1]).toHaveTextContent(`${NAMES[TODAY[1].ids[0]]}: right`);
     expect(screen.getByRole("button", { name: "Share today's game" })).toHaveFocus();
