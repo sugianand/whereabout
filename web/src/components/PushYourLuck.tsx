@@ -18,6 +18,16 @@ import { hashSeed, seededShuffle } from "@/lib/game/daily";
 import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import {
+  LUCK_CHALLENGE_PARAM,
+  luckChallengeLine,
+  luckChallengeScore,
+  luckChallengeText,
+  luckFriendWords,
+  luckHeadToHead,
+  parseLuckChallenge,
+  type LuckChallenge,
+} from "@/lib/game/luckChallenge";
+import {
   dailyLuckOrder,
   dailyLuckSeed,
   loadLuckDay,
@@ -44,16 +54,19 @@ import {
   rememberLuck,
   type AtlasLuck,
   type LuckAction,
+  type LuckPlay,
   type LuckResult,
 } from "@/lib/game/pushLuck";
 import { formatDistance, formatPoints, type LngLat } from "@/lib/geo";
 import type { RevealView } from "@/lib/reveal";
+import { sendShare, type ShareOutcome } from "@/lib/share";
 import type { Units } from "@/lib/units";
 import { useUnits } from "@/lib/useUnits";
 
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
+import { HeadToHeadButton } from "./HeadToHeadButton";
 import Globe from "./Globe";
 import PhotoViewer from "./PhotoViewer";
 import UnitsSwitch from "./UnitsSwitch";
@@ -73,6 +86,27 @@ type PushYourLuckProps = {
   daily?: boolean;
   /** For tests: the clock that picks today's game. */
   now?: () => Date;
+};
+
+/** Why a challenge link was set aside for a fresh game. */
+export const LUCK_CHALLENGE_NOTICE = {
+  malformed: "That challenge link was cut short, so here's a fresh game instead.",
+  missing: "That challenge's photos aren't in the game any more, so here's a fresh game instead.",
+} as const;
+
+/** Take the challenge out of the address, so a reload deals a fresh game, not the old link. */
+function dropChallengeParam() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has(LUCK_CHALLENGE_PARAM)) return;
+  url.searchParams.delete(LUCK_CHALLENGE_PARAM);
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+const CHALLENGE_NOTE: Record<ShareOutcome, string> = {
+  shared: "Challenge sent.",
+  copied: "Challenge link copied. Whoever opens it plays these five photos, in the same order.",
+  cancelled: "",
+  failed: "Couldn't copy the link. Your browser blocked the clipboard.",
 };
 
 /** The four country names for a photo in a game seeded `seed`. */
@@ -108,27 +142,48 @@ export default function PushYourLuck({
   const units = useUnits();
   // The day today's game was dealt for, kept when the clock passes midnight mid-game.
   const [day, setDay] = useState<string | null>(null);
+  // A friend's challenge this game answers (src/lib/game/luckChallenge.ts): their photos, names
+  // and how far they went on each, shown once you have finished that photo.
+  const [challenge, setChallenge] = useState<LuckChallenge | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const start = useCallback(() => {
-    if (daily) {
-      const today = runToday(now?.());
-      const order = dailyLuckOrder(ids, today);
-      setDay(today);
-      setSeed(dailyLuckSeed(today));
-      dispatch({ type: "start", order, from: luckResume(order, loadLuckDay(today)?.results) });
-      return;
-    }
-    const stored = loadBestLuck();
-    setBest(stored);
-    setBestBefore(stored);
-    const next = Math.floor((random ?? Math.random)() * 2 ** 32);
-    setSeed(next);
-    dispatch({ type: "start", order: seededShuffle([...ids], next).slice(0, LUCK_PHOTOS) });
-  }, [daily, ids, now, random]);
+  /** Deal a game; `fromLink` takes up a challenge the address carries, as the page opens. */
+  const start = useCallback(
+    (fromLink = false) => {
+      if (daily) {
+        const today = runToday(now?.());
+        const order = dailyLuckOrder(ids, today);
+        setDay(today);
+        setSeed(dailyLuckSeed(today));
+        dispatch({ type: "start", order, from: luckResume(order, loadLuckDay(today)?.results) });
+        return;
+      }
+      const stored = loadBestLuck();
+      setBest(stored);
+      setBestBefore(stored);
+      const value = fromLink
+        ? new URLSearchParams(window.location.search).get(LUCK_CHALLENGE_PARAM)
+        : null;
+      const linked = value === null ? null : parseLuckChallenge(value, ids);
+      setNotice(linked && !linked.ok ? LUCK_CHALLENGE_NOTICE[linked.reason] : null);
+      if (linked?.ok) {
+        setChallenge(linked.challenge);
+        setSeed(linked.challenge.seed);
+        dispatch({ type: "start", order: linked.challenge.ids });
+        return;
+      }
+      setChallenge(null);
+      dropChallengeParam();
+      const next = Math.floor((random ?? Math.random)() * 2 ** 32);
+      setSeed(next);
+      dispatch({ type: "start", order: seededShuffle([...ids], next).slice(0, LUCK_PHOTOS) });
+    },
+    [daily, ids, now, random],
+  );
 
   // The game is dealt in the browser after hydration, never at build time.
   useEffect(() => {
-    const id = requestAnimationFrame(() => start());
+    const id = requestAnimationFrame(() => start(true));
     return () => cancelAnimationFrame(id);
   }, [start]);
 
@@ -228,10 +283,13 @@ export default function PushYourLuck({
 
   const next = useCallback(() => {
     const after = luckReducer(state, { type: "next" });
-    // Today's game is played once for the day, apart from the free games' best.
-    if (after.phase === "finished" && !day) setBest(rememberLuck(luckTotals(after.results).you));
+    // Today's game is played once for the day, apart from the free games' best, and a friend's
+    // challenge never counts as one: its photos were picked by someone who had seen them.
+    if (after.phase === "finished" && !day && !challenge) {
+      setBest(rememberLuck(luckTotals(after.results).you));
+    }
     dispatch({ type: "next" });
-  }, [day, state]);
+  }, [challenge, day, state]);
 
   // 1 to 6 name the continent, 1 to 4 the country; B banks; G guesses with a pin. Attached
   // before paint, so a key pressed the moment the names appear is never lost.
@@ -276,9 +334,13 @@ export default function PushYourLuck({
       <Finished
         results={state.phase === "finished" ? state.results : []}
         best={best}
-        newBest={state.phase === "finished" && luckTotals(state.results).you > bestBefore}
+        newBest={
+          !challenge && state.phase === "finished" && luckTotals(state.results).you > bestBefore
+        }
         units={units}
-        onAgain={start}
+        seed={seed}
+        challenge={challenge}
+        onAgain={() => start()}
       />
     );
   }
@@ -315,6 +377,11 @@ export default function PushYourLuck({
                 ? `Bank ${formatPoints(CONTINENT_POT)}, or name the country for ${formatPoints(COUNTRY_POT)}.`
                 : `Bank ${formatPoints(COUNTRY_POT)}, or pin it: within ${formatDistance(PIN_KM, units)} adds the pin's points.`}
         </p>
+        {challenge && (
+          <p className="text-sm text-chalk-dim" data-testid="luck-challenge">
+            {`A friend's challenge: ${formatPoints(luckChallengeScore(challenge))} to beat`}
+          </p>
+        )}
         <div className="pointer-events-auto mt-2 flex items-center gap-2">
           <GamesMenu screen="push-your-luck" streakHref="/streak" />
           <ControlsHelp screen="push-your-luck" />
@@ -354,7 +421,15 @@ export default function PushYourLuck({
               </dd>
             </div>
           )}
-          {!daily && (
+          {challenge && (
+            <div className="flex justify-end gap-1.5">
+              <dt>Friend</dt>
+              <dd className="tabular text-flare" data-testid="luck-friend-score">
+                {formatPoints(luckChallengeScore(challenge, results.length))}
+              </dd>
+            </div>
+          )}
+          {!daily && !challenge && (
             <div className="flex justify-end gap-1.5">
               <dt>Best</dt>
               <dd className="tabular">{formatPoints(best)}</dd>
@@ -380,10 +455,19 @@ export default function PushYourLuck({
     />
   );
 
-  const errorLine = error && (
-    <p role="alert" className="px-4 pt-2 text-center text-sm text-flare">
-      {error}
-    </p>
+  const errorLine = (
+    <>
+      {notice && playing && results.length === 0 && step === 1 && (
+        <p role="status" className="px-4 pt-2 text-center text-sm text-chalk-dim">
+          {notice}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="px-4 pt-2 text-center text-sm text-flare">
+          {error}
+        </p>
+      )}
+    </>
   );
 
   // The continent and the country: the photo over a grid of names, like Name the country.
@@ -485,6 +569,7 @@ export default function PushYourLuck({
             record={current}
             units={units}
             last={answered.index + 1 >= answered.order.length}
+            friend={challenge?.plays[answered.index] ?? null}
             onNext={next}
           />
         </div>
@@ -565,12 +650,15 @@ function AnswerCard({
   record,
   units,
   last,
+  friend,
   onNext,
 }: {
   result: LuckResult;
   record: GameRecord;
   units: Units;
   last: boolean;
+  /** On a friend's challenge: how far they went on this photo, shown once you've finished it. */
+  friend: LuckPlay | null;
   onNext: () => void;
 }) {
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -597,6 +685,12 @@ function AnswerCard({
       <p className="mt-2 text-sm text-chalk-dim" data-testid="luck-atlas">
         {atlasLuckLine(result.atlas, units)}
       </p>
+      {friend && (
+        <p className="mt-1 text-sm text-chalk-dim" data-testid="luck-friend">
+          <span className="text-flare">Friend</span>
+          {`: ${luckFriendWords(friend, units)}.`}
+        </p>
+      )}
       <div className="mt-4 flex items-center gap-4 md:mt-5">
         <button
           ref={nextRef}
@@ -620,7 +714,16 @@ function AnswerCard({
 }
 
 /** Each photo of a game: how far you went and what it paid, and Atlas's run. */
-function PhotoList({ results, units }: { results: readonly LuckResult[]; units: Units }) {
+function PhotoList({
+  results,
+  units,
+  friend = null,
+}: {
+  results: readonly LuckResult[];
+  units: Units;
+  /** On a friend's challenge: their run on each photo, listed under yours. */
+  friend?: LuckChallenge | null;
+}) {
   return (
     <ol className="mt-6 space-y-2" aria-label="Your photos">
       {results.map((r, i) => (
@@ -630,6 +733,12 @@ function PhotoList({ results, units }: { results: readonly LuckResult[]; units: 
             <span className="tabular shrink-0 font-semibold">{formatPoints(r.points)}</span>
           </span>
           <span className="block text-chalk-dim">{atlasLuckLine(r.atlas, units)}</span>
+          {friend?.plays[i] && (
+            <span className="block text-chalk-dim">
+              <span className="text-flare">Friend</span>
+              {`: ${luckFriendWords(friend.plays[i], units)}.`}
+            </span>
+          )}
         </li>
       ))}
     </ol>
@@ -670,12 +779,18 @@ function Finished({
   best,
   newBest,
   units,
+  seed,
+  challenge,
   onAgain,
 }: {
   results: readonly LuckResult[];
   best: number;
   newBest: boolean;
   units: Units;
+  /** The game's seed, for a challenge link. */
+  seed: number;
+  /** The friend's challenge this game answered, if it was one. */
+  challenge: LuckChallenge | null;
   onAgain: () => void;
 }) {
   const none = results.length === 0;
@@ -694,13 +809,20 @@ function Finished({
         <>
           <p className="mt-4 text-lg text-chalk-dim" data-testid="luck-final">
             {`${luckVerdict(you, atlas)}: ${formatPoints(you)} to Atlas's ${formatPoints(atlas)}, of ${formatPoints(results.length * LUCK_PHOTO_MAX)}. You took ${allTheWay} of ${results.length} all the way, Atlas ${atlasAllTheWay}. `}
-            {newBest
-              ? "That's your new best!"
-              : best > 0
-                ? `Your best is ${formatPoints(best)}.`
-                : ""}
+            {challenge
+              ? ""
+              : newBest
+                ? "That's your new best!"
+                : best > 0
+                  ? `Your best is ${formatPoints(best)}.`
+                  : ""}
           </p>
-          <PhotoList results={results} units={units} />
+          {challenge && (
+            <p className="mt-2 text-chalk" data-testid="luck-challenge-line">
+              {luckChallengeLine(results, challenge)}
+            </p>
+          )}
+          <PhotoList results={results} units={units} friend={challenge} />
         </>
       )}
       <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -710,13 +832,60 @@ function Finished({
             onClick={onAgain}
             className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
           >
-            Play again
+            {challenge ? "Play a fresh game" : "Play again"}
           </button>
+        )}
+        {results.length === LUCK_PHOTOS && (
+          <ChallengeButton seed={seed} results={results} answering={challenge} />
         )}
         <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
           Back to the main game
         </Link>
       </div>
     </main>
+  );
+}
+
+/**
+ * Challenge a friend from a whole free game (src/lib/game/luckChallenge.ts): a link to the same
+ * five photos and names with how far you went on each. Answering a challenge, it sends one back,
+ * with the head-to-head picture beside it.
+ */
+function ChallengeButton({
+  seed,
+  results,
+  answering,
+}: {
+  seed: number;
+  results: readonly LuckResult[];
+  answering: LuckChallenge | null;
+}) {
+  const [sent, setSent] = useState("");
+  const text = () => luckChallengeText(seed, results, window.location.href, answering ?? undefined);
+  async function send() {
+    setSent(CHALLENGE_NOTE[await sendShare(text(), navigator)]);
+  }
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="flex flex-wrap gap-x-3 gap-y-2">
+        <button
+          type="button"
+          onClick={send}
+          className="rounded-full border-2 border-gold px-5 py-2.5 font-semibold text-gold transition hover:bg-gold/10"
+        >
+          {answering ? "Send yours back" : "Challenge a friend"}
+        </button>
+        {answering && (
+          <HeadToHeadButton
+            headToHead={luckHeadToHead(results, answering, window.location.href)}
+            replyText={text}
+            onNote={setSent}
+          />
+        )}
+      </span>
+      <span role="status" className={sent ? "mt-1 text-xs text-chalk-dim" : "sr-only"}>
+        {sent}
+      </span>
+    </span>
   );
 }

@@ -1,15 +1,16 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { continentOf } from "@/lib/continents";
 import { bundledById, bundledLuckIds } from "@/lib/game/bundled";
 import { seededShuffle } from "@/lib/game/daily";
+import { encodeLuckChallenge } from "@/lib/game/luckChallenge";
 import { dailyLuckOrder, loadLuckDay } from "@/lib/game/luckDaily";
 import { BEST_LUCK_KEY, LUCK_PHOTOS } from "@/lib/game/pushLuck";
 import { bundledGame } from "@/test/deck";
 import { FakeMap, resetFakes } from "@/test/maplibre-mock";
 
-import PushYourLuck from "./PushYourLuck";
+import PushYourLuck, { LUCK_CHALLENGE_NOTICE, luckOptions } from "./PushYourLuck";
 
 vi.mock("maplibre-gl", async () => (await import("@/test/maplibre-mock")).maplibreMock);
 
@@ -246,5 +247,100 @@ describe("today's Push your luck", () => {
       await screen.findByRole("heading", { level: 1, name: "5,000 points" }),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("luck-continent-1")).toBeNull();
+  });
+});
+
+describe("a Push your luck challenge", () => {
+  const FRIEND_SEED = 987654321;
+  const LINKED = seededShuffle([...bundledLuckIds], 7)
+    .slice(0, LUCK_PHOTOS)
+    .map((id) => bundledById.get(id)!);
+  // The friend banked the continent on every photo but the last, where they lost the pot.
+  const VALUE = encodeLuckChallenge({
+    seed: FRIEND_SEED,
+    ids: LINKED.map((r) => r.photo.id),
+    plays: [1, 1, 1, 1, 0].map((r) => ({ went: 1 as const, right: r === 1, km: null })),
+  });
+
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("deals the friend's photos and names, shows their run once you've finished, and sends yours back", async () => {
+    const sent = useClipboard();
+    window.history.replaceState(null, "", `/push-your-luck?challenge=${VALUE}`);
+    await setup();
+    for (const [i, record] of LINKED.entries()) {
+      await waitFor(() =>
+        expect(document.querySelector("main")).toHaveAttribute("data-photo", record.photo.id),
+      );
+      await waitFor(() => expect(screen.getByTestId("luck-continent-1")).toBeEnabled());
+      if (i === 0) {
+        expect(screen.getByTestId("luck-challenge")).toHaveTextContent(
+          "A friend's challenge: 4,000 to beat",
+        );
+        expect(screen.queryByText("Best")).toBeNull();
+      }
+      fireEvent.click(
+        document.querySelector(`[data-continent="${continentOf(record.photo.country)}"]`)!,
+      );
+      // The same four names the friend saw, from their seed.
+      expect(
+        screen.getAllByTestId(/^luck-option-/).map((b) => b.getAttribute("data-country")),
+      ).toEqual(
+        luckOptions(
+          record.photo.country,
+          bundledGame.deck.countryPool,
+          FRIEND_SEED,
+          record.photo.id,
+        ),
+      );
+      expect(screen.queryByTestId("luck-friend")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Bank 1,000" }));
+      expect(await screen.findByTestId("luck-friend")).toHaveTextContent(
+        i === 4 ? "Friend: lost the pot at the continent." : "Friend: banked 1,000.",
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: i === 4 ? "See the result" : "Next photo" }),
+      );
+    }
+    expect(await screen.findByTestId("luck-challenge-line")).toHaveTextContent(
+      "You beat your friend's 4,000 by 1,000.",
+    );
+    expect(screen.queryByText("That's your new best!")).toBeNull();
+    expect(localStorage.getItem(BEST_LUCK_KEY)).toBeNull();
+    expect(screen.getByRole("button", { name: "Share head to head" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Send yours back" }));
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    const lines = sent.text.split("\n");
+    expect(lines[1]).toBe("That beats your 4,000. Your turn to push it.");
+    expect(lines[2]).toBe(
+      `http://localhost:3000/push-your-luck?challenge=${VALUE.replace("1r.1r.1r.1r.1w", "1r.1r.1r.1r.1r")}`,
+    );
+  });
+
+  it("sets a broken link aside for a fresh game, saying why", async () => {
+    window.history.replaceState(null, "", "/push-your-luck?challenge=nope");
+    await setup();
+    expect(await screen.findByText(LUCK_CHALLENGE_NOTICE.malformed)).toBeInTheDocument();
+    expect(screen.queryByTestId("luck-challenge")).toBeNull();
+    expect(window.location.search).toBe("");
+  });
+
+  it("offers a challenge from a whole free game", async () => {
+    const sent = useClipboard();
+    await setup();
+    for (let i = 0; i < LUCK_PHOTOS; i++) {
+      await onPhoto(i);
+      fireEvent.click(continentButton(i));
+      fireEvent.click(screen.getByRole("button", { name: "Bank 1,000" }));
+      fireEvent.click(
+        await screen.findByRole("button", { name: i === 4 ? "See the result" : "Next photo" }),
+      );
+    }
+    fireEvent.click(await screen.findByRole("button", { name: "Challenge a friend" }));
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    expect(sent.text).toContain(
+      `?challenge=0_${ORDER.map((r) => r.photo.id).join(".")}_1r.1r.1r.1r.1r`,
+    );
   });
 });

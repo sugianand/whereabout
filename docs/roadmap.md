@@ -763,9 +763,18 @@ worth betting on. Still the static site with no accounts.
   remount and finish and share the day; e2e on desktop and phone plays the day from the free
   game's link across a reload, shares it, finds it not dealt again and fits 320px; Today's and
   Stamps' full days seed it; axe on the new page)
-- [ ] Web: challenge a friend to Push your luck: the same photos from a link with how far the
+- [x] Web: challenge a friend to Push your luck: the same photos from a link with how far the
   sender went and what they banked, shown after yours on each answer, *Send yours back* and a
   head-to-head picture
+  (`web/src/lib/game/luckChallenge.ts`: `?challenge=<seed>_<5 photo ids>_<plays>`, a play being
+  `1r`/`1w`/`2r`/`2w` for a run that stopped at the continent or country, or `p` and the pin's
+  distance in tenths of a km; the seed gives the same names through `luckOptions`; the points and
+  a pin's rightness come from the play, never the link; a stale link is set aside with a notice.
+  Unit tests for the link both ways, junk, stale photos, pins either side of 1,000 km, the points,
+  the lines and the head-to-head; component tests play a link to its end, send one back, set a
+  broken one aside and offer one from a free game; e2e on desktop and phone sends a link from a
+  free game and plays it in a second page with the same photos and names, the sender's run after
+  each answer, and fits 320px)
 - [ ] Web: when to stop on Your map: over every Push your luck photo, how often going on paid at
   each step, yours beside Atlas's, and what banking at each step would have scored
 - [ ] Web: Push your luck stamps: one for a game where every photo went all the way and paid, and

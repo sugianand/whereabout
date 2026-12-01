@@ -257,3 +257,92 @@ test("today's Push your luck deals the day's five once, picks up after a reload,
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   expect(errors).toEqual([]);
 });
+
+test("a challenge link deals a friend the same photos and names, with the sender's run after theirs", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const useClipboard = (p: Page) =>
+    p.evaluate(() => {
+      Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async (t: string) => void ((window as unknown as { sent: string }).sent = t),
+        },
+        configurable: true,
+      });
+    });
+  const sentText = (p: Page) => p.evaluate(() => (window as unknown as { sent: string }).sent);
+  /** Name the continent right, then bank it or the country after it. */
+  const play = async (p: Page, country: boolean) => {
+    const photo = await onPhoto(p);
+    await p.locator(`[data-continent="${continentOf(photo.country)}"]`).click();
+    const names = await p
+      .locator('[data-testid^="luck-option-"]')
+      .evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.country!));
+    if (country) {
+      await p.locator(`[data-country="${photo.country}"]`).click();
+      await p.getByRole("button", { name: "Bank 3,000" }).click();
+    } else {
+      await p.getByRole("button", { name: "Bank 1,000" }).click();
+    }
+    return { id: photo.id, names };
+  };
+
+  // The sender banks every continent.
+  await page.goto("./push-your-luck");
+  const dealt: { id: string; names: string[] }[] = [];
+  for (let i = 0; i < 5; i++) {
+    dealt.push(await play(page, false));
+    await page.getByRole("button", { name: i === 4 ? "See the result" : "Next photo" }).click();
+  }
+  await expect(page.getByRole("heading", { name: "5,000 points" })).toBeVisible();
+  await useClipboard(page);
+  await page.getByRole("button", { name: "Challenge a friend" }).click();
+  await expect(page.getByText(/^Challenge link copied/)).toBeVisible();
+  const link = (await sentText(page)).split("\n").at(-1)!;
+  expect(link).toMatch(
+    /\/whereabout\/push-your-luck\/?\?challenge=\d+_[\w.-]+_1r\.1r\.1r\.1r\.1r$/,
+  );
+
+  // The friend, in a browser of their own, gets the same five, names alike, and banks countries.
+  const friend = await browser.newPage({ viewport: page.viewportSize()!, locale: "de-DE" });
+  friend.on("pageerror", (e) => errors.push(e.message));
+  await friend.route(/wikimedia\.org/, (route) =>
+    route.fulfill({ body: PHOTO, contentType: "image/png" }),
+  );
+  await friend.goto(link);
+  await expect(friend.getByTestId("luck-challenge")).toHaveText(
+    "A friend's challenge: 5,000 to beat",
+  );
+  for (let i = 0; i < 5; i++) {
+    await expect(friend.locator("main")).toHaveAttribute("data-photo", dealt[i]!.id);
+    const { names } = await play(friend, true);
+    expect(names).toEqual(dealt[i]!.names);
+    await expect(friend.getByTestId("luck-friend")).toHaveText("Friend: banked 1,000.");
+    await friend.getByRole("button", { name: i === 4 ? "See the result" : "Next photo" }).click();
+  }
+  await expect(friend.getByRole("heading", { name: "15,000 points" })).toBeVisible();
+  await expect(friend.getByTestId("luck-challenge-line")).toHaveText(
+    "You beat your friend's 5,000 by 10,000.",
+  );
+  await expect(friend.getByRole("button", { name: "Share head to head" })).toBeVisible();
+  await useClipboard(friend);
+  await friend.getByRole("button", { name: "Send yours back" }).click();
+  const back = await sentText(friend);
+  expect(back.split("\n")[1]).toBe("That beats your 5,000. Your turn to push it.");
+  expect(back).toMatch(/_2r\.2r\.2r\.2r\.2r$/);
+  expect(
+    await friend.evaluate(() => localStorage.getItem("whereabout:push-your-luck-best")),
+  ).toBeNull();
+
+  await friend.setViewportSize({ width: 320, height: 640 });
+  expect(await friend.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    320,
+  );
+  await friend.close();
+  expect(errors).toEqual([]);
+});

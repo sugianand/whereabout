@@ -249,6 +249,13 @@ ends, so a reload picks up at the next one and can't take an answer back; both s
 whether a pin was within 1,000 km, are worked out again from what was kept rather than read from
 storage. Today sets your points against Atlas's for a *Beat Atlas* stamp, and the share line is
 both scores, the photos taken all the way and a square a photo by how far it went, naming no place.
+After a whole free game, *Challenge a friend* sends a link to the same five photos and the same
+country names, with how far you went on each: a continent or country banked or lost, or a pin's
+distance to a tenth of a kilometre. The friend's points to beat, and whether a pin kept the pot,
+are worked out from that rather than read from the link, and a link whose photos aren't dealt any
+more is set aside for a fresh game. The friend sees your run on each photo once they have finished
+it; the end says who won and offers *Send yours back* and a head-to-head picture. A challenge never
+counts as a best.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down
