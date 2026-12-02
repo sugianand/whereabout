@@ -182,3 +182,88 @@ test("? lists Second opinion's controls, K keeps Atlas's pin and Enter moves on"
   await page.keyboard.press("Enter");
   await expect(page.getByText("Second opinion: photo 2 of 5")).toBeVisible();
 });
+
+test("today's Second opinion deals the day's five once, picks up after a reload, and shares squares", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const today = new Date().toISOString().slice(0, 10);
+  const keep = async (i: number) => {
+    await expect(page.getByText(`Second opinion, today: photo ${i} of 5`)).toBeVisible();
+    await onScreen(page);
+    await page.getByRole("button", { name: "Keep Atlas's pin" }).click();
+    await expect(card(page).getByTestId("second-verdict")).toHaveText("You kept Atlas's pin");
+    return points(await card(page).getByRole("heading", { level: 2 }).innerText());
+  };
+
+  // The free game links to today's.
+  await page.goto("./second-opinion");
+  await onScreen(page);
+  await page.getByRole("link", { name: "Today's game" }).click();
+  await expect(page).toHaveURL(/\/second-opinion\/daily\/?$/, { timeout: 20_000 });
+  await onScreen(page);
+  const first = await page.locator("main[data-photo]").getAttribute("data-photo");
+
+  // Everyone on one day gets the same photos: a fresh player is dealt the same first one.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await onScreen(page);
+  expect(await page.locator("main[data-photo]").getAttribute("data-photo")).toBe(first);
+
+  // Photo 1 kept; once it ends, a reload can't take it back.
+  let total = await keep(1);
+  await page.reload();
+  await expect(page.getByText("Second opinion, today: photo 2 of 5")).toBeVisible();
+  await expect(page.getByTestId("second-score")).toHaveText(total.toLocaleString("en-US"));
+  await expect(page.getByText("Best", { exact: true })).toHaveCount(0);
+
+  for (let i = 2; i <= 5; i++) {
+    total += await keep(i);
+    await card(page)
+      .getByRole("button", { name: i === 5 ? "See your score" : "Next photo" })
+      .click();
+  }
+
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText(/ points$/);
+  const shown = await heading.innerText();
+  await page.reload();
+  await expect(heading).toHaveText(shown);
+  await expect(
+    page.getByText(/You kept all 5 of Atlas's pins\. The next game is dealt in/),
+  ).toBeVisible();
+  await expect(page.getByTestId("second-row")).toHaveCount(5);
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (t: string) => void ((window as unknown as { sent: string }).sent = t),
+      },
+      configurable: true,
+    });
+  });
+  await page.getByRole("button", { name: "Share today's game" }).click();
+  await expect(page.getByText("Result copied. Paste it anywhere.")).toBeVisible();
+  const sent = await page.evaluate(() => (window as unknown as { sent: string }).sent);
+  expect(sent).toMatch(
+    new RegExp(
+      `^Whereabout · Second opinion · ${today}\\n🤝 [\\d,]+ of 25,000 · Atlas [\\d,]+\\nMoved 0 of 5, 0 nearer\\n🟦🟦🟦🟦🟦\\n`,
+    ),
+  );
+  // Kept pins score exactly Atlas's, so both totals match.
+  const [, you, atlas] = sent.match(/🤝 ([\d,]+) of 25,000 · Atlas ([\d,]+)/)!;
+  expect(you).toBe(atlas);
+  expect(sent).toMatch(/\/whereabout\/second-opinion\/daily\/?$/);
+  expect(await page.evaluate(() => localStorage.getItem("whereabout:second-opinion-best"))).toBe(
+    null,
+  );
+
+  // The result fits a 320px phone.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(page.getByRole("button", { name: "Share today's game" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  expect(errors).toEqual([]);
+});

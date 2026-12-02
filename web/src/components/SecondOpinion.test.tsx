@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { seededShuffle } from "@/lib/game/daily";
 import type { GameRecord } from "@/lib/game/deck";
+import { dailySecondOrder, loadSecondDay } from "@/lib/game/secondDaily";
 import { BEST_SECOND_KEY } from "@/lib/game/secondOpinion";
 import type { CatalogPhoto } from "@/lib/game/types";
 import { haversineKm, scoreDistance } from "@/lib/geo";
@@ -189,5 +190,110 @@ describe("Second opinion", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "No photos to play yet" }),
     ).toBeInTheDocument();
+  });
+});
+
+function useClipboard() {
+  const sent = { text: "" };
+  Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+  Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: async (t: string) => void (sent.text = t) },
+    configurable: true,
+  });
+  return sent;
+}
+
+describe("today's Second opinion", () => {
+  const DAY = "2026-12-04";
+  const now = () => new Date(`${DAY}T12:00:00Z`);
+  const today = dailySecondOrder(IDS, DAY).map((id) => byId.get(id)!);
+
+  async function setupDay() {
+    const game = gameFor(RECORDS);
+    render(
+      <SecondOpinion deck={game.deck} ids={IDS} loadRecords={game.loadRecords} daily now={now} />,
+    );
+    await waitFor(() => expect(FakeMap.instances.length).toBeGreaterThan(0));
+    const map = FakeMap.instances.at(-1)!;
+    act(() => map.emit("load"));
+    return map;
+  }
+
+  async function onDay(i: number) {
+    await waitFor(() =>
+      expect(document.querySelector("main")).toHaveAttribute("data-photo", today[i]!.photo.id),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Keep Atlas's pin" })).toBeEnabled(),
+    );
+  }
+
+  it("deals the day's photos and picks up after a reload at the next one", async () => {
+    await setupDay();
+    await onDay(0);
+    expect(screen.getByText("Second opinion, today: photo 1 of 5")).toBeInTheDocument();
+    expect(screen.queryByText("Best")).toBeNull();
+    expect(screen.getByRole("link", { name: "Free games" })).toHaveAttribute(
+      "href",
+      "/second-opinion",
+    );
+    fireEvent.keyDown(window, { key: "k" });
+    await screen.findByRole("region");
+    const points = atlasPoints(today[0]!);
+    expect(loadSecondDay(DAY)?.results).toMatchObject([
+      { id: today[0]!.photo.id, kept: true, score: points },
+    ]);
+
+    cleanup();
+    await setupDay();
+    await onDay(1);
+    expect(screen.getByText("Second opinion, today: photo 2 of 5")).toBeInTheDocument();
+    expect(screen.getByTestId("second-score")).toHaveTextContent(fmt(points));
+  });
+
+  it("ends in the day's result with a share of squares, never dealt again, the free best untouched", async () => {
+    const sent = useClipboard();
+    const map = await setupDay();
+    for (let i = 0; i < 5; i++) {
+      await onDay(i);
+      const r = today[i]!;
+      // On the real place for the first two; Atlas's pin kept for the rest.
+      if (i < 2) {
+        act(() => map.click(r.photo.lng, r.photo.lat));
+        fireEvent.click(screen.getByRole("button", { name: "Guess with your pin" }));
+      } else {
+        fireEvent.click(screen.getByRole("button", { name: "Keep Atlas's pin" }));
+      }
+      const card = await screen.findByRole("region");
+      fireEvent.click(within(card).getByRole("button", { name: /Next photo|See your score/ }));
+    }
+    const total = 10000 + today.slice(2).reduce((t, r) => t + atlasPoints(r), 0);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: `${fmt(total)} points` }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /You moved 2 of 5 pins: 2 landed nearer than Atlas's, 0 further\. The next game is dealt/,
+      ),
+    ).toBeInTheDocument();
+    const share = screen.getByRole("button", { name: "Share today's game" });
+    expect(share).toHaveFocus();
+    expect(screen.getAllByTestId("second-row")).toHaveLength(5);
+    expect(localStorage.getItem(BEST_SECOND_KEY)).toBeNull();
+
+    fireEvent.click(share);
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    const lines = sent.text.split("\n");
+    expect(lines[0]).toBe(`Whereabout · Second opinion · ${DAY}`);
+    expect(lines[1]).toMatch(new RegExp(`^🤝 ${fmt(total)} of 25,000 · Atlas [\\d,]+$`));
+    expect(lines.slice(2, 4)).toEqual(["Moved 2 of 5, 2 nearer", "🟩🟩🟦🟦🟦"]);
+    for (const { photo } of today) expect(sent.text).not.toContain(photo.place);
+
+    cleanup();
+    await setupDay();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: `${fmt(total)} points` }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Keep Atlas's pin" })).toBeNull();
   });
 });

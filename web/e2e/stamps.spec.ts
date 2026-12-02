@@ -144,6 +144,18 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
       keep("whereabout:push-your-luck-daily", {
         results: ["a", "b", "c", "d", "e"].map(continentBanked),
       });
+      // And Second opinion from 2026-12-04 on: every one of Atlas's pins kept.
+      const keptPin = (id: string) => ({
+        id,
+        at: { lng: 0, lat: 0 },
+        atlas: { lng: 0, lat: 0 },
+        kept: true,
+        km: 100,
+        atlasKm: 100,
+      });
+      keep("whereabout:second-opinion-daily", {
+        results: ["a", "b", "c", "d", "e"].map(keptPin),
+      });
     },
     { played: [pin("p1", "AU", 900), pin("p2", "NZ", 120), pin("p3", "PF", 3000)], day: yesterday },
   );

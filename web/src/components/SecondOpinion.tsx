@@ -5,7 +5,15 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 
 import { ROUND_KEYS, isShortcut } from "@/lib/controls";
 import { seededShuffle } from "@/lib/game/daily";
+import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
+import {
+  dailySecondOrder,
+  loadSecondDay,
+  rememberSecondDay,
+  secondDailyShare,
+  secondResume,
+} from "@/lib/game/secondDaily";
 import {
   SECOND_PHOTOS,
   SECOND_PHOTO_POINTS,
@@ -22,6 +30,7 @@ import {
   secondVerdict,
   secondVerdictLine,
   secondYouLine,
+  type SecondAction,
   type SecondRound,
 } from "@/lib/game/secondOpinion";
 import { formatDistance, formatPoints, type LngLat } from "@/lib/geo";
@@ -30,6 +39,7 @@ import type { Units } from "@/lib/units";
 import { useUnits } from "@/lib/useUnits";
 
 import ControlsHelp from "./ControlsHelp";
+import { DailyRunResult } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
 import Globe from "./Globe";
 import PhotoViewer from "./PhotoViewer";
@@ -46,6 +56,13 @@ type SecondOpinionProps = {
   loadRecords?: (ids: string[]) => Promise<GameRecord[]>;
   /** For tests: the randomness that shuffles each game. */
   random?: () => number;
+  /**
+   * Today's game (src/lib/game/secondDaily.ts): the day's five photos, one try a day, picked back
+   * up after a reload at the first photo not yet played.
+   */
+  daily?: boolean;
+  /** For tests: the clock that picks today's game. */
+  now?: () => Date;
 };
 
 /**
@@ -53,7 +70,14 @@ type SecondOpinionProps = {
  * from the start. Keep it, or drop your own; each pin scores by its distance to the real place,
  * against Atlas's.
  */
-export default function SecondOpinion({ deck, ids, loadRecords, random }: SecondOpinionProps) {
+export default function SecondOpinion({
+  deck,
+  ids,
+  loadRecords,
+  random,
+  daily = false,
+  now,
+}: SecondOpinionProps) {
   const [state, dispatch] = useReducer(secondReducer, initialSecond);
   const [best, setBest] = useState(0);
   // The best before this game, so the end screen can say when it was beaten.
@@ -61,14 +85,23 @@ export default function SecondOpinion({ deck, ids, loadRecords, random }: Second
   const [records, setRecords] = useState<ReadonlyMap<string, GameRecord>>(() => new Map());
   const [error, setError] = useState<string | null>(null);
   const units = useUnits();
+  // The day today's game was dealt for, kept when the clock passes midnight mid-game.
+  const [day, setDay] = useState<string | null>(null);
 
   const start = useCallback(() => {
+    if (daily) {
+      const today = runToday(now?.());
+      const order = dailySecondOrder(ids, today);
+      setDay(today);
+      dispatch({ type: "start", order, from: secondResume(order, loadSecondDay(today)?.results) });
+      return;
+    }
     const stored = loadBestSecond();
     setBest(stored);
     setBestBefore(stored);
     const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
     dispatch({ type: "start", order: seededShuffle([...ids], seed).slice(0, SECOND_PHOTOS) });
-  }, [ids, random]);
+  }, [daily, ids, now, random]);
 
   // The order is shuffled in the browser after hydration, never at build time.
   useEffect(() => {
@@ -124,16 +157,25 @@ export default function SecondOpinion({ deck, ids, loadRecords, random }: Second
       // Every photo dealt was pinned by Atlas; a record without a pin can't be scored.
       if (!guessing || !current?.atlas) return;
       if (type === "guess" && !guessing.pin) return;
-      dispatch({ type, atlas: current.atlas, truth: current.photo });
+      const action: SecondAction = { type, atlas: current.atlas, truth: current.photo };
+      // Today's photos are kept the moment each one ends, so a reload can't take an answer back.
+      if (day) {
+        const after = secondReducer(guessing, action);
+        if (after.phase === "answered") rememberSecondDay(day, after.results);
+      }
+      dispatch(action);
     },
-    [current, guessing],
+    [current, day, guessing],
   );
 
   const next = useCallback(() => {
     const after = secondReducer(state, { type: "next" });
-    if (after.phase === "finished") setBest(rememberSecond(secondTotals(after.results).you));
+    // Today's game is played once for the day, apart from the free games' best.
+    if (after.phase === "finished" && !day) {
+      setBest(rememberSecond(secondTotals(after.results).you));
+    }
     dispatch({ type: "next" });
-  }, [state]);
+  }, [day, state]);
 
   // K keeps Atlas's pin and G guesses with yours, from anywhere on the screen.
   useEffect(() => {
@@ -164,6 +206,10 @@ export default function SecondOpinion({ deck, ids, loadRecords, random }: Second
     };
   }, [answered, current]);
 
+  if (state.phase === "finished" && day && state.results.length > 0) {
+    return <DayResult day={day} results={state.results} units={units} now={now} />;
+  }
+
   if (state.phase === "finished") {
     const { you } = secondTotals(state.results);
     return (
@@ -190,7 +236,7 @@ export default function SecondOpinion({ deck, ids, loadRecords, random }: Second
       data-phase={answered ? "revealed" : "guessing"}
       data-photo={current?.photo.id}
     >
-      <h1 className="sr-only">{`Whereabout: Second opinion, photo ${(playing?.index ?? 0) + 1} of ${of}`}</h1>
+      <h1 className="sr-only">{`Whereabout: Second opinion${daily ? ", today" : ""}, photo ${(playing?.index ?? 0) + 1} of ${of}`}</h1>
 
       <div className="wb-photo">
         {current ? (
@@ -218,7 +264,7 @@ export default function SecondOpinion({ deck, ids, loadRecords, random }: Second
             Whereabout
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
-            {`Second opinion: photo ${(playing?.index ?? 0) + 1} of ${of}`}
+            {`Second opinion${daily ? ", today" : ""}: photo ${(playing?.index ?? 0) + 1} of ${of}`}
           </p>
           <p className="text-sm text-chalk-dim" data-testid="second-pick">
             {current?.atlas ? atlasPickLine(current.atlas) : "Atlas pins first."}
@@ -226,6 +272,12 @@ export default function SecondOpinion({ deck, ids, loadRecords, random }: Second
           <div className="pointer-events-auto mt-2 flex items-center gap-2">
             <GamesMenu screen="second-opinion" streakHref="/streak" />
             <ControlsHelp screen="second-opinion" />
+            <Link
+              href={daily ? "/second-opinion" : "/second-opinion/daily"}
+              className="whitespace-nowrap text-sm text-gold underline underline-offset-2 hover:brightness-110"
+            >
+              {daily ? "Free games" : "Today's game"}
+            </Link>
           </div>
         </div>
         <div className="pointer-events-auto text-right">
@@ -246,10 +298,12 @@ export default function SecondOpinion({ deck, ids, loadRecords, random }: Second
                 {formatPoints(totals.atlas)}
               </dd>
             </div>
-            <div className="flex justify-end gap-1.5">
-              <dt>Best</dt>
-              <dd className="tabular">{formatPoints(best)}</dd>
-            </div>
+            {!daily && (
+              <div className="flex justify-end gap-1.5">
+                <dt>Best</dt>
+                <dd className="tabular">{formatPoints(best)}</dd>
+              </div>
+            )}
           </dl>
         </div>
       </header>
@@ -417,6 +471,36 @@ function PhotoList({ results, units }: { results: readonly SecondRound[]; units:
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Today's Second opinion once its last photo is played, on this visit or an earlier one. */
+function DayResult({
+  day,
+  results,
+  units,
+  now,
+}: {
+  day: string;
+  results: readonly SecondRound[];
+  units: Units;
+  now?: () => Date;
+}) {
+  const { you, atlas } = secondTotals(results);
+  const moved = secondMovedLine(results);
+  return (
+    <DailyRunResult
+      game="Second opinion"
+      day={day}
+      unit="game"
+      headline={`${formatPoints(you)} points`}
+      summary={`Atlas's pins scored ${formatPoints(atlas)}. ${secondVerdictLine(results)}${moved ? ` ${moved}` : ""}`}
+      shareText={(href) => secondDailyShare(day, results, href)}
+      freeHref="/second-opinion"
+      now={now}
+    >
+      <PhotoList results={results} units={units} />
+    </DailyRunResult>
   );
 }
 

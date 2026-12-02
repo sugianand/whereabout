@@ -823,9 +823,21 @@ good answer. Still the static site with no accounts.
   moves three pins and keeps two, finds the best in the Games menu, presses K from the controls
   sheet and fits a 320px phone; axe on its first screen and an answer, the controls sheets and the
   Games menu's 360px check)
-- [ ] Web: today's Second opinion: the same five photos for everyone each UTC day, one try, kept
+- [x] Web: today's Second opinion: the same five photos for everyone each UTC day, one try, kept
   after every photo so a reload resumes it, shared as a square per photo (kept, moved nearer,
   moved further), on Today with a Beat Atlas stamp
+  (`/second-opinion/daily`; `web/src/lib/game/secondDaily.ts`: `dailySecondOrder` shuffles the
+  photos Atlas pinned by a seed hashed from `whereabout:second-opinion:<day>`; each photo is kept
+  under `whereabout:second-opinion-daily` as both pins, whether yours was kept and both distances,
+  and `parseSecondDay` works both scores out again from the distances and refuses a kept pin that
+  isn't Atlas's own at Atlas's distance; `secondResume` picks a day up only while its photos are
+  the day's, in order. The share is both scores, the pins moved and how many landed nearer, and a
+  square a photo (🟦 kept, 🟩 nearer, 🟥 further, 🟨 level). Today lists it from 2026-12-04, a day
+  after Push your luck, against Atlas's points, adding a *Beat Atlas* stamp. Unit tests for the
+  deal, the kept day, forged scores, junk, resuming, the squares, the share and Today; component
+  tests resume after a remount and finish and share the day; e2e on desktop and phone plays the
+  day from the free game's link across a reload, shares it, finds it not dealt again and fits
+  320px; Today's and Stamps' full days seed it; axe on the new page)
 - [ ] Web: challenge a friend to Second opinion: the same photos from a link with whether the
   sender kept or moved Atlas's pin and how far theirs landed, shown after yours on each answer,
   *Send yours back* and a head-to-head picture

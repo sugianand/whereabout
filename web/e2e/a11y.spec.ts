@@ -74,6 +74,7 @@ const FIRST_SCREENS = [
   "./think-like-atlas/daily",
   "./photo-by-photo/daily",
   "./push-your-luck/daily",
+  "./second-opinion/daily",
   "./name-country",
   "./line-up",
   "./close-up",

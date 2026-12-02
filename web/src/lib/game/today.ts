@@ -7,7 +7,8 @@
  * ./lineDaily.ts, ./closeDaily.ts, ./climateDaily.ts, ./groundDaily.ts, ./bullseyeDaily.ts,
  * ./spotDaily.ts, ./trustDaily.ts), the bets of Hedge your bets (./hedgeDaily.ts) and the boards
  * of Match up (./matchDaily.ts), the pins of Think like Atlas (./thinkDaily.ts) and the names of
- * Photo by photo (./pbpDaily.ts) and the runs of Push your luck (./luckDaily.ts). Which
+ * Photo by photo (./pbpDaily.ts), the runs of Push your luck (./luckDaily.ts) and the pins of
+ * Second opinion (./secondDaily.ts). Which
  * fooled Atlas? is a streak game too (./fooledDaily.ts). What a game can't read back counts as
  * not started.
  *
@@ -53,6 +54,8 @@ import { PBP_COUNTRIES, PBP_PHOTOS, pbpTotals } from "./photoByPhoto";
 import { loadPbpDay } from "./pbpDaily";
 import { LUCK_PHOTOS, LUCK_PHOTO_MAX, luckTotals } from "./pushLuck";
 import { loadLuckDay } from "./luckDaily";
+import { SECOND_PHOTOS, SECOND_PHOTO_POINTS, secondTotals } from "./secondOpinion";
+import { loadSecondDay } from "./secondDaily";
 import { HOT_PHOTOS, PHOTO_POINTS, atlasTotal as hotAtlasTotal, hotTotal } from "./hotCold";
 import { loadHotDay } from "./hotDaily";
 import { PAIRS, PAIR_POINTS, atlasTotal, totalPoints } from "./howFar";
@@ -90,7 +93,8 @@ export type TodayGameId =
   | "match-up"
   | "think-like-atlas"
   | "photo-by-photo"
-  | "push-your-luck";
+  | "push-your-luck"
+  | "second-opinion";
 
 /** One daily game: where it lives, whatever the browser holds. */
 export interface TodayGameInfo {
@@ -290,6 +294,15 @@ export const TODAY_GAMES: readonly TodayGameInfo[] = [
     blurb: "Continent, country, pin: bank the pot or go on, before a wrong answer loses it.",
     // A day after Photo by photo joins, so each joins a day of full games on its own.
     since: "2026-12-03",
+  },
+  {
+    id: "second-opinion",
+    name: "Second opinion",
+    href: "/second-opinion/daily",
+    icon: "🤝",
+    blurb: "Atlas pins first: keep its pin, or move yours to where the photo really is.",
+    // A day after Push your luck joins, so each joins a day of full games on its own.
+    since: "2026-12-04",
   },
 ];
 
@@ -601,6 +614,8 @@ export function todayGames(
         return { ...info, ...photoByPhoto(day) };
       case "push-your-luck":
         return { ...info, ...pushYourLuck(day) };
+      case "second-opinion":
+        return { ...info, ...secondOpinion(day) };
     }
   });
 }
@@ -650,6 +665,21 @@ function pushYourLuck(day: string) {
     return { status: "going" as const, line, atlas: rival, versus: null };
   }
   const line = `${formatPoints(you)} of ${formatPoints(LUCK_PHOTOS * LUCK_PHOTO_MAX)}`;
+  return { status: "done" as const, line, atlas: rival, versus: versus(you, atlas, "points") };
+}
+
+/** Today's Second opinion, against the points Atlas's own pins scored on the same photos. */
+function secondOpinion(day: string) {
+  const results = loadSecondDay(day)?.results ?? [];
+  if (results.length === 0)
+    return { status: "new" as const, line: NOT_STARTED, atlas: null, versus: null };
+  const { you, atlas } = secondTotals(results);
+  const rival = `${formatPoints(atlas)} points`;
+  if (results.length < SECOND_PHOTOS) {
+    const line = `${results.length} of ${SECOND_PHOTOS} photos, ${formatPoints(you)} points`;
+    return { status: "going" as const, line, atlas: rival, versus: null };
+  }
+  const line = `${formatPoints(you)} of ${formatPoints(SECOND_PHOTOS * SECOND_PHOTO_POINTS)}`;
   return { status: "done" as const, line, atlas: rival, versus: versus(you, atlas, "points") };
 }
 

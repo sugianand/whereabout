@@ -271,6 +271,13 @@ place, so a kept pin draws level and only a pin you moved can win or lose ground
 who was nearer and by how much (under a kilometre either way is level); the end totals you against
 Atlas, counts the pins you moved and how many landed nearer, and keeps the best of 25,000 in your
 browser for the Games menu.
+**Today's game** (at `/second-opinion/daily`, on Today from 2026-12-04) deals everyone the same
+five of Atlas's pins on the same UTC day, one try a day. Each photo is kept as it ends, so a reload
+picks up at the next one and can't take an answer back; both sides' points are worked out again
+from the pins' distances rather than read from storage, and a kept pin must be Atlas's own. Today
+sets your points against Atlas's for a *Beat Atlas* stamp, and the share line is both scores, the
+pins moved and how many landed nearer, and a square a photo (🟦 kept, 🟩 moved nearer, 🟥 moved
+further, 🟨 level), naming no place.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

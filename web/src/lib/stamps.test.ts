@@ -164,6 +164,7 @@ describe("readStamps", () => {
       "beat-atlas-think-like-atlas",
       "beat-atlas-photo-by-photo",
       "beat-atlas-push-your-luck",
+      "beat-atlas-second-opinion",
       "road-reader",
       "climate-reader",
       "ground-reader",

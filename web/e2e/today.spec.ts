@@ -239,6 +239,18 @@ test("full days count up on a calendar that fits the screen", async ({ page }) =
       keep("whereabout:push-your-luck-daily", {
         results: ["a", "b", "c", "d", "e"].map(continentBanked),
       });
+      // And Second opinion from 2026-12-04 on: every one of Atlas's pins kept.
+      const keptPin = (id: string) => ({
+        id,
+        at: { lng: 0, lat: 0 },
+        atlas: { lng: 0, lat: 0 },
+        kept: true,
+        km: 100,
+        atlasKm: 100,
+      });
+      keep("whereabout:second-opinion-daily", {
+        results: ["a", "b", "c", "d", "e"].map(keptPin),
+      });
     },
     { full: [before(1), before(2)], partly: before(3) },
   );
