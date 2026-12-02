@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { seededShuffle } from "@/lib/game/daily";
 import type { GameRecord } from "@/lib/game/deck";
@@ -295,5 +295,120 @@ describe("today's Second opinion", () => {
       await screen.findByRole("heading", { level: 1, name: `${fmt(total)} points` }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Keep Atlas's pin" })).toBeNull();
+  });
+});
+
+describe("a Second opinion challenge", () => {
+  // The friend played p6, p1, p2, p3 and p4 in that order: Atlas's pin kept on the first, their
+  // own on the real place for the next three and 100 km from it on the last.
+  const LINKED = ["p6", "p1", "p2", "p3", "p4"].map((id) => byId.get(id)!);
+  const keptKm = Math.round(haversineKm(LINKED[0]!.atlas!, LINKED[0]!.photo) * 10) / 10;
+  const FRIEND = `p6.p1.p2.p3.p4_k${Math.round(keptKm * 10)}.0.0.0.1000`;
+  const THEIRS = scoreDistance(keptKm) + 15000 + scoreDistance(100);
+
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  const shownId = () => document.querySelector("main")!.getAttribute("data-photo");
+
+  it("deals the friend's five, shows their pin once you've answered, and sends yours back", async () => {
+    const sent = useClipboard();
+    window.history.replaceState(null, "", `/second-opinion?challenge=${FRIEND}`);
+    const map = await setup();
+    expect(screen.getByTestId("second-challenge")).toHaveTextContent(
+      `A friend's challenge: ${fmt(THEIRS)} to beat`,
+    );
+    expect(screen.queryByText("Best")).toBeNull();
+    const before = [0, scoreDistance(keptKm)];
+    for (let i = 2; i < 5; i++) before.push(before[i - 1]! + 5000);
+    for (const [i, { photo }] of LINKED.entries()) {
+      await waitFor(() => expect(shownId()).toBe(photo.id));
+      expect(screen.getByTestId("second-friend-score")).toHaveTextContent(fmt(before[i]!));
+      // Nothing of the friend's pin shows before you answer.
+      expect(screen.queryByTestId("second-friend")).toBeNull();
+      act(() => map.click(photo.lng, photo.lat));
+      fireEvent.keyDown(window, { key: "g" });
+      const card = await screen.findByRole("region");
+      const friend = within(card).getByTestId("second-friend");
+      if (i === 0) {
+        expect(friend).toHaveTextContent(
+          `Friend: kept Atlas's pin, ${fmt(Math.round(keptKm))} km away, ${fmt(scoreDistance(keptKm))} points.`,
+        );
+      } else if (i < 4) {
+        expect(friend).toHaveTextContent(
+          /^Friend: moved it 0 m away, 5,000 points, [\d,]+ km nearer than Atlas's\.$/,
+        );
+      } else {
+        expect(friend).toHaveTextContent(
+          `Friend: moved it 100 km away, ${fmt(scoreDistance(100))} points, ${fmt(Math.round(haversineKm(LINKED[4]!.atlas!, photo) - 100))} km nearer than Atlas's.`,
+        );
+      }
+      fireEvent.click(within(card).getByRole("button", { name: /Next photo|See your score/ }));
+    }
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("25,000 points");
+    expect(screen.getByTestId("second-challenge-line")).toHaveTextContent(
+      `You beat your friend's ${fmt(THEIRS)} by ${fmt(25000 - THEIRS)}.`,
+    );
+    const rows = screen.getAllByTestId("second-row");
+    expect(rows[0]).toHaveTextContent("Friend: kept Atlas's pin");
+    expect(rows[4]).toHaveTextContent("Friend: moved it, 100 km away");
+    // A challenge's photos were picked by someone who had seen them: never a best.
+    expect(localStorage.getItem(BEST_SECOND_KEY)).toBeNull();
+    expect(screen.queryByText(/new best/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Share head to head" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Send yours back" }));
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    expect(sent.text.split("\n")).toEqual([
+      "Whereabout · Second opinion: 25,000 points, moving 5 of Atlas's 5 pins.",
+      `That beats your ${fmt(THEIRS)}. Your turn to overrule it.`,
+      "http://localhost:3000/second-opinion?challenge=p6.p1.p2.p3.p4_0.0.0.0.0",
+    ]);
+    for (const { photo, atlas } of LINKED) {
+      expect(sent.text).not.toContain(photo.place);
+      expect(sent.text).not.toContain(atlas!.guessedPlace!);
+    }
+
+    fireEvent.click(screen.getByRole("button", { name: "Play a fresh game" }));
+    await waitFor(() => expect(screen.queryByTestId("second-challenge")).toBeNull());
+    expect(window.location.search).toBe("");
+  });
+
+  it.each([
+    ["p6.p1.p2.p3_1.2.3.4", "That challenge link was cut short, so here's a fresh game instead."],
+    [
+      "p6.p1.p2.p3.zz_1.2.3.4.k5",
+      "That challenge's photos aren't in the game any more, so here's a fresh game instead.",
+    ],
+  ])("sets the link %s aside for a fresh game", async (value, notice) => {
+    window.history.replaceState(null, "", `/second-opinion?challenge=${value}`);
+    await setup();
+    expect(await screen.findByText(notice)).toBeInTheDocument();
+    expect(screen.queryByTestId("second-challenge")).toBeNull();
+    expect(window.location.search).toBe("");
+    await waitFor(() => expect(shownId()).toBe(ORDER[0]!.photo.id));
+  });
+
+  it("offers a whole free game to a friend, kept pins marked", async () => {
+    const sent = useClipboard();
+    await setup();
+    for (let i = 0; i < 5; i++) {
+      await waitFor(() => expect(shownId()).toBe(ORDER[i]!.photo.id));
+      fireEvent.keyDown(window, { key: "k" });
+      const card = await screen.findByRole("region");
+      expect(within(card).queryByTestId("second-friend")).toBeNull();
+      fireEvent.click(within(card).getByRole("button", { name: /Next photo|See your score/ }));
+    }
+    fireEvent.click(await screen.findByRole("button", { name: "Challenge a friend" }));
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    const tenths = ORDER.map(
+      ({ atlas, photo }) => `k${Math.round(haversineKm(atlas!, photo) * 10)}`,
+    );
+    expect(sent.text.split("\n")[1]).toBe(
+      "Same five photos, Atlas pins first: keep its pin or overrule it?",
+    );
+    expect(sent.text).toContain(
+      `?challenge=${ORDER.map((r) => r.photo.id).join(".")}_${tenths.join(".")}`,
+    );
+    expect(screen.queryByRole("button", { name: "Share head to head" })).toBeNull();
   });
 });

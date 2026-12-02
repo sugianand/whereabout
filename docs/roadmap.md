@@ -838,9 +838,19 @@ good answer. Still the static site with no accounts.
   tests resume after a remount and finish and share the day; e2e on desktop and phone plays the
   day from the free game's link across a reload, shares it, finds it not dealt again and fits
   320px; Today's and Stamps' full days seed it; axe on the new page)
-- [ ] Web: challenge a friend to Second opinion: the same photos from a link with whether the
+- [x] Web: challenge a friend to Second opinion: the same photos from a link with whether the
   sender kept or moved Atlas's pin and how far theirs landed, shown after yours on each answer,
   *Send yours back* and a head-to-head picture
+  (`web/src/lib/game/secondChallenge.ts`: the link is the five photos and each pin's distance from
+  the real place in tenths of a kilometre, with a `k` in front of a kept pin, e.g.
+  `?challenge=wm077.wm003.wm104.wh012.wm150_k3201.88.k17304.0.44102`; the points to beat are
+  worked out from the distances on `scoreDistance`, never carried; `secondFriendWords` sets the
+  friend's pin against Atlas's on the same photo, level within `LEVEL_KM`; a malformed link or
+  one whose photos aren't dealt any more is set aside for a fresh game with a notice. The head to
+  head is points and kept or moved a photo. Unit tests for the link, forged and junk links, the
+  scores, the words, the message and the head to head; component tests play a friend's five,
+  refuse two bad links and send a free game's link; e2e on desktop and phone sends a link from a
+  free game, plays it in a second browser, sends one back and fits 320px)
 - [ ] Web: when to overrule on Your map: over every Second opinion photo, how often moving Atlas's
   pin helped, by how sure Atlas was and by continent, beside what keeping every pin would have
   scored

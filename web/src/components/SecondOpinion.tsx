@@ -8,6 +8,17 @@ import { seededShuffle } from "@/lib/game/daily";
 import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import {
+  SECOND_CHALLENGE_PARAM,
+  parseSecondChallenge,
+  secondChallengeLine,
+  secondChallengeScore,
+  secondChallengeText,
+  secondFriendPin,
+  secondFriendWords,
+  secondHeadToHead,
+  type SecondChallenge,
+} from "@/lib/game/secondChallenge";
+import {
   dailySecondOrder,
   loadSecondDay,
   rememberSecondDay,
@@ -35,6 +46,7 @@ import {
 } from "@/lib/game/secondOpinion";
 import { formatDistance, formatPoints, type LngLat } from "@/lib/geo";
 import type { RevealView } from "@/lib/reveal";
+import { sendShare, type ShareOutcome } from "@/lib/share";
 import type { Units } from "@/lib/units";
 import { useUnits } from "@/lib/useUnits";
 
@@ -42,11 +54,33 @@ import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
 import Globe from "./Globe";
+import { HeadToHeadButton } from "./HeadToHeadButton";
 import PhotoViewer from "./PhotoViewer";
 import UnitsSwitch from "./UnitsSwitch";
 
 /** The key that keeps Atlas's pin, from anywhere on the screen. */
 export const KEEP_KEY = "k";
+
+/** Why a challenge link was set aside for a fresh game. */
+export const SECOND_CHALLENGE_NOTICE = {
+  malformed: "That challenge link was cut short, so here's a fresh game instead.",
+  missing: "That challenge's photos aren't in the game any more, so here's a fresh game instead.",
+} as const;
+
+/** Take the challenge out of the address, so a reload deals a fresh game, not the old link. */
+function dropChallengeParam() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has(SECOND_CHALLENGE_PARAM)) return;
+  url.searchParams.delete(SECOND_CHALLENGE_PARAM);
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+const CHALLENGE_NOTE: Record<ShareOutcome, string> = {
+  shared: "Challenge sent.",
+  copied: "Challenge link copied. Whoever opens it plays these five photos, in the same order.",
+  cancelled: "",
+  failed: "Couldn't copy the link. Your browser blocked the clipboard.",
+};
 
 type SecondOpinionProps = {
   deck: Deck;
@@ -87,25 +121,49 @@ export default function SecondOpinion({
   const units = useUnits();
   // The day today's game was dealt for, kept when the clock passes midnight mid-game.
   const [day, setDay] = useState<string | null>(null);
+  // A friend's challenge this game answers (src/lib/game/secondChallenge.ts): their five photos,
+  // and whether they kept Atlas's pin and how far theirs landed on each, shown once you've answered.
+  const [challenge, setChallenge] = useState<SecondChallenge | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const start = useCallback(() => {
-    if (daily) {
-      const today = runToday(now?.());
-      const order = dailySecondOrder(ids, today);
-      setDay(today);
-      dispatch({ type: "start", order, from: secondResume(order, loadSecondDay(today)?.results) });
-      return;
-    }
-    const stored = loadBestSecond();
-    setBest(stored);
-    setBestBefore(stored);
-    const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
-    dispatch({ type: "start", order: seededShuffle([...ids], seed).slice(0, SECOND_PHOTOS) });
-  }, [daily, ids, now, random]);
+  /** Deal a game; `fromLink` takes up a challenge the address carries, as the page opens. */
+  const start = useCallback(
+    (fromLink = false) => {
+      if (daily) {
+        const today = runToday(now?.());
+        const order = dailySecondOrder(ids, today);
+        setDay(today);
+        dispatch({
+          type: "start",
+          order,
+          from: secondResume(order, loadSecondDay(today)?.results),
+        });
+        return;
+      }
+      const stored = loadBestSecond();
+      setBest(stored);
+      setBestBefore(stored);
+      const value = fromLink
+        ? new URLSearchParams(window.location.search).get(SECOND_CHALLENGE_PARAM)
+        : null;
+      const linked = value === null ? null : parseSecondChallenge(value, ids);
+      setNotice(linked && !linked.ok ? SECOND_CHALLENGE_NOTICE[linked.reason] : null);
+      if (linked?.ok) {
+        setChallenge(linked.challenge);
+        dispatch({ type: "start", order: linked.challenge.ids });
+        return;
+      }
+      setChallenge(null);
+      dropChallengeParam();
+      const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
+      dispatch({ type: "start", order: seededShuffle([...ids], seed).slice(0, SECOND_PHOTOS) });
+    },
+    [daily, ids, now, random],
+  );
 
   // The order is shuffled in the browser after hydration, never at build time.
   useEffect(() => {
-    const id = requestAnimationFrame(() => start());
+    const id = requestAnimationFrame(() => start(true));
     return () => cancelAnimationFrame(id);
   }, [start]);
 
@@ -170,12 +228,13 @@ export default function SecondOpinion({
 
   const next = useCallback(() => {
     const after = secondReducer(state, { type: "next" });
-    // Today's game is played once for the day, apart from the free games' best.
-    if (after.phase === "finished" && !day) {
+    // Today's game is played once for the day, apart from the free games' best, and a friend's
+    // challenge never counts as one: its photos were picked by someone who had seen them.
+    if (after.phase === "finished" && !day && !challenge) {
       setBest(rememberSecond(secondTotals(after.results).you));
     }
     dispatch({ type: "next" });
-  }, [day, state]);
+  }, [challenge, day, state]);
 
   // K keeps Atlas's pin and G guesses with yours, from anywhere on the screen.
   useEffect(() => {
@@ -216,9 +275,10 @@ export default function SecondOpinion({
       <Finished
         results={state.results}
         best={best}
-        newBest={you > bestBefore}
+        newBest={!challenge && you > bestBefore}
         units={units}
-        onAgain={start}
+        challenge={challenge}
+        onAgain={() => start()}
       />
     );
   }
@@ -269,6 +329,11 @@ export default function SecondOpinion({
           <p className="text-sm text-chalk-dim" data-testid="second-pick">
             {current?.atlas ? atlasPickLine(current.atlas) : "Atlas pins first."}
           </p>
+          {challenge && (
+            <p className="text-sm text-chalk-dim" data-testid="second-challenge">
+              {`A friend's challenge: ${formatPoints(secondChallengeScore(challenge))} to beat`}
+            </p>
+          )}
           <div className="pointer-events-auto mt-2 flex items-center gap-2">
             <GamesMenu screen="second-opinion" streakHref="/streak" />
             <ControlsHelp screen="second-opinion" />
@@ -298,7 +363,15 @@ export default function SecondOpinion({
                 {formatPoints(totals.atlas)}
               </dd>
             </div>
-            {!daily && (
+            {challenge && (
+              <div className="flex justify-end gap-1.5">
+                <dt>Friend</dt>
+                <dd className="tabular text-flare" data-testid="second-friend-score">
+                  {formatPoints(secondChallengeScore(challenge, results.length))}
+                </dd>
+              </div>
+            )}
+            {!daily && !challenge && (
               <div className="flex justify-end gap-1.5">
                 <dt>Best</dt>
                 <dd className="tabular">{formatPoints(best)}</dd>
@@ -341,6 +414,11 @@ export default function SecondOpinion({
                 Keep Atlas&apos;s pin
               </button>
             </div>
+            {notice && guessing && results.length === 0 && (
+              <p role="status" className="mt-2 text-center text-sm text-chalk-dim">
+                {notice}
+              </p>
+            )}
             {error && (
               <p role="alert" className="mt-2 text-center text-sm text-flare">
                 {error}
@@ -357,6 +435,7 @@ export default function SecondOpinion({
             round={answered.round}
             record={current}
             units={units}
+            friend={challenge ? secondFriendPin(challenge, answered.index) : null}
             last={answered.index + 1 >= answered.order.length}
             onNext={next}
           />
@@ -377,12 +456,15 @@ function AnswerCard({
   round,
   record,
   units,
+  friend,
   last,
   onNext,
 }: {
   round: SecondRound;
   record: GameRecord;
   units: Units;
+  /** On a friend's challenge: their pin on this photo, shown once you've answered it. */
+  friend: { kept: boolean; km: number; score: number } | null;
   last: boolean;
   onNext: () => void;
 }) {
@@ -428,6 +510,12 @@ function AnswerCard({
           {secondAtlasLine(round, units)}
         </p>
       )}
+      {friend && (
+        <p className="mt-1 text-sm text-chalk-dim" data-testid="second-friend">
+          <span className="text-flare">Friend</span>
+          {`: ${secondFriendWords(friend, round.atlasKm, units)}.`}
+        </p>
+      )}
       <div className="mt-4 flex items-center gap-4 md:mt-5">
         <button
           ref={nextRef}
@@ -451,25 +539,43 @@ function AnswerCard({
 }
 
 /** Each photo: whether you kept Atlas's pin or moved it, both distances, and your points. */
-function PhotoList({ results, units }: { results: readonly SecondRound[]; units: Units }) {
+function PhotoList({
+  results,
+  units,
+  friend = null,
+}: {
+  results: readonly SecondRound[];
+  units: Units;
+  /** On a friend's challenge: their pins, listed under yours. */
+  friend?: SecondChallenge | null;
+}) {
   return (
     <ol className="mt-6 space-y-2" aria-label="Your photos">
-      {results.map((r, i) => (
-        <li
-          key={r.id}
-          className="flex items-baseline justify-between gap-4 text-sm"
-          data-testid="second-row"
-        >
-          <span className="text-chalk-dim">
-            {r.kept
-              ? `Photo ${i + 1}: kept Atlas's pin, ${formatDistance(r.km, units)} away`
-              : `Photo ${i + 1}: yours ${formatDistance(r.km, units)} away, Atlas's ${formatDistance(r.atlasKm, units)}`}
-          </span>
-          <span className={`tabular shrink-0 font-semibold ${verdictTone(r)}`}>
-            {formatPoints(r.score)}
-          </span>
-        </li>
-      ))}
+      {results.map((r, i) => {
+        const theirs = friend ? secondFriendPin(friend, i) : null;
+        return (
+          <li key={r.id} className="text-sm" data-testid="second-row">
+            <span className="flex items-baseline justify-between gap-4">
+              <span className="text-chalk-dim">
+                {r.kept
+                  ? `Photo ${i + 1}: kept Atlas's pin, ${formatDistance(r.km, units)} away`
+                  : `Photo ${i + 1}: yours ${formatDistance(r.km, units)} away, Atlas's ${formatDistance(r.atlasKm, units)}`}
+              </span>
+              <span className={`tabular shrink-0 font-semibold ${verdictTone(r)}`}>
+                {formatPoints(r.score)}
+              </span>
+            </span>
+            {theirs && (
+              <span className="flex items-baseline justify-between gap-4">
+                <span className="text-chalk-dim">
+                  {`Friend: ${theirs.kept ? "kept Atlas's pin" : "moved it"}, ${formatDistance(theirs.km, units)} away`}
+                </span>
+                <span className="tabular shrink-0 text-flare">{formatPoints(theirs.score)}</span>
+              </span>
+            )}
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -509,12 +615,15 @@ function Finished({
   best,
   newBest,
   units,
+  challenge,
   onAgain,
 }: {
   results: readonly SecondRound[];
   best: number;
   newBest: boolean;
   units: Units;
+  /** The friend's challenge this game answered, if it was one. */
+  challenge: SecondChallenge | null;
   onAgain: () => void;
 }) {
   const none = results.length === 0;
@@ -531,12 +640,19 @@ function Finished({
         <>
           <p className="mt-4 text-lg text-chalk-dim">
             {`Out of ${formatPoints(results.length * SECOND_PHOTO_POINTS)}. `}
-            {newBest
-              ? "That's your new best!"
-              : best > 0
-                ? `Your best is ${formatPoints(best)}.`
-                : ""}
+            {challenge
+              ? ""
+              : newBest
+                ? "That's your new best!"
+                : best > 0
+                  ? `Your best is ${formatPoints(best)}.`
+                  : ""}
           </p>
+          {challenge && (
+            <p className="mt-2 text-chalk" data-testid="second-challenge-line">
+              {secondChallengeLine(results, challenge)}
+            </p>
+          )}
           <p className="mt-2 text-chalk" data-testid="second-final">
             {`Atlas's pins scored ${formatPoints(atlas)}. ${secondVerdictLine(results)}`}
           </p>
@@ -545,7 +661,7 @@ function Finished({
               {moved}
             </p>
           )}
-          <PhotoList results={results} units={units} />
+          <PhotoList results={results} units={units} friend={challenge} />
         </>
       )}
       <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -555,13 +671,58 @@ function Finished({
             onClick={onAgain}
             className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
           >
-            Play again
+            {challenge ? "Play a fresh game" : "Play again"}
           </button>
+        )}
+        {results.length === SECOND_PHOTOS && (
+          <ChallengeButton results={results} answering={challenge} />
         )}
         <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
           Back to the main game
         </Link>
       </div>
     </main>
+  );
+}
+
+/**
+ * Challenge a friend from a whole free game (src/lib/game/secondChallenge.ts): a link to the same
+ * five photos with whether you kept Atlas's pin and how far yours landed on each. Answering a
+ * challenge, it sends one back, with the head-to-head picture beside it.
+ */
+function ChallengeButton({
+  results,
+  answering,
+}: {
+  results: readonly SecondRound[];
+  answering: SecondChallenge | null;
+}) {
+  const [sent, setSent] = useState("");
+  const text = () => secondChallengeText(results, window.location.href, answering ?? undefined);
+  async function send() {
+    setSent(CHALLENGE_NOTE[await sendShare(text(), navigator)]);
+  }
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="flex flex-wrap gap-x-3 gap-y-2">
+        <button
+          type="button"
+          onClick={send}
+          className="rounded-full border-2 border-gold px-5 py-2.5 font-semibold text-gold transition hover:bg-gold/10"
+        >
+          {answering ? "Send yours back" : "Challenge a friend"}
+        </button>
+        {answering && (
+          <HeadToHeadButton
+            headToHead={secondHeadToHead(results, answering, window.location.href)}
+            replyText={text}
+            onNote={setSent}
+          />
+        )}
+      </span>
+      <span role="status" className={sent ? "mt-1 text-xs text-chalk-dim" : "sr-only"}>
+        {sent}
+      </span>
+    </span>
   );
 }

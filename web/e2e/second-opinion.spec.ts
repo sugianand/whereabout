@@ -267,3 +267,94 @@ test("today's Second opinion deals the day's five once, picks up after a reload,
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   expect(errors).toEqual([]);
 });
+
+test("a challenge link deals a friend the same photos, with the sender's pin after theirs", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const useClipboard = (p: Page) =>
+    p.evaluate(() => {
+      Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async (t: string) => void ((window as unknown as { sent: string }).sent = t),
+        },
+        configurable: true,
+      });
+    });
+  const sentText = (p: Page) => p.evaluate(() => (window as unknown as { sent: string }).sent);
+
+  // The sender moves the first pin onto the real place and keeps Atlas's other four.
+  await page.goto("./second-opinion");
+  const dealt: string[] = [];
+  for (let n = 0; n < 5; n++) {
+    await expect(page.getByText(`Second opinion: photo ${n + 1} of 5`)).toBeVisible();
+    const { truth } = await onScreen(page);
+    dealt.push((await page.locator("main[data-photo]").getAttribute("data-photo"))!);
+    if (n === 0) {
+      await pinNear(page, truth);
+      await page.getByRole("button", { name: "Guess with your pin" }).click();
+    } else {
+      await page.getByRole("button", { name: "Keep Atlas's pin" }).click();
+    }
+    await card(page)
+      .getByRole("button", { name: n < 4 ? "Next photo" : "See your score" })
+      .click();
+  }
+  const sent = points((await page.getByRole("heading", { level: 1 }).textContent())!);
+  await useClipboard(page);
+  await page.getByRole("button", { name: "Challenge a friend" }).click();
+  await expect(page.getByText(/^Challenge link copied/)).toBeVisible();
+  const link = (await sentText(page)).split("\n").at(-1)!;
+  expect(link).toMatch(
+    new RegExp(`/whereabout/second-opinion/?\\?challenge=${dealt.join("\\.")}_\\d+(\\.k\\d+){4}$`),
+  );
+
+  // The friend, in a browser of their own, gets the same five and keeps every one of Atlas's pins.
+  const friend = await browser.newPage({ viewport: page.viewportSize()!, locale: "de-DE" });
+  friend.on("pageerror", (e) => errors.push(e.message));
+  await friend.route(/wikimedia\.org/, (route) =>
+    route.fulfill({ body: PHOTO, contentType: "image/png" }),
+  );
+  await friend.goto(link);
+  // Tenths of a kilometre in the link keep the friend's figure within a point a photo.
+  const toBeat = points(
+    (await friend.getByTestId("second-challenge").textContent())!.replace(/ to beat$/, ""),
+  );
+  expect(Math.abs(toBeat - sent)).toBeLessThanOrEqual(5);
+  for (let n = 0; n < 5; n++) {
+    await expect(friend.locator("main")).toHaveAttribute("data-photo", dealt[n]!);
+    await expect(friend.getByTestId("second-friend")).toHaveCount(0);
+    await friend.getByRole("button", { name: "Keep Atlas's pin" }).click();
+    await expect(card(friend).getByTestId("second-friend")).toHaveText(
+      n === 0
+        ? /^Friend: moved it [\d.,]+ k?m away, [\d,]+ points, ([\d.,]+ k?m (nearer|further) than|as near as) Atlas's\.$/
+        : /^Friend: kept Atlas's pin, [\d.,]+ k?m away, [\d,]+ points\.$/,
+    );
+    await card(friend)
+      .getByRole("button", { name: n < 4 ? "Next photo" : "See your score" })
+      .click();
+  }
+  await expect(friend.getByTestId("second-challenge-line")).toHaveText(
+    /^(You beat your friend's|Your friend's [\d,]+ wins|A dead heat)/,
+  );
+  await expect(friend.getByRole("button", { name: "Share head to head" })).toBeVisible();
+  await useClipboard(friend);
+  await friend.getByRole("button", { name: "Send yours back" }).click();
+  const back = await sentText(friend);
+  expect(back.split("\n")[0]).toMatch(/, moving 0 of Atlas's 5 pins\.$/);
+  expect(back).toMatch(/_k\d+(\.k\d+){4}$/);
+  expect(
+    await friend.evaluate(() => localStorage.getItem("whereabout:second-opinion-best")),
+  ).toBeNull();
+
+  await friend.setViewportSize({ width: 320, height: 640 });
+  expect(await friend.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    320,
+  );
+  await friend.close();
+  expect(errors).toEqual([]);
+});
