@@ -5,6 +5,7 @@ import { seededShuffle } from "@/lib/game/daily";
 import type { GameRecord } from "@/lib/game/deck";
 import { dailySecondOrder, loadSecondDay } from "@/lib/game/secondDaily";
 import { BEST_SECOND_KEY } from "@/lib/game/secondOpinion";
+import { loadOverrule, overruleTotal } from "@/lib/game/secondOverrule";
 import type { CatalogPhoto } from "@/lib/game/types";
 import { haversineKm, scoreDistance } from "@/lib/geo";
 import { gameFor } from "@/test/deck";
@@ -178,6 +179,18 @@ describe("Second opinion", () => {
     expect(rows).toHaveLength(5);
     expect(rows[4]).toHaveTextContent(/^Photo 5: kept Atlas's pin/);
     expect(localStorage.getItem(BEST_SECOND_KEY)).toBe(String(total));
+    // Every photo counted once toward when to overrule on Your map, all 64% sure (high).
+    const read = loadOverrule();
+    expect(overruleTotal(read)).toEqual({
+      photos: 5,
+      moved: 3,
+      helped: 3,
+      hurt: 0,
+      keepPoints: atlasTotal,
+      movedPoints: 15000,
+      movedAtlasPoints: atlasTotal - atlasPoints(ORDER[3]!) - atlasPoints(ORDER[4]!),
+    });
+    expect(read.bands[2]!.photos).toBe(5);
 
     fireEvent.click(screen.getByRole("button", { name: "Play again" }));
     expect(await screen.findByText("Second opinion: photo 1 of 5")).toBeInTheDocument();

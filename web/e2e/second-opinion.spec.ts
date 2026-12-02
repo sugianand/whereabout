@@ -358,3 +358,47 @@ test("a challenge link deals a friend the same photos, with the sender's pin aft
   await friend.close();
   expect(errors).toEqual([]);
 });
+
+test("each photo counts on Your map's When to overrule, beside keeping every pin", async ({
+  page,
+}) => {
+  await page.goto("./second-opinion");
+  const answer = card(page);
+  // Photo 1: a pin moved onto the real place; photo 2: Atlas's pin kept.
+  const { truth } = await onScreen(page);
+  await pinNear(page, truth);
+  await page.getByRole("button", { name: "Guess with your pin" }).click();
+  const first = points((await answer.getByRole("heading", { level: 2 }).textContent())!);
+  await answer.getByRole("button", { name: "Next photo" }).click();
+  await expect(page.getByText("Second opinion: photo 2 of 5")).toBeVisible();
+  await page.getByRole("button", { name: "Keep Atlas's pin" }).click();
+  await expect(answer.getByTestId("second-verdict")).toHaveText("You kept Atlas's pin");
+  const second = points((await answer.getByRole("heading", { level: 2 }).textContent())!);
+  const keep = points((await page.getByTestId("second-atlas-score").textContent())!);
+  const fmt = (n: number) => n.toLocaleString("en-US");
+
+  await page.goto("./map");
+  const section = page.getByTestId("overrule");
+  await expect(section.getByRole("heading", { name: "When to overrule" })).toBeVisible();
+  await expect(page.getByTestId("overrule-line")).toContainText(
+    `Over 2 photos you moved Atlas's pin once and scored ${fmt(first + second)} points; keeping every one of its pins would have scored ${fmt(keep)}.`,
+  );
+  // Both photos sit in a band of Atlas's sureness and on a continent, the moved one counted once.
+  const sum = async (testId: string, attr: string) =>
+    (
+      await page
+        .getByTestId(testId)
+        .evaluateAll((els, a) => els.map((e) => e.getAttribute(a)), attr)
+    )
+      .map(Number)
+      .reduce((a, b) => a + b, 0);
+  expect(await sum("overrule-band", "data-photos")).toBe(2);
+  expect(await sum("overrule-band", "data-moved")).toBe(1);
+  expect(await sum("overrule-continent", "data-photos")).toBe(2);
+  // A reload counts nothing again.
+  await page.reload();
+  await expect(page.getByTestId("overrule-line")).toContainText("Over 2 photos");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+});

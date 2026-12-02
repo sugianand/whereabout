@@ -28,6 +28,7 @@ import {
 import {
   SECOND_PHOTOS,
   SECOND_PHOTO_POINTS,
+  atlasPick,
   atlasPickLine,
   helped,
   hurt,
@@ -44,6 +45,7 @@ import {
   type SecondAction,
   type SecondRound,
 } from "@/lib/game/secondOpinion";
+import { recordSecondOverrule } from "@/lib/game/secondOverrule";
 import { formatDistance, formatPoints, type LngLat } from "@/lib/geo";
 import type { RevealView } from "@/lib/reveal";
 import { sendShare, type ShareOutcome } from "@/lib/share";
@@ -216,10 +218,12 @@ export default function SecondOpinion({
       if (!guessing || !current?.atlas) return;
       if (type === "guess" && !guessing.pin) return;
       const action: SecondAction = { type, atlas: current.atlas, truth: current.photo };
-      // Today's photos are kept the moment each one ends, so a reload can't take an answer back.
-      if (day) {
-        const after = secondReducer(guessing, action);
-        if (after.phase === "answered") rememberSecondDay(day, after.results);
+      const after = secondReducer(guessing, action);
+      if (after.phase === "answered") {
+        // Today's photos are kept the moment each one ends, so a reload can't take an answer back.
+        if (day) rememberSecondDay(day, after.results);
+        // Every photo counts once toward when to overrule on Your map, in any game.
+        recordSecondOverrule(after.round, current.photo.country, atlasPick(current.atlas)?.p ?? 0);
       }
       dispatch(action);
     },

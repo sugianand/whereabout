@@ -284,6 +284,10 @@ points to beat are worked out from those distances rather than read from the lin
 photos aren't dealt any more is set aside for a fresh game. The friend sees your pin on each photo
 once they have answered it, against Atlas's; the end says who won and offers *Send yours back* and a
 head-to-head picture. A challenge never counts as a best.
+Your map's *When to overrule* counts every Second opinion photo, in any of these games, once: the
+pins you moved and how many landed nearer or further than Atlas's, and your points beside what
+keeping every one of its pins would have scored, by how sure Atlas was of its country (the same
+bands as Your trust) and by continent. Only counts and sums are kept, never a photo or a pin.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

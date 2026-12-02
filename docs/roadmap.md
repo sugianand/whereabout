@@ -851,9 +851,19 @@ good answer. Still the static site with no accounts.
   scores, the words, the message and the head to head; component tests play a friend's five,
   refuse two bad links and send a free game's link; e2e on desktop and phone sends a link from a
   free game, plays it in a second browser, sends one back and fits 320px)
-- [ ] Web: when to overrule on Your map: over every Second opinion photo, how often moving Atlas's
+- [x] Web: when to overrule on Your map: over every Second opinion photo, how often moving Atlas's
   pin helped, by how sure Atlas was and by continent, beside what keeping every pin would have
   scored
+  (`web/src/lib/game/secondOverrule.ts`: each photo is counted once as it is answered, in a free
+  game, a challenge or today's game, under `whereabout:second-opinion-overrule` as a tally per
+  sureness band (Your trust's `SURENESS`, read from `atlasPick`) and per continent: photos, pins
+  moved, nearer and further by `LEVEL_KM`, Atlas's points over every photo (keeping every pin) and
+  both sides' points over the moved photos alone, so your points follow and a kept pin can't
+  differ from Atlas's; `parseOverrule` refuses counts that can't happen. Your map shows the
+  headline against keeping, whether overruling has paid, and a card per band and continent played.
+  Unit tests for the counting, the totals, the words, junk and impossible counts; component tests
+  for the empty and filled section and the game's counting; e2e on desktop and phone moves one pin
+  and keeps one, then finds both on Your map after a reload; axe on the section)
 - [ ] Web: Second opinion stamps: one for a game where every pin you moved landed nearer than
   Atlas's, and one for out-scoring Atlas over at least 25 photos, in a group on Stamps with
   progress
