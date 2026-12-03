@@ -129,17 +129,24 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
       });
       keep("whereabout:think-like-atlas-daily", { results: ["a", "b", "c", "d", "e"].map(pinned) });
       // And Photo by photo from 2026-12-02 on: every country named right on its second photo, short
-      // of First look.
-      const named = (country: string) => ({ country, picked: country, shown: 2, atlas: null });
+      // of First look, and Atlas naming each on its second photo too, so the day is level: an
+      // Atlas that sat out would score nothing and hand over its Beat Atlas stamp.
+      const named = (country: string) => ({
+        country,
+        picked: country,
+        shown: 2,
+        atlas: { picked: country, shown: 2, p: 0.9 },
+      });
       keep("whereabout:photo-by-photo-daily", {
         results: ["FR", "DE", "IT", "ES", "PT"].map(named),
       });
-      // And Push your luck from 2026-12-03 on: every photo's continent banked.
+      // And Push your luck from 2026-12-03 on: every photo's continent banked, by Atlas as well,
+      // so the day is level.
       const continentBanked = (id: string) => ({
         id,
         play: { went: 1, right: true, km: null },
         at: null,
-        atlas: null,
+        atlas: { went: 1, right: true, km: null, continent: "Europe", country: null, at: null },
       });
       keep("whereabout:push-your-luck-daily", {
         results: ["a", "b", "c", "d", "e"].map(continentBanked),
