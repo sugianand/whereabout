@@ -118,6 +118,11 @@ const BLURBS: Record<QuickMode, { name: string; blurb: string }> = {
     blurb:
       "Atlas pins first and says how sure it was: keep its pin, or move yours to where you think the photo really is. Five photos, your pins against Atlas's.",
   },
+  "same-country": {
+    name: "Same country?",
+    blurb:
+      "Two photos: one country, or two from the same continent? Eight quick calls against Atlas's own reads of the photos.",
+  },
   "photo-by-photo": {
     name: "Photo by photo",
     blurb:
@@ -289,6 +294,7 @@ export default function QuickGames({
           "photo-by-photo",
           "push-your-luck",
           "second-opinion",
+          "same-country",
           "name-country",
           "line-up",
           "close-up",

@@ -16,6 +16,7 @@ import { nameIds } from "./nameCountry";
 import { groundMap } from "./onTheGround";
 import { pbpCountries } from "./photoByPhoto";
 import { luckIds } from "./pushLuck";
+import { sameCountries } from "./sameCountry";
 import { secondIds } from "./secondOpinion";
 import { spotIds } from "./spotClue";
 import { thinkIds } from "./thinkAtlas";
@@ -122,3 +123,10 @@ export const bundledLuckIds = luckIds(bundledRecords, bundledDeck.streakIds, bun
  * place and Atlas's pin arrive with each photo's record.
  */
 export const bundledSecondIds = secondIds(bundledRecords);
+
+/**
+ * The photos Same country? can deal, by their country: those Atlas named a country for
+ * (`sameCountries`), so a pair can be dealt from one country or from two of one continent. The
+ * place and Atlas's pick arrive with each photo's record.
+ */
+export const bundledSameCountries = sameCountries(bundledRecords);

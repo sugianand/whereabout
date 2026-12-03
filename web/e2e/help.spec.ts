@@ -497,6 +497,31 @@ test.describe("on a keyboard", () => {
     }
   });
 
+  test("? lists Same country?'s controls, and every one of its keys works", async ({ page }) => {
+    await page.goto("./same-country");
+    await expect(page.getByRole("button", { name: "Same country" })).toBeEnabled();
+    const sheet = await openWithKey(page, "Controls for Same country?");
+    await expectSheetLists(sheet, "same-country", false);
+    // A call key pressed in the sheet doesn't call the pair behind it.
+    await page.keyboard.press("s");
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+    await expect(card).toBeHidden();
+
+    // S and D each call a pair; Enter moves on from the answer.
+    for (const id of ["same", "different"]) {
+      await expect(page.getByRole("button", { name: "Same country" })).toBeEnabled();
+      await page.keyboard.press(keysOf("same-country", id)[0]);
+      await expect(card).toContainText(
+        id === "same" ? "You called same country." : "You called different countries.",
+      );
+      await expect(card.getByRole("button", { name: "Next pair" })).toBeFocused();
+      await page.keyboard.press(keysOf("same-country", "next")[0]);
+      await expect(card).toBeHidden();
+    }
+  });
+
   test("? lists Clue mix's controls, and every one of its keys works", async ({ page }) => {
     test.setTimeout(120_000);
     const catalog: {
@@ -712,6 +737,7 @@ test.describe("on a touch screen", () => {
     ["photo-by-photo", "./photo-by-photo", "Controls for Photo by photo"],
     ["push-your-luck", "./push-your-luck", "Controls for Push your luck"],
     ["second-opinion", "./second-opinion", "Controls for Second opinion"],
+    ["same-country", "./same-country", "Controls for Same country?"],
   ] as const) {
     test(`the help button lists ${screen}'s gestures on screen`, async ({ page }) => {
       await page.goto(path);

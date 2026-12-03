@@ -6,6 +6,7 @@ import { BEST_THINK_KEY } from "./thinkAtlas";
 import { BEST_PBP_KEY } from "./photoByPhoto";
 import { BEST_LUCK_KEY } from "./pushLuck";
 import { BEST_SECOND_KEY } from "./secondOpinion";
+import { BEST_SAME_KEY } from "./sameCountry";
 import { BEST_NORTH_KEY } from "./furtherNorth";
 import { BEST_HOW_FAR_KEY } from "./howFar";
 import { BEST_LEFT_RIGHT_KEY } from "./leftRight";
@@ -54,6 +55,7 @@ describe("loadQuickBests", () => {
     localStorage.setItem(BEST_PBP_KEY, "13");
     localStorage.setItem(BEST_LUCK_KEY, "21500");
     localStorage.setItem(BEST_SECOND_KEY, "17300");
+    localStorage.setItem(BEST_SAME_KEY, "6");
     localStorage.setItem(BEST_NAME_KEY, "7");
     localStorage.setItem(BEST_LINE_KEY, "14");
     localStorage.setItem(BEST_CLOSE_KEY, "11");
@@ -80,6 +82,7 @@ describe("loadQuickBests", () => {
       "photo-by-photo": 13,
       "push-your-luck": 21500,
       "second-opinion": 17300,
+      "same-country": 6,
       "name-country": 7,
       "line-up": 14,
       "close-up": 11,
@@ -103,6 +106,7 @@ describe("loadQuickBests", () => {
     localStorage.setItem(BEST_PBP_KEY, "21");
     localStorage.setItem(BEST_LUCK_KEY, "40001");
     localStorage.setItem(BEST_SECOND_KEY, "25001");
+    localStorage.setItem(BEST_SAME_KEY, "9");
     localStorage.setItem(BEST_SPOT_KEY, "9000");
     localStorage.setItem(BEST_TRUST_KEY, "11");
     const bests = loadQuickBests();
@@ -121,6 +125,8 @@ describe("loadQuickBests", () => {
     expect(bests["push-your-luck"]).toBeNull();
     // Five photos score 25,000 at most.
     expect(bests["second-opinion"]).toBeNull();
+    // Only eight pairs can be called.
+    expect(bests["same-country"]).toBeNull();
     // More than five photos can score.
     expect(bests["spot-the-clue"]).toBeNull();
     // Only ten photos can be called.
@@ -167,6 +173,7 @@ describe("bestLine", () => {
     "photo-by-photo": 13,
     "push-your-luck": 21500,
     "second-opinion": 17300,
+    "same-country": 6,
     "name-country": 7,
     "line-up": 14,
     "close-up": 11,
@@ -195,6 +202,7 @@ describe("bestLine", () => {
     expect(bestLine("photo-by-photo", bests)).toBe("Best: 13 of 20 points");
     expect(bestLine("push-your-luck", bests)).toBe("Best: 21,500 of 40,000 points");
     expect(bestLine("second-opinion", bests)).toBe("Best: 17,300 of 25,000 points");
+    expect(bestLine("same-country", bests)).toBe("Best: 6 of 8 called right");
     expect(bestLine("name-country", bests)).toBe("Best: 7 in a row");
     expect(bestLine("line-up", bests)).toBe("Best: 14 of 20 in place");
     expect(bestLine("close-up", bests)).toBe("Best: 11 of 15 points");

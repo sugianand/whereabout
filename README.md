@@ -292,6 +292,13 @@ Stamps has a Second opinion group: *Good call* for a whole game, free or today's
 least three of Atlas's pins with every pin moved landing nearer than Atlas's, and *Overruled* for
 scoring more than Atlas over at least 25 photos, as When to overrule counts them; a challenge counts
 toward the photos but not Good call.
+**Same country?** (at `/same-country`, in the Games menu) shows two photos and asks one thing: were
+they taken in the same country, or in two? Eight pairs a game: half are two photos of one country
+and half two photos from different countries of the same continent, in a shuffled order, so
+"different" is never a free call across an ocean. Call each pair with *Same country* (or S) or
+*Different countries* (or D); the answer names both places and says what Atlas made of the pair,
+since Atlas calls "same" when it picked one country for both photos. The end sets your right calls
+against Atlas's and keeps the best of eight in your browser for the Games menu.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

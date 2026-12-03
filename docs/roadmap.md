@@ -877,6 +877,42 @@ good answer. Still the static site with no accounts.
   storage, both stamps and the loaders; component tests for the group and the free game's count;
   e2e on desktop and phone plays a game from the Stamps link and finds both stamps' progress)
 
+## Milestone 35 — Same country?: tell two places apart
+
+A quick game about the borders a photo can and can't show: two photos side by side, one call,
+same country or two. The "different" pairs are neighbours from one continent, so the game is about
+what really changes at a border (road markings, signs, building styles, the light) rather than
+deserts against glaciers. Atlas makes the same call from its own country picks, so every answer
+shows whether the model would have told the two places apart. Still the static site with no
+accounts.
+
+- [x] Web: Same country?: `/same-country` deals eight pairs, half two photos of one country and
+  half two from different countries of one continent, in a shuffled order; *Same country* (or S)
+  or *Different countries* (or D); the answer names both places and Atlas's call from its own
+  country picks; the end sets your right calls against Atlas's and keeps the best of eight, in the
+  Games menu and the controls sheet
+  (`web/src/lib/game/sameCountry.ts`: `sameCountries` keeps photos Atlas named a country for in a
+  country with a continent, shipped to the page as id → country (`bundledSameCountries`, a few
+  bytes a photo); `dealSamePairs` deals one-country pairs from countries with two photos left and
+  two-country pairs from one continent, keeping a country's last two photos for a one-country pair
+  where it can, and fills in with the other kind when one runs out; Atlas calls "same" when
+  `atlasPick` gave both photos one country and sits out a pair where it named none; a pure
+  `sameReducer`; the best under `whereabout:same-country-best`, whole games only. Unit tests for
+  the pool and the deal over the real catalog, the judging, the reducer and junk bests; component
+  tests for the first screen, a wrong call's answer, a whole game by keyboard to a best and an
+  empty pool; e2e on desktop and phone opens it from the Games menu, plays eight pairs by button
+  and key to a best shown in the Games menu, presses S and D from the controls sheet and fits a
+  320px phone; axe on its first screen and the 360px Games menu check)
+- [ ] Web: today's Same country?: the same eight pairs for everyone each UTC day, one try, kept
+  after every call so a reload resumes it, shared as a square per pair (right or wrong, and
+  whether Atlas was), on Today with a Beat Atlas stamp
+- [ ] Web: challenge a friend to Same country?: the same pairs from a link with the sender's calls,
+  shown after yours on each answer, *Send yours back* and a head-to-head picture
+- [ ] Web: where borders blur on Your map: over every Same country? pair, how often you and Atlas
+  told neighbours apart, by continent and by kind of pair (one country or two)
+- [ ] Web: Same country? stamps: one for a perfect game of eight, and one for out-calling Atlas
+  over at least 40 pairs, in a group on Stamps with progress
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

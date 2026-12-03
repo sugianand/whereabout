@@ -104,6 +104,7 @@ test("on a 360px phone the Games button fits every quick game's header", async (
     "./photo-by-photo",
     "./push-your-luck",
     "./second-opinion",
+    "./same-country",
     "./name-country",
     "./line-up",
     "./close-up",
