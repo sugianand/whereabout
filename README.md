@@ -288,6 +288,10 @@ Your map's *When to overrule* counts every Second opinion photo, in any of these
 pins you moved and how many landed nearer or further than Atlas's, and your points beside what
 keeping every one of its pins would have scored, by how sure Atlas was of its country (the same
 bands as Your trust) and by continent. Only counts and sums are kept, never a photo or a pin.
+Stamps has a Second opinion group: *Good call* for a whole game, free or today's, that moved at
+least three of Atlas's pins with every pin moved landing nearer than Atlas's, and *Overruled* for
+scoring more than Atlas over at least 25 photos, as When to overrule counts them; a challenge counts
+toward the photos but not Good call.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

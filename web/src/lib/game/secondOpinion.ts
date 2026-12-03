@@ -8,8 +8,9 @@
  * a pin you moved can win or lose ground. Every photo shows whether your second opinion helped
  * the model or talked it out of a good answer. Five photos a game.
  *
- * The rules live here as a pure reducer so they can be tested without a globe. The best game is
- * kept in this browser only, best effort.
+ * The rules live here as a pure reducer so they can be tested without a globe. The best game, and
+ * the most pins one whole free game moved with every one landing nearer than Atlas's, are kept in
+ * this browser only, best effort.
  */
 
 import { countryName } from "@/lib/countries";
@@ -25,6 +26,8 @@ export const SECOND_PHOTOS = 5;
 export const SECOND_PHOTO_POINTS = scoreDistance(0);
 export const SECOND_MAX = SECOND_PHOTOS * SECOND_PHOTO_POINTS;
 export const BEST_SECOND_KEY = "whereabout:second-opinion-best";
+/** The most pins one whole free game moved with every one landing nearer than Atlas's. */
+export const BEST_SECOND_SHARP_KEY = "whereabout:second-opinion-sharp";
 /**
  * Pins closer to the real place than this to each other's distance count as level: a few hundred
  * metres either way is no second opinion, and would read as "0 m nearer".
@@ -235,6 +238,15 @@ export function secondMovedLine(results: readonly SecondRound[]): string | null 
   return `You moved ${moved} of ${results.length} ${pins}: ${parts.join(", ")}.`;
 }
 
+/**
+ * The pins a game moved when every one of them landed nearer than Atlas's (`helped`), else 0: a
+ * single moved pin that landed level or further spoils the game. Kept pins don't count either way.
+ */
+export function sharpMoves(results: readonly SecondRound[]): number {
+  const moved = results.filter((r) => !r.kept);
+  return moved.every(helped) ? moved.length : 0;
+}
+
 function storage(): Storage | null {
   try {
     return typeof window === "undefined" ? null : window.localStorage;
@@ -265,4 +277,36 @@ export function rememberSecond(total: number): number {
     // Private mode or full storage: the game still counts for this visit.
   }
   return total;
+}
+
+/**
+ * The most pins one whole free game moved with every one landing nearer than Atlas's, or 0 when
+ * none is stored or it can't be read.
+ */
+export function loadBestSecondSharp(): number {
+  try {
+    const raw = storage()?.getItem(BEST_SECOND_SHARP_KEY);
+    if (!raw) return 0;
+    const value: unknown = JSON.parse(raw);
+    return typeof value === "number" &&
+      Number.isInteger(value) &&
+      value > 0 &&
+      value <= SECOND_PHOTOS
+      ? value
+      : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Keep a whole game's `sharpMoves` if they beat the stored most; return the most after that. */
+export function rememberSecondSharp(moves: number): number {
+  const most = loadBestSecondSharp();
+  if (!Number.isInteger(moves) || moves <= most || moves > SECOND_PHOTOS) return most;
+  try {
+    storage()?.setItem(BEST_SECOND_SHARP_KEY, JSON.stringify(moves));
+  } catch {
+    // Private mode or full storage: the game still counts for this visit.
+  }
+  return moves;
 }

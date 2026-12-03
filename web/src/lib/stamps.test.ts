@@ -46,6 +46,13 @@ import {
   type LuckResult,
 } from "@/lib/game/pushLuck";
 import { rememberLuckDay } from "@/lib/game/luckDaily";
+import { BEST_SECOND_SHARP_KEY, secondRound } from "@/lib/game/secondOpinion";
+import { rememberSecondDay } from "@/lib/game/secondDaily";
+import {
+  EMPTY_TALLY as EMPTY_OVERRULE,
+  recordSecondOverrule,
+  type OverruleTally,
+} from "@/lib/game/secondOverrule";
 import { EMPTY_SIDE, EMPTY_STOPS, recordLuckStop, type LuckSide } from "@/lib/game/luckStops";
 import { addPair, emptyFooledRead, recordFooledRead, type FooledRead } from "@/lib/game/fooledRead";
 import { addCall, emptyTrustRead, recordTrustRead, type TrustRead } from "@/lib/game/trustRead";
@@ -88,6 +95,7 @@ import {
   loadThinkSources,
   loadPbpSources,
   loadLuckSources,
+  loadSecondSources,
   loadKeptStamps,
   longestFullRun,
   nextStamp,
@@ -189,6 +197,8 @@ describe("readStamps", () => {
       "pbp-quick-draw",
       "luck-all-in",
       "luck-house-edge",
+      "second-good-call",
+      "second-overruled",
     ]);
     expect(stamps.every((s) => !s.earned)).toBe(true);
     // Every id read is one the store accepts.
@@ -1616,6 +1626,106 @@ describe("loadLuckSources", () => {
     expect(stops.you.photos).toBe(1);
     expect(stops.you.countryPoints).toBe(3000);
     expect(stops.atlas).toEqual(EMPTY_SIDE);
+  });
+});
+
+describe("Second opinion stamps", () => {
+  /** `photos` photos with Atlas scoring `atlas` apiece; you moved `moved` and scored `you` on those. */
+  const tally = (photos: number, atlas: number, moved = 0, you = atlas): OverruleTally => ({
+    ...EMPTY_OVERRULE,
+    photos,
+    moved,
+    keepPoints: photos * atlas,
+    movedPoints: moved * you,
+    movedAtlasPoints: moved * atlas,
+  });
+  const second = (mostSharp: number, overrule: OverruleTally = EMPTY_OVERRULE) =>
+    sources({ second: { mostSharp, overrule } });
+
+  it("lists both under Second opinion, none earned in a fresh browser", () => {
+    const stamps = readStamps(sources()).filter((s) => s.group === "second");
+    expect(stamps.map((s) => s.id)).toEqual(["second-good-call", "second-overruled"]);
+    expect(stamps.every((s) => !s.earned)).toBe(true);
+    expect(byId(stamps, "second-good-call").progress).toEqual({
+      have: 0,
+      need: 3,
+      unit: ["pin moved nearer", "pins moved nearer"],
+    });
+    expect(byId(stamps, "second-good-call").how).toBe(
+      "Move at least 3 of Atlas's pins in one whole Second opinion game and land every pin you move nearer than Atlas's",
+    );
+    expect(byId(stamps, "second-overruled").progress).toEqual({
+      have: 0,
+      need: 25,
+      unit: ["photo played", "photos played"],
+    });
+    expect(byId(stamps, "second-overruled").note).toBeNull();
+  });
+
+  it("earns Good call once a game moves three pins, every one nearer", () => {
+    const short = byId(readStamps(second(2)), "second-good-call");
+    expect(short.earned).toBe(false);
+    expect(toGo(short.progress!)).toBe("1 pin moved nearer to go");
+    const earned = byId(readStamps(second(5)), "second-good-call");
+    expect(earned.earned).toBe(true);
+    expect(earned.progress?.have).toBe(3);
+  });
+
+  it("waits for 25 photos before Overruled, noting both sides so far", () => {
+    const stamp = byId(readStamps(second(0, tally(24, 1000, 4, 4000))), "second-overruled");
+    expect(stamp.earned).toBe(false);
+    expect(toGo(stamp.progress!)).toBe("1 photo played to go");
+    expect(stamp.note).toBe("So far: you 36,000 points, Atlas 24,000");
+  });
+
+  it("earns Overruled once you out-score Atlas over 25 photos, not when level or behind", () => {
+    const ahead = byId(readStamps(second(0, tally(25, 1000, 1, 1001))), "second-overruled");
+    expect(ahead.earned).toBe(true);
+    expect(ahead.progress).toBeNull();
+    expect(ahead.note).toBe("Over 25 photos: you 25,001 points, Atlas 25,000");
+    // Keeping every pin scores exactly what Atlas does.
+    const kept = byId(readStamps(second(0, tally(30, 1000))), "second-overruled");
+    expect(kept.earned).toBe(false);
+    expect(kept.note).toBe(
+      "Over 30 photos: you 30,000 points, Atlas 30,000. Move a pin when you know better.",
+    );
+    const behind = byId(readStamps(second(0, tally(25, 1000, 5, 0))), "second-overruled");
+    expect(behind.earned).toBe(false);
+  });
+});
+
+describe("loadSecondSources", () => {
+  beforeEach(() => localStorage.clear());
+
+  const LONDON = { lng: -0.1276, lat: 51.5072 };
+  const PARIS = { lng: 2.3522, lat: 48.8566 };
+  const MADRID = { lng: -3.7038, lat: 40.4168 };
+  // Taken in London, pinned by Atlas in Paris.
+  const nearer = (id: string) => secondRound(id, LONDON, PARIS, LONDON, false);
+  const further = (id: string) => secondRound(id, MADRID, PARIS, LONDON, false);
+  const kept = (id: string) => secondRound(id, PARIS, PARIS, LONDON, true);
+
+  it("is empty in a fresh browser", () => {
+    expect(loadSecondSources()).toEqual({ mostSharp: 0, overrule: EMPTY_OVERRULE });
+  });
+
+  it("takes the most of the free games and today's games played through, never one half-done", () => {
+    localStorage.setItem(BEST_SECOND_SHARP_KEY, "2");
+    rememberSecondDay("2026-11-09", [nearer("a"), kept("b"), nearer("c"), nearer("d"), kept("e")]);
+    expect(loadSecondSources().mostSharp).toBe(3);
+    // A whole day with one pin moved further counts none; a half-done day counts nothing yet.
+    rememberSecondDay("2026-11-08", ["a", "b", "c", "d"].map(nearer).concat(further("e")));
+    rememberSecondDay(TODAY, ["a", "b", "c", "d"].map(nearer));
+    expect(loadSecondSources().mostSharp).toBe(3);
+  });
+
+  it("reads every photo as when to overrule counts them", () => {
+    recordSecondOverrule(nearer("a"), "GB", 0.9);
+    recordSecondOverrule(kept("b"), "GB", 0.9);
+    const { overrule } = loadSecondSources();
+    expect(overrule.photos).toBe(2);
+    expect(overrule.moved).toBe(1);
+    expect(overrule.helped).toBe(1);
   });
 });
 

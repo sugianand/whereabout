@@ -35,6 +35,8 @@ import {
   initialSecond,
   loadBestSecond,
   rememberSecond,
+  rememberSecondSharp,
+  sharpMoves,
   secondAtlasLine,
   secondMovedLine,
   secondReducer,
@@ -236,6 +238,7 @@ export default function SecondOpinion({
     // challenge never counts as one: its photos were picked by someone who had seen them.
     if (after.phase === "finished" && !day && !challenge) {
       setBest(rememberSecond(secondTotals(after.results).you));
+      rememberSecondSharp(sharpMoves(after.results));
     }
     dispatch({ type: "next" });
   }, [challenge, day, state]);

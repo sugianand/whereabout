@@ -402,3 +402,72 @@ test("each photo counts on Your map's When to overrule, beside keeping every pin
     page.viewportSize()!.width,
   );
 });
+
+test("a game whose moved pins all land nearer counts toward Good call, every photo toward Overruled", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+
+  await page.goto("./stamps");
+  await expect(page.getByRole("heading", { name: "Second opinion", level: 2 })).toBeVisible();
+  await expect(page.getByTestId("stamp-second-good-call")).toHaveAttribute("data-earned", "false");
+  await expect(page.getByTestId("stamp-second-good-call-progress")).toHaveText(
+    "0 of 3 pins moved nearer",
+  );
+  await expect(page.getByTestId("stamp-second-overruled-progress")).toHaveText(
+    "0 of 25 photos played",
+  );
+
+  await page
+    .getByTestId("stamps-second-intro")
+    .getByRole("link", { name: "Second opinion", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/second-opinion\/?$/);
+  const answer = card(page);
+  // Move a pin onto the real place wherever Atlas missed by enough for it to land nearer; keep
+  // Atlas's pin where it was close already. Every moved pin then lands nearer.
+  const km = (a: Spot, b: Spot) => {
+    const r = Math.PI / 180;
+    const h =
+      Math.sin(((b.lat - a.lat) * r) / 2) ** 2 +
+      Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lng - a.lng) * r) / 2) ** 2;
+    return 2 * 6371 * Math.asin(Math.sqrt(h));
+  };
+  let moved = 0;
+  for (let i = 0; i < 5; i++) {
+    await expect(page.getByText(`Second opinion: photo ${i + 1} of 5`)).toBeVisible();
+    const { truth, atlas } = await onScreen(page);
+    if (km(atlas, truth) > 300) {
+      await pinNear(page, truth);
+      await page.getByRole("button", { name: "Guess with your pin" }).click();
+      await expect(answer.getByTestId("second-verdict")).toHaveText(/nearer than Atlas's$/);
+      moved++;
+    } else {
+      await page.getByRole("button", { name: "Keep Atlas's pin" }).click();
+      await expect(answer.getByTestId("second-verdict")).toHaveText("You kept Atlas's pin");
+    }
+    await answer.getByRole("button", { name: i === 4 ? "See your score" : "Next photo" }).click();
+  }
+  await expect(page.getByTestId("second-row")).toHaveCount(5);
+
+  await page.goto("./stamps");
+  if (moved >= 3) {
+    await expect(page.getByTestId("stamp-second-good-call")).toHaveAttribute("data-earned", "true");
+  } else {
+    await expect(page.getByTestId("stamp-second-good-call-progress")).toHaveText(
+      `${moved} of 3 ${moved === 1 ? "pin" : "pins"} moved nearer`,
+    );
+  }
+  await expect(page.getByTestId("stamp-second-overruled-progress")).toHaveText(
+    "5 of 25 photos played",
+  );
+  await expect(page.getByTestId("stamp-second-overruled")).toContainText(
+    /So far: you [\d,]+ points, Atlas [\d,]+/,
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+  expect(errors).toEqual([]);
+});

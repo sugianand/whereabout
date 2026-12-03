@@ -6,6 +6,7 @@ import { bundledRecords, bundledSecondIds } from "./bundled";
 import type { GameRecord } from "./deck";
 import {
   BEST_SECOND_KEY,
+  BEST_SECOND_SHARP_KEY,
   LEVEL_KM,
   SECOND_MAX,
   SECOND_PHOTO_POINTS,
@@ -15,7 +16,9 @@ import {
   hurt,
   initialSecond,
   loadBestSecond,
+  loadBestSecondSharp,
   rememberSecond,
+  rememberSecondSharp,
   secondAtlasLine,
   secondIds,
   secondMovedLine,
@@ -25,6 +28,7 @@ import {
   secondVerdict,
   secondVerdictLine,
   secondYouLine,
+  sharpMoves,
   type SecondRound,
   type SecondState,
 } from "./secondOpinion";
@@ -232,5 +236,44 @@ describe("the best", () => {
     expect(loadBestSecond()).toBe(0);
     localStorage.setItem(BEST_SECOND_KEY, String(SECOND_MAX + 1));
     expect(loadBestSecond()).toBe(0);
+  });
+});
+
+describe("sharpMoves", () => {
+  // The photo was taken in London and Atlas pinned Paris: Madrid is further, a pin in London nearer.
+  const kept = secondRound("k", PARIS, PARIS, LONDON, true);
+  const nearer = secondRound("n", LONDON, PARIS, LONDON, false);
+  const further = secondRound("f", MADRID, PARIS, LONDON, false);
+  const level = secondRound("l", PARIS, PARIS, LONDON, false);
+
+  it("counts the moved pins when every one landed nearer, kept pins aside", () => {
+    expect(sharpMoves([])).toBe(0);
+    expect(sharpMoves([kept, kept])).toBe(0);
+    expect(sharpMoves([nearer, kept, nearer, nearer, kept])).toBe(3);
+  });
+
+  it("counts none once a moved pin landed further or level", () => {
+    expect(sharpMoves([nearer, nearer, nearer, further])).toBe(0);
+    expect(sharpMoves([nearer, nearer, nearer, level])).toBe(0);
+  });
+});
+
+describe("the most pins moved nearer", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("keeps a higher count only, up to a game's photos, and refuses junk", () => {
+    expect(loadBestSecondSharp()).toBe(0);
+    expect(rememberSecondSharp(0)).toBe(0);
+    expect(localStorage.getItem(BEST_SECOND_SHARP_KEY)).toBeNull();
+    expect(rememberSecondSharp(2)).toBe(2);
+    expect(rememberSecondSharp(1)).toBe(2);
+    expect(rememberSecondSharp(6)).toBe(2);
+    expect(rememberSecondSharp(2.5)).toBe(2);
+    expect(rememberSecondSharp(4)).toBe(4);
+    expect(loadBestSecondSharp()).toBe(4);
+    for (const junk of ["6", "0", "-1", "2.5", '"3"', "{"]) {
+      localStorage.setItem(BEST_SECOND_SHARP_KEY, junk);
+      expect(loadBestSecondSharp()).toBe(0);
+    }
   });
 });

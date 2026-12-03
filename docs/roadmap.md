@@ -864,9 +864,18 @@ good answer. Still the static site with no accounts.
   Unit tests for the counting, the totals, the words, junk and impossible counts; component tests
   for the empty and filled section and the game's counting; e2e on desktop and phone moves one pin
   and keeps one, then finds both on Your map after a reload; axe on the section)
-- [ ] Web: Second opinion stamps: one for a game where every pin you moved landed nearer than
+- [x] Web: Second opinion stamps: one for a game where every pin you moved landed nearer than
   Atlas's, and one for out-scoring Atlas over at least 25 photos, in a group on Stamps with
   progress
+  (`web/src/lib/stamps.ts`: *Good call* needs `SECOND_SHARP_MOVES` (3) pins moved in one whole free
+  game or day's game, every one nearer than Atlas's by `helped`, so keeping all five can't earn it;
+  `sharpMoves` in `secondOpinion.ts` counts a game's moved pins, or none once one lands level or
+  further, and free games keep the most under `whereabout:second-opinion-sharp` while days are
+  worked out from what they keep. *Overruled* reads When to overrule's tally over at least
+  `SECOND_OVERRULE_PHOTOS` (25) photos, your points against Atlas's (keeping every pin), level not
+  ahead. A friend's challenge counts toward the photos only. Unit tests for the counting, junk
+  storage, both stamps and the loaders; component tests for the group and the free game's count;
+  e2e on desktop and phone plays a game from the Stamps link and finds both stamps' progress)
 
 ## Beyond
 

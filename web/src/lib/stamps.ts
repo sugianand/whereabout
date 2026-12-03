@@ -50,6 +50,10 @@
  * - Push your luck (`lib/game/pushLuck.ts`): All in for every photo of one whole game, free or
  *   today's, taken all the way to a pin that paid, and more points kept than Atlas over at least
  *   `LUCK_STOP_PHOTOS` photos, from when to stop on Your map.
+ * - Second opinion (`lib/game/secondOpinion.ts`): Good call for at least `SECOND_SHARP_MOVES` of
+ *   Atlas's pins moved in one whole game, free or today's, every one landing nearer than Atlas's,
+ *   and more points than Atlas over at least `SECOND_OVERRULE_PHOTOS` photos, from when to
+ *   overrule on Your map.
  *
  * The days every game keeps are the last `ARCHIVE_DAYS`, and the map's history is capped, so a
  * stamp could otherwise fade once its proof is gone. Each stamp is therefore written down under
@@ -111,6 +115,14 @@ import {
 import { LUCK_PHOTOS, loadBestLuckPaid, luckTotals } from "@/lib/game/pushLuck";
 import { loadLuckDays, luckDayDone } from "@/lib/game/luckDaily";
 import { bankedTotal, loadLuckStops, type LuckStops } from "@/lib/game/luckStops";
+import { SECOND_PHOTOS, loadBestSecondSharp, sharpMoves } from "@/lib/game/secondOpinion";
+import { loadSecondDays, secondDayDone } from "@/lib/game/secondDaily";
+import {
+  loadOverrule,
+  overruleTotal,
+  yourPoints,
+  type OverruleTally,
+} from "@/lib/game/secondOverrule";
 import {
   emptyFooledRead,
   fooledReadLeader,
@@ -240,6 +252,14 @@ export const LUCK_STOP_PHOTOS = 25;
 export const LUCK_STAMP_IDS = ["luck-all-in", "luck-house-edge"] as const;
 export type LuckStampId = (typeof LUCK_STAMP_IDS)[number];
 
+/** Pins one whole Second opinion game must move, every one landing nearer than Atlas's. */
+export const SECOND_SHARP_MOVES = 3;
+/** Second opinion photos played before scoring more than Atlas earns a stamp. */
+export const SECOND_OVERRULE_PHOTOS = 25;
+
+export const SECOND_STAMP_IDS = ["second-good-call", "second-overruled"] as const;
+export type SecondStampId = (typeof SECOND_STAMP_IDS)[number];
+
 export type StampId =
   | BadgeId
   | ContinentStampId
@@ -259,7 +279,8 @@ export type StampId =
   | MatchStampId
   | ThinkStampId
   | PbpStampId
-  | LuckStampId;
+  | LuckStampId
+  | SecondStampId;
 
 export type StampGroup =
   | "badges"
@@ -277,7 +298,8 @@ export type StampGroup =
   | "match"
   | "think"
   | "pbp"
-  | "luck";
+  | "luck"
+  | "second";
 
 export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "badges", title: "Badges" },
@@ -296,6 +318,7 @@ export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "think", title: "Think like Atlas" },
   { id: "pbp", title: "Photo by photo" },
   { id: "luck", title: "Push your luck" },
+  { id: "second", title: "Second opinion" },
 ];
 
 /** How far along an unearned stamp is: `have` of `need`, counted in `unit`. */
@@ -359,6 +382,16 @@ export interface StampSources {
   pbp?: PbpSources;
   /** What Push your luck keeps (`loadLuckSources`); none played if not given. */
   luck?: LuckSources;
+  /** What Second opinion keeps (`loadSecondSources`); none played if not given. */
+  second?: SecondSources;
+}
+
+/** What Second opinion keeps, for its stamps. */
+export interface SecondSources {
+  /** The most pins one whole game, free or today's, moved with every one landing nearer. */
+  mostSharp: number;
+  /** Every photo played, as when to overrule on Your map counts them. */
+  overrule: OverruleTally;
 }
 
 /** What Push your luck keeps, for its stamps. */
@@ -510,6 +543,7 @@ export const STAMP_IDS: readonly StampId[] = [
   ...THINK_STAMP_IDS,
   ...PBP_STAMP_IDS,
   ...LUCK_STAMP_IDS,
+  ...SECOND_STAMP_IDS,
 ];
 
 const KNOWN: ReadonlySet<string> = new Set(STAMP_IDS);
@@ -1323,6 +1357,54 @@ function luckStamps({ luck }: StampSources): Stamp[] {
   ];
 }
 
+/**
+ * Second opinion's stamps. Good call counts the most pins one whole game moved with every one
+ * landing nearer than Atlas's; a game with any moved pin level or further counts none. Overruled
+ * sets your points against Atlas's over the photos when to overrule counts, which is what keeping
+ * every one of its pins would have scored; level is not ahead.
+ */
+function secondStamps({ second }: StampSources): Stamp[] {
+  const most = Math.min(second?.mostSharp ?? 0, SECOND_PHOTOS);
+  const photos = second?.overrule.photos ?? 0;
+  const you = second ? yourPoints(second.overrule) : 0;
+  const atlas = second?.overrule.keepPoints ?? 0;
+  const enough = photos >= SECOND_OVERRULE_PHOTOS;
+  const ahead = enough && you > atlas;
+  const counts = `you ${formatPoints(you)} points, Atlas ${formatPoints(atlas)}`;
+  let note: string | null = null;
+  if (ahead) note = `Over ${photos} photos: ${counts}`;
+  else if (enough) note = `Over ${photos} photos: ${counts}. Move a pin when you know better.`;
+  else if (photos > 0) note = `So far: ${counts}`;
+  return [
+    {
+      id: "second-good-call",
+      group: "second",
+      name: "Good call",
+      how: `Move at least ${SECOND_SHARP_MOVES} of Atlas's pins in one whole Second opinion game and land every pin you move nearer than Atlas's`,
+      icon: "🦉",
+      earned: most >= SECOND_SHARP_MOVES,
+      progress: {
+        have: Math.min(most, SECOND_SHARP_MOVES),
+        need: SECOND_SHARP_MOVES,
+        unit: ["pin moved nearer", "pins moved nearer"],
+      },
+      note: null,
+    },
+    {
+      id: "second-overruled",
+      group: "second",
+      name: "Overruled",
+      how: `Score more points than Atlas over at least ${SECOND_OVERRULE_PHOTOS} Second opinion photos`,
+      icon: "🔨",
+      earned: ahead,
+      progress: enough
+        ? null
+        : { have: photos, need: SECOND_OVERRULE_PHOTOS, unit: ["photo played", "photos played"] },
+      note,
+    },
+  ];
+}
+
 /** Every stamp as the browser's records stand, before what was kept is added in. */
 export function readStamps(sources: StampSources): Stamp[] {
   return [
@@ -1342,6 +1424,7 @@ export function readStamps(sources: StampSources): Stamp[] {
     ...thinkStamps(sources),
     ...pbpStamps(sources),
     ...luckStamps(sources),
+    ...secondStamps(sources),
   ];
 }
 
@@ -1458,6 +1541,22 @@ export function loadLuckSources(): LuckSources {
     .filter((d) => luckDayDone(d))
     .map((d) => luckTotals(d.results).allTheWay);
   return { mostPaid: Math.max(loadBestLuckPaid(), ...days), stops: loadLuckStops() };
+}
+
+/**
+ * What Second opinion keeps in this browser, for `StampSources.second`: the most pins a whole free
+ * game, or a whole day's, moved with every one landing nearer than Atlas's, and every photo as
+ * when to overrule counts them. A friend's challenge counts toward the photos but not Good call,
+ * as it never counts toward the best either.
+ */
+export function loadSecondSources(): SecondSources {
+  const days = Object.values(loadSecondDays())
+    .filter((d) => secondDayDone(d))
+    .map((d) => sharpMoves(d.results));
+  return {
+    mostSharp: Math.max(loadBestSecondSharp(), ...days),
+    overrule: overruleTotal(loadOverrule()),
+  };
 }
 
 /**

@@ -19,6 +19,7 @@ import {
   loadThinkSources,
   loadPbpSources,
   loadLuckSources,
+  loadSecondSources,
   loadSpotSources,
   loadTrustSources,
   nextStamp,
@@ -147,6 +148,7 @@ export default function Stamps({
       think: loadThinkSources(),
       pbp: loadPbpSources(),
       luck: loadLuckSources(),
+      second: loadSecondSources(),
     });
     const { stamps: collected, fresh } = keepStamps(stamps, today);
     // Units change only the closest pin's words, so a new stamp stays new across a switch.
@@ -377,6 +379,29 @@ export default function Stamps({
                   . Every photo you guess is counted in{" "}
                   <Link href="/map" className="underline underline-offset-2 hover:text-chalk">
                     how you read Atlas on Your map
+                  </Link>
+                  .
+                </p>
+              )}
+              {group.id === "second" && (
+                <p className="mt-1 text-sm text-chalk-dim" data-testid="stamps-second-intro">
+                  From{" "}
+                  <Link
+                    href="/second-opinion"
+                    className="underline underline-offset-2 hover:text-chalk"
+                  >
+                    Second opinion
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    href="/second-opinion/daily"
+                    className="underline underline-offset-2 hover:text-chalk"
+                  >
+                    today&apos;s game
+                  </Link>
+                  . Every photo you play is counted in{" "}
+                  <Link href="/map" className="underline underline-offset-2 hover:text-chalk">
+                    when to overrule on Your map
                   </Link>
                   .
                 </p>

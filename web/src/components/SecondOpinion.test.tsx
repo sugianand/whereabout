@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { seededShuffle } from "@/lib/game/daily";
 import type { GameRecord } from "@/lib/game/deck";
 import { dailySecondOrder, loadSecondDay } from "@/lib/game/secondDaily";
-import { BEST_SECOND_KEY } from "@/lib/game/secondOpinion";
+import { BEST_SECOND_KEY, BEST_SECOND_SHARP_KEY } from "@/lib/game/secondOpinion";
 import { loadOverrule, overruleTotal } from "@/lib/game/secondOverrule";
 import type { CatalogPhoto } from "@/lib/game/types";
 import { haversineKm, scoreDistance } from "@/lib/geo";
@@ -179,6 +179,8 @@ describe("Second opinion", () => {
     expect(rows).toHaveLength(5);
     expect(rows[4]).toHaveTextContent(/^Photo 5: kept Atlas's pin/);
     expect(localStorage.getItem(BEST_SECOND_KEY)).toBe(String(total));
+    // Three pins moved, every one nearer than Atlas's: kept toward Good call on Stamps.
+    expect(localStorage.getItem(BEST_SECOND_SHARP_KEY)).toBe("3");
     // Every photo counted once toward when to overrule on Your map, all 64% sure (high).
     const read = loadOverrule();
     expect(overruleTotal(read)).toEqual({
@@ -293,6 +295,7 @@ describe("today's Second opinion", () => {
     expect(share).toHaveFocus();
     expect(screen.getAllByTestId("second-row")).toHaveLength(5);
     expect(localStorage.getItem(BEST_SECOND_KEY)).toBeNull();
+    expect(localStorage.getItem(BEST_SECOND_SHARP_KEY)).toBeNull();
 
     fireEvent.click(share);
     await waitFor(() => expect(sent.text).not.toBe(""));
@@ -366,6 +369,7 @@ describe("a Second opinion challenge", () => {
     expect(rows[4]).toHaveTextContent("Friend: moved it, 100 km away");
     // A challenge's photos were picked by someone who had seen them: never a best.
     expect(localStorage.getItem(BEST_SECOND_KEY)).toBeNull();
+    expect(localStorage.getItem(BEST_SECOND_SHARP_KEY)).toBeNull();
     expect(screen.queryByText(/new best/)).toBeNull();
     expect(screen.getByRole("button", { name: "Share head to head" })).toBeInTheDocument();
 

@@ -20,6 +20,8 @@ import { BEST_THINK_KEY } from "@/lib/game/thinkAtlas";
 import { BEST_PBP_KEY } from "@/lib/game/photoByPhoto";
 import { BEST_LUCK_PAID_KEY } from "@/lib/game/pushLuck";
 import { EMPTY_SIDE, LUCK_STOPS_KEY } from "@/lib/game/luckStops";
+import { BEST_SECOND_SHARP_KEY, secondRound } from "@/lib/game/secondOpinion";
+import { recordSecondOverrule } from "@/lib/game/secondOverrule";
 import { PBP_CALLS_KEY } from "@/lib/game/pbpCalls";
 import { THINK_READ_KEY } from "@/lib/game/thinkRead";
 import { rememberClimateDay } from "@/lib/game/climateDaily";
@@ -55,7 +57,7 @@ beforeEach(() => localStorage.clear());
 describe("Stamps", () => {
   it("shows every stamp uncollected on a first visit, with the next one up", async () => {
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
-    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^0 of 54 collected\.$/);
+    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^0 of 56 collected\.$/);
     expect(screen.getByRole("heading", { name: "Continents cleared" })).toBeInTheDocument();
     expect(screen.getByTestId("stamp-cleared-oceania")).toHaveAttribute("data-earned", "false");
     expect(screen.getByTestId("stamp-cleared-oceania-progress")).toHaveTextContent(
@@ -94,7 +96,7 @@ describe("Stamps", () => {
     );
     const { unmount } = render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     const standing = await screen.findByTestId("stamps-standing");
-    expect(standing).toHaveTextContent("2 of 54 collected. 2 new stamps since you last looked.");
+    expect(standing).toHaveTextContent("2 of 56 collected. 2 new stamps since you last looked.");
     const oceania = screen.getByTestId("stamp-cleared-oceania");
     expect(oceania).toHaveAttribute("data-earned", "true");
     expect(within(oceania).getByText("New")).toBeInTheDocument();
@@ -115,7 +117,7 @@ describe("Stamps", () => {
     // The map forgotten, the stamp stays, no longer new.
     localStorage.removeItem(PLAYED_KEY);
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
-    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^2 of 54 collected\.$/);
+    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^2 of 56 collected\.$/);
     const kept = screen.getByTestId("stamp-cleared-oceania");
     expect(kept).toHaveAttribute("data-earned", "true");
     expect(within(kept).queryByText("New")).toBeNull();
@@ -128,7 +130,7 @@ describe("Stamps", () => {
     rememberOddDay("2026-11-10", { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" });
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(
-      "1 of 54 collected. 1 new stamp since you last looked.",
+      "1 of 56 collected. 1 new stamp since you last looked.",
     );
     expect(screen.getByRole("heading", { name: "Beat Atlas" })).toBeInTheDocument();
     const won = screen.getByTestId("stamp-beat-atlas-name-country");
@@ -180,7 +182,7 @@ describe("Stamps", () => {
     );
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(
-      "4 of 54 collected. 4 new stamps since you last looked.",
+      "4 of 56 collected. 4 new stamps since you last looked.",
     );
     expect(screen.getByRole("heading", { name: "Reading the clues" })).toBeInTheDocument();
     expect(screen.getByTestId("stamp-road-reader")).toHaveAttribute("data-earned", "true");
@@ -661,6 +663,43 @@ describe("Stamps", () => {
     );
     expect(screen.getByTestId("stamp-luck-house-edge")).toHaveTextContent(
       "So far: you kept 21,000 points, Atlas 6,000",
+    );
+  });
+
+  it("shows Second opinion's stamps from the most pins moved nearer and when to overrule", async () => {
+    localStorage.setItem(BEST_SECOND_SHARP_KEY, "2");
+    // Taken in London: one pin moved there from Atlas's in Paris, one of Atlas's kept.
+    const LONDON = { lng: -0.1276, lat: 51.5072 };
+    const PARIS = { lng: 2.3522, lat: 48.8566 };
+    const moved = secondRound("a", LONDON, PARIS, LONDON, false);
+    const kept = secondRound("b", PARIS, PARIS, LONDON, true);
+    recordSecondOverrule(moved, "GB", 0.9);
+    recordSecondOverrule(kept, "GB", 0.9);
+    render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
+    expect(await screen.findByRole("heading", { name: "Second opinion" })).toBeInTheDocument();
+    const intro = screen.getByTestId("stamps-second-intro");
+    expect(within(intro).getByRole("link", { name: "Second opinion" })).toHaveAttribute(
+      "href",
+      "/second-opinion",
+    );
+    expect(within(intro).getByRole("link", { name: "today's game" })).toHaveAttribute(
+      "href",
+      "/second-opinion/daily",
+    );
+    expect(
+      within(intro).getByRole("link", { name: /when to overrule on Your map/ }),
+    ).toHaveAttribute("href", "/map");
+    expect(screen.getByTestId("stamp-second-good-call")).toHaveAttribute("data-earned", "false");
+    expect(screen.getByTestId("stamp-second-good-call-progress")).toHaveTextContent(
+      "2 of 3 pins moved nearer",
+    );
+    expect(screen.getByTestId("stamp-second-overruled-progress")).toHaveTextContent(
+      "2 of 25 photos played",
+    );
+    const you = moved.score + kept.score;
+    const atlas = moved.atlasScore + kept.atlasScore;
+    expect(screen.getByTestId("stamp-second-overruled")).toHaveTextContent(
+      `So far: you ${you.toLocaleString("en-US")} points, Atlas ${atlas.toLocaleString("en-US")}`,
     );
   });
 });
