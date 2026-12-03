@@ -163,6 +163,15 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
       keep("whereabout:second-opinion-daily", {
         results: ["a", "b", "c", "d", "e"].map(keptPin),
       });
+      // And Same country? from 2026-12-05 on: eight pairs, each called "same".
+      keep("whereabout:same-country-daily", {
+        calls: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({
+          ids: [`s${i}a`, `s${i}b`],
+          countries: ["FR", "FR"],
+          call: true,
+          atlas: ["FR", "FR"],
+        })),
+      });
     },
     { played: [pin("p1", "AU", 900), pin("p2", "NZ", 120), pin("p3", "PF", 3000)], day: yesterday },
   );

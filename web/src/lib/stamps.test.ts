@@ -173,6 +173,7 @@ describe("readStamps", () => {
       "beat-atlas-photo-by-photo",
       "beat-atlas-push-your-luck",
       "beat-atlas-second-opinion",
+      "beat-atlas-same-country",
       "road-reader",
       "climate-reader",
       "ground-reader",

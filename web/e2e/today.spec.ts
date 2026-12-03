@@ -251,6 +251,15 @@ test("full days count up on a calendar that fits the screen", async ({ page }) =
       keep("whereabout:second-opinion-daily", {
         results: ["a", "b", "c", "d", "e"].map(keptPin),
       });
+      // And Same country? from 2026-12-05 on: eight pairs, each called "same".
+      keep("whereabout:same-country-daily", {
+        calls: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({
+          ids: [`s${i}a`, `s${i}b`],
+          countries: ["FR", "FR"],
+          call: true,
+          atlas: ["FR", "FR"],
+        })),
+      });
     },
     { full: [before(1), before(2)], partly: before(3) },
   );

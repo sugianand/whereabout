@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 
 import { countryName } from "@/lib/countries";
 import { isShortcut } from "@/lib/controls";
+import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import {
   SAME_PAIRS,
@@ -19,9 +20,19 @@ import {
   type SameCall,
   type SameResult,
 } from "@/lib/game/sameCountry";
+import {
+  dailySamePairs,
+  loadSameDay,
+  rememberSameDay,
+  sameDailyShare,
+  sameDayResults,
+  sameResume,
+  type SameDayCall,
+} from "@/lib/game/sameDaily";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 
 import ControlsHelp from "./ControlsHelp";
+import { DailyRunResult } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
 
 type SameCountryProps = {
@@ -32,6 +43,13 @@ type SameCountryProps = {
   loadRecords?: (ids: string[]) => Promise<GameRecord[]>;
   /** For tests: the randomness that deals each game. */
   random?: () => number;
+  /**
+   * Today's game (src/lib/game/sameDaily.ts): the day's eight pairs, one try a day, picked back
+   * up after a reload at the first pair not yet called.
+   */
+  daily?: boolean;
+  /** For tests: the clock that picks today's game. */
+  now?: () => Date;
 };
 
 const SIDES = [0, 1] as const;
@@ -68,20 +86,40 @@ export function sameTruthLine(result: SameResult, countries: readonly [string, s
  * Same country? (src/lib/game/sameCountry.ts): two photos, call whether they were taken in one
  * country or two. Eight pairs a game against Atlas's own reads of the photos.
  */
-export default function SameCountry({ deck, countries, loadRecords, random }: SameCountryProps) {
+export default function SameCountry({
+  deck,
+  countries,
+  loadRecords,
+  random,
+  daily = false,
+  now,
+}: SameCountryProps) {
   const [state, dispatch] = useReducer(sameReducer, initialSame);
   const [best, setBest] = useState(0);
   // The best before this game, so the end can say when it was beaten.
   const [bestBefore, setBestBefore] = useState(0);
   const [records, setRecords] = useState<ReadonlyMap<string, GameRecord>>(() => new Map());
   const [error, setError] = useState<string | null>(null);
+  // The day today's game was dealt for, kept when the clock passes midnight mid-game, and the
+  // calls kept for it so far.
+  const [day, setDay] = useState<string | null>(null);
+  const dayCalls = useRef<SameDayCall[]>([]);
 
   const start = useCallback(() => {
+    if (daily) {
+      const today = runToday(now?.());
+      const dealt = dailySamePairs(countries, today);
+      const kept = sameResume(dealt, loadSameDay(today)?.calls, countries);
+      dayCalls.current = kept;
+      setDay(today);
+      dispatch({ type: "start", pairs: dealt, from: sameDayResults(kept) });
+      return;
+    }
     const stored = loadBestSame();
     setBest(stored);
     setBestBefore(stored);
     dispatch({ type: "start", pairs: dealSamePairs(countries, random ?? Math.random) });
-  }, [countries, random]);
+  }, [countries, daily, now, random]);
 
   // The game is dealt in the browser after hydration, never at build time.
   useEffect(() => {
@@ -143,9 +181,20 @@ export default function SameCountry({ deck, countries, loadRecords, random }: Sa
       const action = {
         type: "called",
         call: same,
-        countries: [recA.photo.country, recB.photo.country],
+        countries: [recA.photo.country.toUpperCase(), recB.photo.country.toUpperCase()],
         atlas: [atlasCountry(recA.atlas), atlasCountry(recB.atlas)],
       } as const;
+      // Today's calls are kept the moment each is made, so a reload can't take one back.
+      if (day) {
+        const { ids } = state.pairs[state.index];
+        dayCalls.current = [
+          ...dayCalls.current,
+          { ids, countries: action.countries, call: same, atlas: action.atlas },
+        ];
+        rememberSameDay(day, dayCalls.current);
+        dispatch(action);
+        return;
+      }
       const after = sameReducer(state, action);
       // The best is kept as soon as the last pair is called, so leaving from the answer keeps it.
       if (after.phase === "answered" && after.index === after.pairs.length - 1) {
@@ -153,7 +202,7 @@ export default function SameCountry({ deck, countries, loadRecords, random }: Sa
       }
       dispatch(action);
     },
-    [state, recA, recB],
+    [state, recA, recB, day],
   );
 
   // S and D call the pair from the keyboard.
@@ -169,10 +218,13 @@ export default function SameCountry({ deck, countries, loadRecords, random }: Sa
     return () => window.removeEventListener("keydown", onKey);
   }, [ready, call]);
 
+  if (state.phase === "finished" && day && state.results.length > 0) {
+    return <DayResult day={day} results={state.results} now={now} />;
+  }
+
   if (state.phase === "finished") {
     const none = state.pairs.length === 0;
     const right = sameScore(state.results);
-    const atlas = atlasSameScore(state.results);
     const whole = state.pairs.length === SAME_PAIRS;
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-6 py-16">
@@ -187,16 +239,7 @@ export default function SameCountry({ deck, countries, loadRecords, random }: Sa
         ) : (
           <>
             <p className="mt-4 text-lg text-chalk" data-testid="same-versus">
-              {atlas.played === 0
-                ? "Atlas sat this game out."
-                : `Atlas called ${atlas.right} of the ${pairs(atlas.played)} it played. ` +
-                  (atlas.played === state.pairs.length
-                    ? right > atlas.right
-                      ? "You beat Atlas!"
-                      : right === atlas.right
-                        ? "You drew with Atlas."
-                        : "Atlas wins this one."
-                    : "")}
+              {versusLine(state.results)}
             </p>
             {whole && (
               <p className="mt-2 text-chalk-dim" data-testid="same-best">
@@ -205,17 +248,7 @@ export default function SameCountry({ deck, countries, loadRecords, random }: Sa
                   : `Your best is ${best} of ${SAME_PAIRS}.`}
               </p>
             )}
-            <ol className="mt-6 grid grid-cols-8 gap-1.5" aria-label="Your calls, pair by pair">
-              {state.results.map((r, i) => (
-                <li
-                  key={i}
-                  className={`flex h-9 items-center justify-center rounded-lg font-sign text-lg font-bold ${r.correct ? "bg-sonar text-ocean-deep" : "bg-flare text-ocean-deep"}`}
-                >
-                  <span className="sr-only">{`Pair ${i + 1}: ${r.correct ? "right" : "wrong"}`}</span>
-                  <span aria-hidden="true">{r.correct ? "✓" : "✗"}</span>
-                </li>
-              ))}
-            </ol>
+            <CallRow results={state.results} />
           </>
         )}
         <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -244,7 +277,7 @@ export default function SameCountry({ deck, countries, loadRecords, random }: Sa
       className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "calling"}
     >
-      <h1 className="sr-only">{`Whereabout: Same country?, ${right} right`}</h1>
+      <h1 className="sr-only">{`Whereabout: Same country?${daily ? ", today" : ""}, ${right} right`}</h1>
 
       <header className="flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6">
         <div className="min-w-0">
@@ -256,9 +289,15 @@ export default function SameCountry({ deck, countries, loadRecords, random }: Sa
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
             {playing
-              ? `Same country? Pair ${playing.index + 1} of ${playing.pairs.length}: one country, or two?`
+              ? `Same country?${daily ? " Today:" : ""} Pair ${playing.index + 1} of ${playing.pairs.length}: one country, or two?`
               : "Same country?: one country, or two?"}
           </p>
+          <Link
+            href={daily ? "/same-country" : "/same-country/daily"}
+            className="text-sm text-gold underline underline-offset-2 hover:brightness-110"
+          >
+            {daily ? "Free games" : "Today's game"}
+          </Link>
         </div>
         <div className="flex shrink-0 items-start gap-3">
           <GamesMenu screen="same-country" streakHref="/streak" />
@@ -268,10 +307,12 @@ export default function SameCountry({ deck, countries, loadRecords, random }: Sa
             <dd className="font-sign tabular text-3xl font-bold leading-none" aria-live="polite">
               {right}
             </dd>
-            <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
-              <dt>Best</dt>
-              <dd className="tabular">{best}</dd>
-            </div>
+            {!daily && (
+              <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
+                <dt>Best</dt>
+                <dd className="tabular">{best}</dd>
+              </div>
+            )}
           </dl>
         </div>
       </header>
@@ -324,6 +365,65 @@ export default function SameCountry({ deck, countries, loadRecords, random }: Sa
         </div>
       )}
     </main>
+  );
+}
+
+/** Your calls, pair by pair, as a row of ticks and crosses. */
+function CallRow({ results }: { results: readonly SameResult[] }) {
+  return (
+    <ol className="mt-6 grid grid-cols-8 gap-1.5" aria-label="Your calls, pair by pair">
+      {results.map((r, i) => (
+        <li
+          key={i}
+          className={`flex h-9 items-center justify-center rounded-lg font-sign text-lg font-bold ${r.correct ? "bg-sonar text-ocean-deep" : "bg-flare text-ocean-deep"}`}
+        >
+          <span className="sr-only">{`Pair ${i + 1}: ${r.correct ? "right" : "wrong"}`}</span>
+          <span aria-hidden="true">{r.correct ? "✓" : "✗"}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** You against Atlas over a game, in a sentence. */
+function versusLine(results: readonly SameResult[]): string {
+  const right = sameScore(results);
+  const atlas = atlasSameScore(results);
+  if (atlas.played === 0) return "Atlas sat this game out.";
+  const call =
+    atlas.played === results.length
+      ? right > atlas.right
+        ? "You beat Atlas!"
+        : right === atlas.right
+          ? "You drew with Atlas."
+          : "Atlas wins this one."
+      : "";
+  return `Atlas called ${atlas.right} of the ${pairs(atlas.played)} it played. ${call}`.trim();
+}
+
+/** Today's Same country? once its last pair is called, on this visit or an earlier one. */
+function DayResult({
+  day,
+  results,
+  now,
+}: {
+  day: string;
+  results: readonly SameResult[];
+  now?: () => Date;
+}) {
+  return (
+    <DailyRunResult
+      game="Same country?"
+      day={day}
+      unit="game"
+      headline={`${sameScore(results)} of ${pairs(results.length)} right`}
+      summary={versusLine(results)}
+      shareText={(href) => sameDailyShare(day, results, href)}
+      freeHref="/same-country"
+      now={now}
+    >
+      <CallRow results={results} />
+    </DailyRunResult>
   );
 }
 

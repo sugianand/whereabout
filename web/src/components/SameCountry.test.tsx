@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { mulberry32 } from "@/lib/game/daily";
 import type { GameRecord } from "@/lib/game/deck";
 import { BEST_SAME_KEY, SAME_PAIRS } from "@/lib/game/sameCountry";
+import { dailySamePairs, loadSameDay } from "@/lib/game/sameDaily";
 import type { CatalogPhoto } from "@/lib/game/types";
 import { gameFor } from "@/test/deck";
 
@@ -141,5 +142,107 @@ describe("SameCountry", () => {
     expect(
       await screen.findByRole("heading", { name: "No photos to play yet" }),
     ).toBeInTheDocument();
+  });
+});
+
+function useClipboard() {
+  const sent = { text: "" };
+  Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+  Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: async (t: string) => void (sent.text = t) },
+    configurable: true,
+  });
+  return sent;
+}
+
+describe("today's Same country?", () => {
+  const DAY = "2026-12-05";
+  const now = () => new Date(`${DAY}T12:00:00Z`);
+  const today = dailySamePairs(COUNTRIES, DAY);
+  const shown = () => [1, 2].map((n) => screen.getByTestId(`same-photo-${n}`).dataset.photo);
+
+  async function setupDay() {
+    const game = gameFor(RECORDS);
+    render(
+      <SameCountry
+        deck={game.deck}
+        countries={COUNTRIES}
+        loadRecords={game.loadRecords}
+        daily
+        now={now}
+      />,
+    );
+  }
+
+  async function onPair(i: number) {
+    await waitFor(() => expect(shown()).toEqual([...today[i].ids]));
+    await waitFor(() => expect(callButton(true)).toBeEnabled());
+  }
+
+  it("deals the day's pairs and picks up after a reload at the next one", async () => {
+    await setupDay();
+    await onPair(0);
+    expect(screen.getByText(`Same country? Today: Pair 1 of ${SAME_PAIRS}: one country, or two?`));
+    expect(screen.queryByText("Best")).toBeNull();
+    expect(screen.getByRole("link", { name: "Free games" })).toHaveAttribute(
+      "href",
+      "/same-country",
+    );
+    fireEvent.keyDown(window, { key: today[0].same ? "s" : "d" });
+    await screen.findByRole("region");
+    expect(loadSameDay(DAY)?.calls).toMatchObject([{ ids: today[0].ids, call: today[0].same }]);
+
+    cleanup();
+    await setupDay();
+    await onPair(1);
+    expect(screen.getByText(`Same country? Today: Pair 2 of ${SAME_PAIRS}: one country, or two?`));
+    expect(screen.getByText("Right").nextElementSibling).toHaveTextContent("1");
+  });
+
+  it("ends in the day's result with a share of squares, never dealt again, the free best untouched", async () => {
+    const sent = useClipboard();
+    await setupDay();
+    for (let i = 0; i < SAME_PAIRS; i++) {
+      await onPair(i);
+      // The first pair called wrong, the rest right.
+      fireEvent.click(callButton(i === 0 ? !today[i].same : today[i].same));
+      const card = await screen.findByRole("region");
+      fireEvent.click(within(card).getByRole("button", { name: /Next pair|See how you did/ }));
+    }
+    expect(
+      await screen.findByRole("heading", { level: 1, name: `7 of ${SAME_PAIRS} pairs right` }),
+    ).toBeInTheDocument();
+    // Atlas misread photo "a", so it lost the pair that photo was dealt in.
+    expect(
+      screen.getByText(
+        `Atlas called ${SAME_PAIRS - 1} of the ${SAME_PAIRS} pairs it played. You drew with Atlas.`,
+        { exact: false },
+      ),
+    ).toBeInTheDocument();
+    const share = screen.getByRole("button", { name: "Share today's game" });
+    expect(share).toHaveFocus();
+    expect(screen.getAllByText(/^Pair \d: (right|wrong)$/)).toHaveLength(SAME_PAIRS);
+    expect(localStorage.getItem(BEST_SAME_KEY)).toBeNull();
+
+    fireEvent.click(share);
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    const lines = sent.text.split("\n");
+    const misread = today.findIndex((p) => p.ids.includes("a"));
+    const atlasRow = today.map((_, i) => (i === misread ? "🟥" : "🟩")).join("");
+    expect(lines.slice(0, 5)).toEqual([
+      `Whereabout · Same country? · ${DAY}`,
+      `🛂 7 of ${SAME_PAIRS}`,
+      "🟥" + "🟩".repeat(SAME_PAIRS - 1),
+      atlasRow,
+      `Atlas: ${SAME_PAIRS - 1} of ${SAME_PAIRS}`,
+    ]);
+    expect(sent.text).not.toMatch(/Place /);
+
+    cleanup();
+    await setupDay();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: `7 of ${SAME_PAIRS} pairs right` }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Same country" })).toBeNull();
   });
 });

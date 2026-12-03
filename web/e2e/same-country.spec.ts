@@ -104,3 +104,80 @@ test("on a 320px phone both photos, the calls and the answer fit without scrolli
   await expectOnScreen(page, card);
   await expectOnScreen(page, card.getByRole("button", { name: "Next pair" }));
 });
+
+test("today's Same country? deals the day once, keeps each call through a reload, and shares squares", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const today = new Date().toISOString().slice(0, 10);
+  const ready = () => expect(page.getByRole("button", { name: "Same country" })).toBeEnabled();
+  const pairOnScreen = async () =>
+    Promise.all([1, 2].map((n) => page.getByTestId(`same-photo-${n}`).getAttribute("data-photo")));
+
+  // The free game links to today's.
+  await page.goto("./same-country");
+  await ready();
+  await page.getByRole("link", { name: "Today's game" }).click();
+  await expect(page).toHaveURL(/\/same-country\/daily\/?$/, { timeout: 20_000 });
+  await ready();
+  const first = await pairOnScreen();
+
+  // Everyone on one day gets the same pairs: a fresh player is dealt the same first pair.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await ready();
+  expect(await pairOnScreen()).toEqual(first);
+
+  // Pair 1 called right; once called, a reload can't take it back.
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  await page.keyboard.press((await pairIsSame(page)) ? "s" : "d");
+  await expect(card.getByRole("heading")).toHaveText("Right");
+  await page.reload();
+  await expect(page.getByText(`Same country? Today: Pair 2 of ${PAIRS}`)).toBeVisible();
+  await expect(page.getByText("Best", { exact: true })).toHaveCount(0);
+
+  // The rest: pair 2 called wrong, the others right.
+  for (let i = 2; i <= PAIRS; i++) {
+    await ready();
+    const same = await pairIsSame(page);
+    const call = i === 2 ? !same : same;
+    await page.getByRole("button", { name: call ? "Same country" : "Different countries" }).click();
+    await expect(card.getByRole("heading")).toHaveText(i === 2 ? "Wrong" : "Right");
+    await card.getByRole("button", { name: i === PAIRS ? "See how you did" : "Next pair" }).click();
+  }
+
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText(`${PAIRS - 1} of ${PAIRS} pairs right`);
+  await page.reload();
+  await expect(heading).toHaveText(`${PAIRS - 1} of ${PAIRS} pairs right`);
+  await expect(page.getByText(/The next game is dealt in/)).toBeVisible();
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (t: string) => void ((window as unknown as { sent: string }).sent = t),
+      },
+      configurable: true,
+    });
+  });
+  await page.getByRole("button", { name: "Share today's game" }).click();
+  await expect(page.getByText("Result copied. Paste it anywhere.")).toBeVisible();
+  const sent = await page.evaluate(() => (window as unknown as { sent: string }).sent);
+  expect(sent).toMatch(
+    new RegExp(
+      `^Whereabout · Same country\\? · ${today}\\n🛂 ${PAIRS - 1} of ${PAIRS}\\n🟩🟥${"🟩".repeat(PAIRS - 2)}\\n`,
+    ),
+  );
+  expect(sent).toMatch(/\/whereabout\/same-country\/daily\/?$/);
+  expect(await page.evaluate(() => localStorage.getItem("whereabout:same-country-best"))).toBe(
+    null,
+  );
+
+  // The result fits a 320px phone.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(page.getByRole("button", { name: "Share today's game" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  expect(errors).toEqual([]);
+});

@@ -172,7 +172,12 @@ export type SameState =
   | (Game & { phase: "finished" });
 
 export type SameAction =
-  | { type: "start"; pairs: readonly SamePair[] }
+  | {
+      type: "start";
+      pairs: readonly SamePair[];
+      /** Pairs already called, for today's game picked back up after a reload. */
+      from?: readonly SameResult[];
+    }
   | {
       type: "called";
       call: SameCall;
@@ -188,8 +193,10 @@ export const initialSame: SameState = { phase: "idle" };
 export function sameReducer(state: SameState, action: SameAction): SameState {
   switch (action.type) {
     case "start": {
-      const game: Game = { pairs: action.pairs, index: 0, results: [] };
-      return action.pairs.length === 0
+      // A resume longer than the deal can't be the deal's, so it starts afresh.
+      const from = action.from && action.from.length <= action.pairs.length ? action.from : [];
+      const game: Game = { pairs: action.pairs, index: from.length, results: [...from] };
+      return from.length >= action.pairs.length
         ? { phase: "finished", ...game }
         : { phase: "calling", ...game };
     }

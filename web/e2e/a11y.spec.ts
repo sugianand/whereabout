@@ -76,6 +76,7 @@ const FIRST_SCREENS = [
   "./photo-by-photo/daily",
   "./push-your-luck/daily",
   "./second-opinion/daily",
+  "./same-country/daily",
   "./name-country",
   "./line-up",
   "./close-up",

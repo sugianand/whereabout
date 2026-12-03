@@ -7,8 +7,8 @@
  * ./lineDaily.ts, ./closeDaily.ts, ./climateDaily.ts, ./groundDaily.ts, ./bullseyeDaily.ts,
  * ./spotDaily.ts, ./trustDaily.ts), the bets of Hedge your bets (./hedgeDaily.ts) and the boards
  * of Match up (./matchDaily.ts), the pins of Think like Atlas (./thinkDaily.ts) and the names of
- * Photo by photo (./pbpDaily.ts), the runs of Push your luck (./luckDaily.ts) and the pins of
- * Second opinion (./secondDaily.ts). Which
+ * Photo by photo (./pbpDaily.ts), the runs of Push your luck (./luckDaily.ts), the pins of
+ * Second opinion (./secondDaily.ts) and the calls of Same country? (./sameDaily.ts). Which
  * fooled Atlas? is a streak game too (./fooledDaily.ts). What a game can't read back counts as
  * not started.
  *
@@ -56,6 +56,8 @@ import { LUCK_PHOTOS, LUCK_PHOTO_MAX, luckTotals } from "./pushLuck";
 import { loadLuckDay } from "./luckDaily";
 import { SECOND_PHOTOS, SECOND_PHOTO_POINTS, secondTotals } from "./secondOpinion";
 import { loadSecondDay } from "./secondDaily";
+import { SAME_PAIRS, atlasSameScore, sameScore } from "./sameCountry";
+import { loadSameDay, sameDayResults } from "./sameDaily";
 import { HOT_PHOTOS, PHOTO_POINTS, atlasTotal as hotAtlasTotal, hotTotal } from "./hotCold";
 import { loadHotDay } from "./hotDaily";
 import { PAIRS, PAIR_POINTS, atlasTotal, totalPoints } from "./howFar";
@@ -94,7 +96,8 @@ export type TodayGameId =
   | "think-like-atlas"
   | "photo-by-photo"
   | "push-your-luck"
-  | "second-opinion";
+  | "second-opinion"
+  | "same-country";
 
 /** One daily game: where it lives, whatever the browser holds. */
 export interface TodayGameInfo {
@@ -303,6 +306,15 @@ export const TODAY_GAMES: readonly TodayGameInfo[] = [
     blurb: "Atlas pins first: keep its pin, or move yours to where the photo really is.",
     // A day after Push your luck joins, so each joins a day of full games on its own.
     since: "2026-12-04",
+  },
+  {
+    id: "same-country",
+    name: "Same country?",
+    href: "/same-country/daily",
+    icon: "🛂",
+    blurb: "Two photos at a time: one country, or two neighbours? Eight pairs against Atlas.",
+    // A day after Second opinion joins, so each joins a day of full games on its own.
+    since: "2026-12-05",
   },
 ];
 
@@ -616,6 +628,8 @@ export function todayGames(
         return { ...info, ...pushYourLuck(day) };
       case "second-opinion":
         return { ...info, ...secondOpinion(day) };
+      case "same-country":
+        return { ...info, ...sameCountry(day) };
     }
   });
 }
@@ -681,6 +695,26 @@ function secondOpinion(day: string) {
   }
   const line = `${formatPoints(you)} of ${formatPoints(SECOND_PHOTOS * SECOND_PHOTO_POINTS)}`;
   return { status: "done" as const, line, atlas: rival, versus: versus(you, atlas, "points") };
+}
+
+/**
+ * Today's Same country?, against Atlas's calls from its own country picks: set side by side only
+ * when Atlas named a country for every photo of the day.
+ */
+function sameCountry(day: string) {
+  const results = sameDayResults(loadSameDay(day)?.calls ?? []);
+  if (results.length === 0)
+    return { status: "new" as const, line: NOT_STARTED, atlas: null, versus: null };
+  const right = sameScore(results);
+  const atlas = atlasSameScore(results);
+  const rival = atlas.played > 0 ? `${atlas.right} of ${atlas.played}` : null;
+  if (results.length < SAME_PAIRS) {
+    const line = `${results.length} of ${SAME_PAIRS} pairs, ${right} right`;
+    return { status: "going" as const, line, atlas: rival, versus: null };
+  }
+  const line = `${right} of ${SAME_PAIRS} right`;
+  const called = atlas.played === SAME_PAIRS ? versus(right, atlas.right, "right") : null;
+  return { status: "done" as const, line, atlas: rival, versus: called };
 }
 
 /** How many of the day's games are finished. */

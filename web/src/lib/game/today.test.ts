@@ -20,6 +20,7 @@ import { rememberPbpDay } from "./pbpDaily";
 import { rememberLuckDay } from "./luckDaily";
 import type { LuckResult } from "./pushLuck";
 import { rememberSecondDay } from "./secondDaily";
+import { rememberSameDay, type SameDayCall } from "./sameDaily";
 import { secondRound } from "./secondOpinion";
 import type { PbpResult } from "./photoByPhoto";
 import { hotAtlas, hotPin, hotRound } from "./hotCold";
@@ -422,6 +423,17 @@ const SECOND_GAME = ["s0", "s1", "s2", "s3", "s4"].map((id, i) =>
   i < 3 ? secondRound(id, SPOT, SPOT, SPOT, true) : secondRound(id, SPOT, OFF, SPOT, false),
 );
 
+/**
+ * A whole Same country? day: every call right, and Atlas right on all but the last pair, where
+ * it put both photos of one country in two.
+ */
+const SAME_GAME: SameDayCall[] = Array.from({ length: 8 }, (_, i) => {
+  const same = i % 2 === 0;
+  const countries = same ? (["FR", "FR"] as const) : (["FR", "ES"] as const);
+  const atlas = i === 6 ? (["FR", "BE"] as const) : countries;
+  return { ids: [`q${i}a`, `q${i}b`], countries, call: same, atlas };
+});
+
 /** Finish one game joined later on `day`, as it writes its own store. */
 const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   "line-up": (day) => rememberLineDay(day, { results: Array<RowResult>(5).fill(ROW) }),
@@ -447,6 +459,7 @@ const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   "photo-by-photo": (day) => rememberPbpDay(day, PBP_GAME),
   "push-your-luck": (day) => rememberLuckDay(day, LUCK_GAME),
   "second-opinion": (day) => rememberSecondDay(day, SECOND_GAME),
+  "same-country": (day) => rememberSameDay(day, SAME_GAME),
 };
 
 /** Every daily game finished on `day` but `except`, each as it writes its own store. */
@@ -969,6 +982,41 @@ describe("today's Second opinion on Today", () => {
 
   it("has a Beat Atlas game of its own", () => {
     expect(VERSUS_GAMES.some((g) => g.id === "second-opinion")).toBe(true);
+  });
+});
+
+describe("today's Same country? on Today", () => {
+  const DAY_IN = "2026-12-05";
+  const AT = new Date(`${DAY_IN}T12:00:00Z`);
+  const game = () => todayGames(DAY_IN, IDS, AT).find((g) => g.id === "same-country")!;
+
+  it("reads the calls as they're made, and calls the game against Atlas's", () => {
+    expect(todayGames("2026-12-04", IDS, AT).some((g) => g.id === "same-country")).toBe(false);
+    expect(game()).toMatchObject({ status: "new", line: "Not started", href: "/same-country/daily" });
+    // A wrong call on the second pair.
+    rememberSameDay(DAY_IN, [SAME_GAME[0], { ...SAME_GAME[1], call: true }]);
+    expect(game()).toMatchObject({
+      status: "going",
+      line: "2 of 8 pairs, 1 right",
+      atlas: "2 of 2",
+      versus: null,
+    });
+    finishJoined["same-country"]!(DAY_IN);
+    expect(game()).toMatchObject({
+      status: "done",
+      line: "8 of 8 right",
+      atlas: "7 of 8",
+      versus: { you: 8, atlas: 7, unit: "right", call: "you" },
+    });
+  });
+
+  it("sets no score against Atlas's when it sat a pair out", () => {
+    rememberSameDay(DAY_IN, [{ ...SAME_GAME[0], atlas: [null, "FR"] }, ...SAME_GAME.slice(1)]);
+    expect(game()).toMatchObject({ status: "done", atlas: "6 of 7", versus: null });
+  });
+
+  it("has a Beat Atlas game of its own", () => {
+    expect(VERSUS_GAMES.some((g) => g.id === "same-country")).toBe(true);
   });
 });
 

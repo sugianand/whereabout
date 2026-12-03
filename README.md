@@ -299,6 +299,14 @@ and half two photos from different countries of the same continent, in a shuffle
 *Different countries* (or D); the answer names both places and says what Atlas made of the pair,
 since Atlas calls "same" when it picked one country for both photos. The end sets your right calls
 against Atlas's and keeps the best of eight in your browser for the Games menu.
+**Today's game** (at `/same-country/daily`, on Today from 2026-12-05) deals everyone the same
+eight pairs on the same UTC day, one try a day. Each call is kept the moment it is made, so a
+reload picks up at the next pair and can't take a call back; whether you and Atlas were right is
+judged again from the kept photos, countries and Atlas's picks rather than read from storage, and
+a kept day resumes only while its countries match the catalog. Today sets your right calls against
+Atlas's for a *Beat Atlas* stamp when Atlas named a country for every photo, and the share line is
+your score, a square a pair for you and a row for Atlas (🟩 right, 🟥 wrong, ⬜ sat out), naming
+no place.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

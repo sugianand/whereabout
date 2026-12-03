@@ -179,6 +179,22 @@ describe("sameReducer", () => {
     expect(atlasSameScore(state.results)).toEqual({ right: 1, played: 2 });
   });
 
+  it("picks today's game up after the pairs already called, or shows it finished", () => {
+    const first = judgeSame(true, ["FR", "FR"], ["FR", "FR"]);
+    const resumed = sameReducer(initialSame, { type: "start", pairs, from: [first] });
+    expect(resumed).toMatchObject({ phase: "calling", index: 1, results: [first] });
+    const second = judgeSame(false, ["FR", "ES"], [null, "ES"]);
+    const done = sameReducer(initialSame, { type: "start", pairs, from: [first, second] });
+    expect(done).toMatchObject({ phase: "finished", results: [first, second] });
+    // More calls than pairs can't be this deal's: it starts afresh.
+    const longer = sameReducer(initialSame, {
+      type: "start",
+      pairs: pairs.slice(0, 1),
+      from: [first, second],
+    });
+    expect(longer).toMatchObject({ phase: "calling", index: 0, results: [] });
+  });
+
   it("finishes at once with nothing to deal, and ignores next before an answer", () => {
     expect(sameReducer(initialSame, { type: "start", pairs: [] }).phase).toBe("finished");
     const calling = sameReducer(initialSame, { type: "start", pairs });

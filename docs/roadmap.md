@@ -903,9 +903,23 @@ accounts.
   empty pool; e2e on desktop and phone opens it from the Games menu, plays eight pairs by button
   and key to a best shown in the Games menu, presses S and D from the controls sheet and fits a
   320px phone; axe on its first screen and the 360px Games menu check)
-- [ ] Web: today's Same country?: the same eight pairs for everyone each UTC day, one try, kept
+- [x] Web: today's Same country?: the same eight pairs for everyone each UTC day, one try, kept
   after every call so a reload resumes it, shared as a square per pair (right or wrong, and
   whether Atlas was), on Today with a Beat Atlas stamp
+  (`/same-country/daily`; `web/src/lib/game/sameDaily.ts`: `dailySamePairs` runs the free game's
+  `dealSamePairs` on `mulberry32` seeded from `whereabout:same-country:<day>`; each call is kept
+  under `whereabout:same-country-daily` as the pair's ids, where its photos were taken, the call
+  and Atlas's picks, and `sameDayResults` judges every one again with `judgeSame`, so no verdict is
+  read back; `parseSameDay` refuses junk and a photo twice, and `sameResume` picks a day up only
+  while its pairs are the day's in order and its countries the catalog's. The reducer's `start`
+  takes the calls already made. The share is your score, a square a pair, a row for Atlas (⬜ where
+  it sat out) and its tally. Today lists it from 2026-12-05, a day after Second opinion, set
+  against Atlas only when it played all eight, adding a *Beat Atlas* stamp. Unit tests for the
+  deal, the kept day, forged verdicts and countries, junk, resuming, the squares, the share, the
+  reducer's resume and Today; component tests resume after a remount and finish and share the day;
+  e2e on desktop and phone plays the day from the free game's link across a reload, shares it,
+  finds it not dealt again and fits 320px; Today's and Stamps' full days seed it; axe on the new
+  page)
 - [ ] Web: challenge a friend to Same country?: the same pairs from a link with the sender's calls,
   shown after yours on each answer, *Send yours back* and a head-to-head picture
 - [ ] Web: where borders blur on Your map: over every Same country? pair, how often you and Atlas
