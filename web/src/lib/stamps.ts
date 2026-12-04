@@ -54,6 +54,9 @@
  *   Atlas's pins moved in one whole game, free or today's, every one landing nearer than Atlas's,
  *   and more points than Atlas over at least `SECOND_OVERRULE_PHOTOS` photos, from when to
  *   overrule on Your map.
+ * - Same country? (`lib/game/sameCountry.ts`): Border sense for all `SAME_PAIRS` pairs called
+ *   right in one whole game, free or today's, and more right calls than Atlas over the pairs it
+ *   played, once at least `SAME_BORDER_PAIRS` pairs are counted in where borders blur on Your map.
  *
  * The days every game keeps are the last `ARCHIVE_DAYS`, and the map's history is capped, so a
  * stamp could otherwise fade once its proof is gone. Each stamp is therefore written down under
@@ -123,6 +126,9 @@ import {
   yourPoints,
   type OverruleTally,
 } from "@/lib/game/secondOverrule";
+import { SAME_PAIRS, loadBestSame, sameScore } from "@/lib/game/sameCountry";
+import { loadSameDays, sameDayDone, sameDayResults } from "@/lib/game/sameDaily";
+import { bordersTotal, loadBorders, type BorderTally } from "@/lib/game/sameBorders";
 import {
   emptyFooledRead,
   fooledReadLeader,
@@ -260,6 +266,12 @@ export const SECOND_OVERRULE_PHOTOS = 25;
 export const SECOND_STAMP_IDS = ["second-good-call", "second-overruled"] as const;
 export type SecondStampId = (typeof SECOND_STAMP_IDS)[number];
 
+/** Same country? pairs counted before calling more right than Atlas earns a stamp. */
+export const SAME_BORDER_PAIRS = 40;
+
+export const SAME_STAMP_IDS = ["same-border-sense", "same-border-guard"] as const;
+export type SameStampId = (typeof SAME_STAMP_IDS)[number];
+
 export type StampId =
   | BadgeId
   | ContinentStampId
@@ -280,7 +292,8 @@ export type StampId =
   | ThinkStampId
   | PbpStampId
   | LuckStampId
-  | SecondStampId;
+  | SecondStampId
+  | SameStampId;
 
 export type StampGroup =
   | "badges"
@@ -299,7 +312,8 @@ export type StampGroup =
   | "think"
   | "pbp"
   | "luck"
-  | "second";
+  | "second"
+  | "same";
 
 export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "badges", title: "Badges" },
@@ -319,6 +333,7 @@ export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "pbp", title: "Photo by photo" },
   { id: "luck", title: "Push your luck" },
   { id: "second", title: "Second opinion" },
+  { id: "same", title: "Same country?" },
 ];
 
 /** How far along an unearned stamp is: `have` of `need`, counted in `unit`. */
@@ -384,6 +399,16 @@ export interface StampSources {
   luck?: LuckSources;
   /** What Second opinion keeps (`loadSecondSources`); none played if not given. */
   second?: SecondSources;
+  /** What Same country? keeps (`loadSameSources`); none played if not given. */
+  same?: SameSources;
+}
+
+/** What Same country? keeps, for its stamps. */
+export interface SameSources {
+  /** The most right calls in one whole game, free or today's. */
+  mostRight: number;
+  /** Every pair called, both kinds added up, as where borders blur on Your map counts them. */
+  borders: BorderTally;
 }
 
 /** What Second opinion keeps, for its stamps. */
@@ -544,6 +569,7 @@ export const STAMP_IDS: readonly StampId[] = [
   ...PBP_STAMP_IDS,
   ...LUCK_STAMP_IDS,
   ...SECOND_STAMP_IDS,
+  ...SAME_STAMP_IDS,
 ];
 
 const KNOWN: ReadonlySet<string> = new Set(STAMP_IDS);
@@ -1405,6 +1431,50 @@ function secondStamps({ second }: StampSources): Stamp[] {
   ];
 }
 
+/**
+ * Same country?'s stamps. Border sense counts the most right calls in one whole game. Border guard
+ * sets your right calls against Atlas's over the pairs it played (it sits out a pair it named no
+ * country for), once enough pairs are counted; level is not ahead.
+ */
+function sameStamps({ same }: StampSources): Stamp[] {
+  const most = Math.min(same?.mostRight ?? 0, SAME_PAIRS);
+  const pairs = same?.borders.pairs ?? 0;
+  const you = same?.borders.rightWhereAtlas ?? 0;
+  const atlas = same?.borders.atlasRight ?? 0;
+  const atlasPlayed = same?.borders.atlasPlayed ?? 0;
+  const enough = pairs >= SAME_BORDER_PAIRS;
+  const ahead = enough && you > atlas;
+  const counts = `on the ${atlasPlayed.toLocaleString("en-US")} Atlas played, you called ${you.toLocaleString("en-US")} right, Atlas ${atlas.toLocaleString("en-US")}`;
+  let note: string | null = null;
+  if (ahead) note = `Over ${pairs} pairs, ${counts}`;
+  else if (enough) note = `Over ${pairs} pairs, ${counts}. Look for what changes at a border.`;
+  else if (atlasPlayed > 0) note = `So far, ${counts}`;
+  return [
+    {
+      id: "same-border-sense",
+      group: "same",
+      name: "Border sense",
+      how: `Call all ${SAME_PAIRS} pairs right in one whole Same country? game`,
+      icon: "🛂",
+      earned: most >= SAME_PAIRS,
+      progress: { have: most, need: SAME_PAIRS, unit: ["right call", "right calls"] },
+      note: null,
+    },
+    {
+      id: "same-border-guard",
+      group: "same",
+      name: "Border guard",
+      how: `Call more pairs right than Atlas over at least ${SAME_BORDER_PAIRS} Same country? pairs, set against the pairs it played`,
+      icon: "🚧",
+      earned: ahead,
+      progress: enough
+        ? null
+        : { have: pairs, need: SAME_BORDER_PAIRS, unit: ["pair called", "pairs called"] },
+      note,
+    },
+  ];
+}
+
 /** Every stamp as the browser's records stand, before what was kept is added in. */
 export function readStamps(sources: StampSources): Stamp[] {
   return [
@@ -1425,6 +1495,7 @@ export function readStamps(sources: StampSources): Stamp[] {
     ...pbpStamps(sources),
     ...luckStamps(sources),
     ...secondStamps(sources),
+    ...sameStamps(sources),
   ];
 }
 
@@ -1556,6 +1627,22 @@ export function loadSecondSources(): SecondSources {
   return {
     mostSharp: Math.max(loadBestSecondSharp(), ...days),
     overrule: overruleTotal(loadOverrule()),
+  };
+}
+
+/**
+ * What Same country? keeps in this browser, for `StampSources.same`: the most right calls of a
+ * whole free game (its best) or a whole day's game, judged again from the calls it keeps, and every
+ * pair as where borders blur counts them. A friend's challenge counts toward the pairs but not
+ * Border sense, as it never counts toward the best either.
+ */
+export function loadSameSources(): SameSources {
+  const days = Object.values(loadSameDays())
+    .filter((d) => sameDayDone(d))
+    .map((d) => sameScore(sameDayResults(d.calls)));
+  return {
+    mostRight: Math.max(loadBestSame(), ...days),
+    borders: bordersTotal(loadBorders()),
   };
 }
 

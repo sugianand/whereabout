@@ -945,8 +945,16 @@ accounts.
   the words; component tests for the empty and filled section and the game's counting across a
   whole game and a resumed day; e2e on desktop and phone calls one pair right and one wrong, then
   finds both on Your map after a reload; axe on the section)
-- [ ] Web: Same country? stamps: one for a perfect game of eight, and one for out-calling Atlas
+- [x] Web: Same country? stamps: one for a perfect game of eight, and one for out-calling Atlas
   over at least 40 pairs, in a group on Stamps with progress
+  (`web/src/lib/stamps.ts`: *Border sense* takes the most right calls of the free game's best
+  (`whereabout:same-country-best`, whole games only) or a whole day's game judged again from its
+  kept calls with `sameDayResults`, so a forged verdict can't earn it. *Border guard* reads Where
+  borders blur's total over at least `SAME_BORDER_PAIRS` (40) pairs and sets your right calls
+  against Atlas's on the pairs it played (`rightWhereAtlas` against `atlasRight`), level not ahead.
+  A friend's challenge counts toward the pairs only. No new storage. Unit tests for both stamps,
+  forged counts and the loader; a component test for the group; e2e on desktop and phone plays a
+  perfect game from the Stamps link and finds Border sense earned and the pairs counted)
 
 ## Beyond
 

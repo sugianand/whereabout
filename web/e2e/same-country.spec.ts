@@ -318,3 +318,51 @@ test("each pair counts once on Your map's Where borders blur, beside Atlas", asy
     page.viewportSize()!.width,
   );
 });
+
+test("a perfect game from Stamps earns Border sense, and its pairs count toward Border guard", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+
+  await page.goto("./stamps");
+  await expect(page.getByRole("heading", { name: "Same country?", level: 2 })).toBeVisible();
+  await expect(page.getByTestId("stamp-same-border-sense")).toHaveAttribute("data-earned", "false");
+  await expect(page.getByTestId("stamp-same-border-sense-progress")).toHaveText(
+    "0 of 8 right calls",
+  );
+  await expect(page.getByTestId("stamp-same-border-guard-progress")).toHaveText(
+    "0 of 40 pairs called",
+  );
+
+  await page
+    .getByTestId("stamps-same-intro")
+    .getByRole("link", { name: "Same country?", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/same-country\/?$/);
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  for (let i = 0; i < PAIRS; i++) {
+    await expect(page.getByText(`Same country? Pair ${i + 1} of ${PAIRS}`)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Same country" })).toBeEnabled();
+    await page.keyboard.press((await pairIsSame(page)) ? "s" : "d");
+    await expect(card.getByRole("heading")).toHaveText("Right");
+    await page.keyboard.press("Enter");
+  }
+  await expect(
+    page.getByRole("heading", { name: `${PAIRS} of ${PAIRS} pairs right` }),
+  ).toBeVisible();
+
+  await page.goto("./stamps");
+  await expect(page.getByTestId("stamp-same-border-sense")).toHaveAttribute("data-earned", "true");
+  await expect(page.getByTestId("stamp-same-border-guard-progress")).toHaveText(
+    `${PAIRS} of 40 pairs called`,
+  );
+  await expect(page.getByTestId("stamp-same-border-guard")).toContainText(
+    /So far, on the \d+ Atlas played, you called \d+ right, Atlas \d+/,
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+  expect(errors).toEqual([]);
+});

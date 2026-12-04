@@ -20,6 +20,7 @@ import {
   loadPbpSources,
   loadLuckSources,
   loadSecondSources,
+  loadSameSources,
   loadSpotSources,
   loadTrustSources,
   nextStamp,
@@ -149,6 +150,7 @@ export default function Stamps({
       pbp: loadPbpSources(),
       luck: loadLuckSources(),
       second: loadSecondSources(),
+      same: loadSameSources(),
     });
     const { stamps: collected, fresh } = keepStamps(stamps, today);
     // Units change only the closest pin's words, so a new stamp stays new across a switch.
@@ -402,6 +404,29 @@ export default function Stamps({
                   . Every photo you play is counted in{" "}
                   <Link href="/map" className="underline underline-offset-2 hover:text-chalk">
                     when to overrule on Your map
+                  </Link>
+                  .
+                </p>
+              )}
+              {group.id === "same" && (
+                <p className="mt-1 text-sm text-chalk-dim" data-testid="stamps-same-intro">
+                  From{" "}
+                  <Link
+                    href="/same-country"
+                    className="underline underline-offset-2 hover:text-chalk"
+                  >
+                    Same country?
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    href="/same-country/daily"
+                    className="underline underline-offset-2 hover:text-chalk"
+                  >
+                    today&apos;s game
+                  </Link>
+                  . Every pair you call is counted in{" "}
+                  <Link href="/map" className="underline underline-offset-2 hover:text-chalk">
+                    where borders blur on Your map
                   </Link>
                   .
                 </p>

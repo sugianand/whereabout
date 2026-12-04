@@ -317,6 +317,10 @@ Your map's *Where borders blur* counts every Same country? pair, in any of these
 right calls and Atlas's, set side by side over the pairs Atlas played, by kind of pair (one country
 taken for two, or two neighbours taken for one) and by continent. Only counts are kept, never a
 photo or a call.
+Stamps has a Same country? group: *Border sense* for all eight pairs right in a whole game, free
+or today's, and *Border guard* for more right calls than Atlas over the pairs it played, once at
+least 40 pairs are counted in Where borders blur; a challenge counts toward the pairs but not Border
+sense.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

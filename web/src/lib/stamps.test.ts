@@ -48,6 +48,9 @@ import {
 import { rememberLuckDay } from "@/lib/game/luckDaily";
 import { BEST_SECOND_SHARP_KEY, secondRound } from "@/lib/game/secondOpinion";
 import { rememberSecondDay } from "@/lib/game/secondDaily";
+import { BEST_SAME_KEY, judgeSame } from "@/lib/game/sameCountry";
+import { rememberSameDay, type SameDayCall } from "@/lib/game/sameDaily";
+import { EMPTY_BORDERS, recordSameBorders, type BorderTally } from "@/lib/game/sameBorders";
 import {
   EMPTY_TALLY as EMPTY_OVERRULE,
   recordSecondOverrule,
@@ -96,6 +99,7 @@ import {
   loadPbpSources,
   loadLuckSources,
   loadSecondSources,
+  loadSameSources,
   loadKeptStamps,
   longestFullRun,
   nextStamp,
@@ -200,6 +204,8 @@ describe("readStamps", () => {
       "luck-house-edge",
       "second-good-call",
       "second-overruled",
+      "same-border-sense",
+      "same-border-guard",
     ]);
     expect(stamps.every((s) => !s.earned)).toBe(true);
     // Every id read is one the store accepts.
@@ -1727,6 +1733,121 @@ describe("loadSecondSources", () => {
     expect(overrule.photos).toBe(2);
     expect(overrule.moved).toBe(1);
     expect(overrule.helped).toBe(1);
+  });
+});
+
+describe("Same country? stamps", () => {
+  /** `pairs` pairs, Atlas playing `played` of them; right calls on those pairs, yours and its. */
+  const tally = (pairs: number, played: number, you: number, atlas: number): BorderTally => ({
+    pairs,
+    right: you,
+    atlasPlayed: played,
+    atlasRight: atlas,
+    rightWhereAtlas: you,
+  });
+  const same = (mostRight: number, borders: BorderTally = EMPTY_BORDERS) =>
+    sources({ same: { mostRight, borders } });
+
+  it("lists both under Same country?, none earned in a fresh browser", () => {
+    const stamps = readStamps(sources()).filter((s) => s.group === "same");
+    expect(stamps.map((s) => s.id)).toEqual(["same-border-sense", "same-border-guard"]);
+    expect(stamps.every((s) => !s.earned)).toBe(true);
+    expect(byId(stamps, "same-border-sense").progress).toEqual({
+      have: 0,
+      need: 8,
+      unit: ["right call", "right calls"],
+    });
+    expect(byId(stamps, "same-border-sense").how).toBe(
+      "Call all 8 pairs right in one whole Same country? game",
+    );
+    expect(byId(stamps, "same-border-guard").progress).toEqual({
+      have: 0,
+      need: 40,
+      unit: ["pair called", "pairs called"],
+    });
+    expect(byId(stamps, "same-border-guard").note).toBeNull();
+  });
+
+  it("earns Border sense only for all eight right", () => {
+    const short = byId(readStamps(same(7)), "same-border-sense");
+    expect(short.earned).toBe(false);
+    expect(toGo(short.progress!)).toBe("1 right call to go");
+    const earned = byId(readStamps(same(8)), "same-border-sense");
+    expect(earned.earned).toBe(true);
+    expect(earned.progress?.have).toBe(8);
+    // A forged count past a game's pairs reads as a whole game, never more.
+    expect(byId(readStamps(same(12)), "same-border-sense").progress?.have).toBe(8);
+  });
+
+  it("waits for 40 pairs before Border guard, noting both sides so far", () => {
+    const stamp = byId(readStamps(same(0, tally(39, 30, 25, 20))), "same-border-guard");
+    expect(stamp.earned).toBe(false);
+    expect(toGo(stamp.progress!)).toBe("1 pair called to go");
+    expect(stamp.note).toBe("So far, on the 30 Atlas played, you called 25 right, Atlas 20");
+    // No note while Atlas has sat every pair out: there is nothing to set you against.
+    expect(byId(readStamps(same(0, tally(3, 0, 2, 0))), "same-border-guard").note).toBeNull();
+  });
+
+  it("earns Border guard once you out-call Atlas over 40 pairs, not when level or behind", () => {
+    const ahead = byId(readStamps(same(0, tally(40, 36, 30, 29))), "same-border-guard");
+    expect(ahead.earned).toBe(true);
+    expect(ahead.progress).toBeNull();
+    expect(ahead.note).toBe("Over 40 pairs, on the 36 Atlas played, you called 30 right, Atlas 29");
+    const level = byId(readStamps(same(0, tally(44, 36, 29, 29))), "same-border-guard");
+    expect(level.earned).toBe(false);
+    expect(level.note).toBe(
+      "Over 44 pairs, on the 36 Atlas played, you called 29 right, Atlas 29. Look for what changes at a border.",
+    );
+    expect(byId(readStamps(same(0, tally(40, 36, 20, 29))), "same-border-guard").earned).toBe(
+      false,
+    );
+  });
+
+  it("sets you against Atlas only on the pairs it played, not every pair you called", () => {
+    // 40 right of 50, but only 10 of the 20 Atlas played, where it called 15.
+    const borders = { ...tally(50, 20, 10, 15), right: 40 };
+    expect(byId(readStamps(same(0, borders)), "same-border-guard").earned).toBe(false);
+  });
+});
+
+describe("loadSameSources", () => {
+  beforeEach(() => localStorage.clear());
+
+  /** A one-country pair in France, or a France–Germany pair; Atlas picks France for both. */
+  const pair = (i: number, sameCountry: boolean, call: boolean): SameDayCall => ({
+    ids: [`a${i}`, `b${i}`],
+    countries: sameCountry ? ["FR", "FR"] : ["FR", "DE"],
+    call,
+    atlas: ["FR", "FR"],
+  });
+  const allRight = Array.from({ length: 8 }, (_, i) => pair(i, i % 2 === 0, i % 2 === 0));
+
+  it("is empty in a fresh browser", () => {
+    expect(loadSameSources()).toEqual({ mostRight: 0, borders: EMPTY_BORDERS });
+  });
+
+  it("takes the most of the free best and whole days, judged again, never a half-done day", () => {
+    localStorage.setItem(BEST_SAME_KEY, "6");
+    expect(loadSameSources().mostRight).toBe(6);
+    // A half-done day of right calls counts nothing yet.
+    rememberSameDay(TODAY, allRight.slice(0, 7));
+    expect(loadSameSources().mostRight).toBe(6);
+    rememberSameDay("2026-11-09", allRight);
+    expect(loadSameSources().mostRight).toBe(8);
+  });
+
+  it("adds both kinds of pair from where borders blur", () => {
+    const one = pair(0, true, true);
+    const two = pair(1, false, true);
+    recordSameBorders(judgeSame(one.call, one.countries, one.atlas), one.countries);
+    recordSameBorders(judgeSame(two.call, two.countries, two.atlas), two.countries);
+    expect(loadSameSources().borders).toEqual({
+      pairs: 2,
+      right: 1,
+      atlasPlayed: 2,
+      atlasRight: 1,
+      rightWhereAtlas: 1,
+    });
   });
 });
 
