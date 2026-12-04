@@ -313,6 +313,10 @@ the catalog, never from the link, so the friend's right calls to beat are worked
 calls, and a link whose photos aren't dealt any more is set aside for a fresh game. The friend sees
 your call on each pair once they have made theirs; the end shows both rows of calls, says who won
 and offers *Send yours back* and a head-to-head picture. A challenge never counts as a best.
+Your map's *Where borders blur* counts every Same country? pair, in any of these games, once: your
+right calls and Atlas's, set side by side over the pairs Atlas played, by kind of pair (one country
+taken for two, or two neighbours taken for one) and by continent. Only counts are kept, never a
+photo or a call.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

@@ -272,3 +272,49 @@ test("a challenge link deals a friend the same pairs, with the sender's call aft
   await friend.close();
   expect(errors).toEqual([]);
 });
+
+test("each pair counts once on Your map's Where borders blur, beside Atlas", async ({ page }) => {
+  await page.goto("./same-country");
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  // Pair 1 called right, pair 2 called wrong.
+  const kinds: boolean[] = [];
+  for (const wrong of [false, true]) {
+    await expect(page.getByRole("button", { name: "Same country" })).toBeEnabled();
+    const same = await pairIsSame(page);
+    kinds.push(same);
+    await page.keyboard.press(same !== wrong ? "s" : "d");
+    await expect(card.getByRole("heading")).toHaveText(wrong ? "Wrong" : "Right");
+    await page.keyboard.press("Enter");
+  }
+
+  await page.goto("./map");
+  const section = page.getByTestId("borders");
+  await expect(section.getByRole("heading", { name: "Where borders blur" })).toBeVisible();
+  await expect(page.getByTestId("borders-line")).toContainText(
+    "Over 2 pairs you called 1 right (50%)",
+  );
+  const sum = async (testId: string, attr: string) =>
+    (
+      await page
+        .getByTestId(testId)
+        .evaluateAll((els, a) => els.map((e) => e.getAttribute(a)), attr)
+    )
+      .map(Number)
+      .reduce((a, b) => a + b, 0);
+  // Both pairs sit in a kind and on a continent, each counted once.
+  expect(await sum("borders-kind", "data-pairs")).toBe(2);
+  expect(await sum("borders-kind", "data-right")).toBe(1);
+  expect(await sum("borders-continent", "data-pairs")).toBe(2);
+  const groups = await page
+    .getByTestId("borders-kind")
+    .evaluateAll((els) => els.map((e) => e.getAttribute("data-group")));
+  expect(groups).toEqual(
+    (["same", "different"] as const).filter((k) => kinds.includes(k === "same")),
+  );
+  // A reload counts nothing again.
+  await page.reload();
+  await expect(page.getByTestId("borders-line")).toContainText("Over 2 pairs");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+});

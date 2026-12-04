@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { mulberry32 } from "@/lib/game/daily";
 import type { GameRecord } from "@/lib/game/deck";
+import { bordersTotal, loadBorders } from "@/lib/game/sameBorders";
 import { BEST_SAME_KEY, SAME_PAIRS } from "@/lib/game/sameCountry";
 import { dailySamePairs, loadSameDay } from "@/lib/game/sameDaily";
 import type { CatalogPhoto } from "@/lib/game/types";
@@ -123,6 +124,17 @@ describe("SameCountry", () => {
     expect(screen.getByTestId("same-best")).toHaveTextContent("That's your new best!");
     expect(localStorage.getItem(BEST_SAME_KEY)).toBe(String(SAME_PAIRS));
     expect(screen.getAllByText(/^Pair \d: right$/)).toHaveLength(SAME_PAIRS);
+    // Every pair counted once toward where borders blur on Your map, all of them in Europe.
+    const borders = loadBorders();
+    expect(bordersTotal(borders)).toEqual({
+      pairs: SAME_PAIRS,
+      right: SAME_PAIRS,
+      atlasPlayed: SAME_PAIRS,
+      atlasRight: SAME_PAIRS - 1,
+      rightWhereAtlas: SAME_PAIRS,
+    });
+    expect([borders.same.pairs, borders.different.pairs]).toEqual([4, 4]);
+    expect(borders.continents.Europe?.pairs).toBe(SAME_PAIRS);
 
     fireEvent.click(screen.getByRole("button", { name: "Play again" }));
     await waitFor(() => expect(callButton(true)).toBeEnabled());
@@ -197,6 +209,8 @@ describe("today's Same country?", () => {
     await onPair(1);
     expect(screen.getByText(`Same country? Today: Pair 2 of ${SAME_PAIRS}: one country, or two?`));
     expect(screen.getByText("Right").nextElementSibling).toHaveTextContent("1");
+    // The pair called before the reload counts once on Your map, not again on resuming.
+    expect(bordersTotal(loadBorders()).pairs).toBe(1);
   });
 
   it("ends in the day's result with a share of squares, never dealt again, the free best untouched", async () => {

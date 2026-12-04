@@ -13,6 +13,7 @@ import {
   atlasSameScore,
   dealSamePairs,
   initialSame,
+  judgeSame,
   loadBestSame,
   rememberSame,
   sameReducer,
@@ -41,6 +42,7 @@ import {
   sameHeadToHead,
   type SameChallenge,
 } from "@/lib/game/sameChallenge";
+import { recordSameBorders } from "@/lib/game/sameBorders";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 import { sendShare, type ShareOutcome } from "@/lib/share";
 
@@ -239,6 +241,8 @@ export default function SameCountry({
         countries: [recA.photo.country.toUpperCase(), recB.photo.country.toUpperCase()],
         atlas: [atlasCountry(recA.atlas), atlasCountry(recB.atlas)],
       } as const;
+      // Every pair counts once toward where borders blur on Your map, in any game.
+      recordSameBorders(judgeSame(same, action.countries, action.atlas), action.countries);
       // Today's calls are kept the moment each is made, so a reload can't take one back.
       if (day) {
         const { ids } = state.pairs[state.index];

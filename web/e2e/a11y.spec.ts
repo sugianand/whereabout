@@ -276,6 +276,18 @@ for (const colorScheme of ["dark", "light"] as const) {
       await expectAccessible(page, "when to overrule");
     });
 
+    // Same country?'s answer card after one call, then Where borders blur on Your map.
+    test("same country passes axe at an answer and Where borders blur", async ({ page }) => {
+      await page.goto("./same-country");
+      await expect(page.getByRole("button", { name: "Same country" })).toBeEnabled();
+      await page.keyboard.press("s");
+      await expect(page.getByTestId("same-atlas")).toBeVisible();
+      await expectAccessible(page, "same country answer");
+      await page.goto("./map");
+      await expect(page.getByTestId("borders-line")).toBeVisible();
+      await expectAccessible(page, "where borders blur");
+    });
+
     // Push your luck's names screen, then its answer over the globe after a banked continent.
     test("push your luck passes axe on its names, its answer and When to stop", async ({
       page,

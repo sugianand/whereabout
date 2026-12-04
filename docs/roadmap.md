@@ -932,8 +932,19 @@ accounts.
   trip, the tallies, the message and the picture; component tests play a challenge to the end and
   send one back, set broken links aside and challenge from a free game; e2e on desktop and phone
   sends a link from one browser, plays it in another, sends one back and fits 320px)
-- [ ] Web: where borders blur on Your map: over every Same country? pair, how often you and Atlas
+- [x] Web: where borders blur on Your map: over every Same country? pair, how often you and Atlas
   told neighbours apart, by continent and by kind of pair (one country or two)
+  (`web/src/lib/game/sameBorders.ts`: each pair is counted once as it is called, in a free game, a
+  challenge or today's game, under `whereabout:same-country-borders` as a tally per kind and per
+  continent (`pairContinent`, both photos' continent): pairs, your right calls, the pairs Atlas
+  played and its right calls, and your right calls over those same pairs, so the verdict sets you
+  beside Atlas on the pairs you both played; `parseBorders` refuses counts that can't happen. Your
+  map's *Where borders blur* shows the headline and verdict, a card per kind saying which way the
+  wrong calls went (one country taken for two, two neighbours taken for one) and a card per
+  continent. Unit tests for the counting, the continents, storage, junk and impossible counts and
+  the words; component tests for the empty and filled section and the game's counting across a
+  whole game and a resumed day; e2e on desktop and phone calls one pair right and one wrong, then
+  finds both on Your map after a reload; axe on the section)
 - [ ] Web: Same country? stamps: one for a perfect game of eight, and one for out-calling Atlas
   over at least 40 pairs, in a group on Stamps with progress
 
