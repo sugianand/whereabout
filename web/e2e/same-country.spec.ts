@@ -181,3 +181,94 @@ test("today's Same country? deals the day once, keeps each call through a reload
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   expect(errors).toEqual([]);
 });
+
+test("a challenge link deals a friend the same pairs, with the sender's call after theirs", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const useClipboard = (p: Page) =>
+    p.evaluate(() => {
+      Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async (t: string) => void ((window as unknown as { sent: string }).sent = t),
+        },
+        configurable: true,
+      });
+    });
+  const sentText = (p: Page) => p.evaluate(() => (window as unknown as { sent: string }).sent);
+  const pairOnScreen = (p: Page) =>
+    Promise.all([1, 2].map((n) => p.getByTestId(`same-photo-${n}`).getAttribute("data-photo")));
+  const cardOf = (p: Page) => p.getByRole("region").filter({ has: p.getByRole("heading") });
+
+  // The sender calls "same country" on every pair.
+  await page.goto("./same-country");
+  const dealt: string[] = [];
+  let senderRight = 0;
+  for (let i = 0; i < PAIRS; i++) {
+    await expect(page.getByRole("button", { name: "Same country" })).toBeEnabled();
+    dealt.push(...((await pairOnScreen(page)) as string[]));
+    if (await pairIsSame(page)) senderRight++;
+    await page.keyboard.press("s");
+    await cardOf(page)
+      .getByRole("button", { name: i === PAIRS - 1 ? "See how you did" : "Next pair" })
+      .click();
+  }
+  await useClipboard(page);
+  await page.getByRole("button", { name: "Challenge a friend" }).click();
+  await expect(page.getByText(/^Challenge link copied/)).toBeVisible();
+  const link = (await sentText(page)).split("\n").at(-1)!;
+  expect(link).toMatch(
+    new RegExp(`/whereabout/same-country/?\\?challenge=${dealt.join("\\.")}_s{${PAIRS}}$`),
+  );
+
+  // The friend, in a browser of their own, gets the same pairs and calls every one right.
+  const friend = await browser.newPage({ viewport: page.viewportSize()! });
+  friend.on("pageerror", (e) => errors.push(e.message));
+  await friend.route(/wikimedia\.org/, (route) =>
+    route.fulfill({ body: PHOTO, contentType: "image/png" }),
+  );
+  await friend.goto(link);
+  await expect(friend.getByTestId("same-challenge")).toHaveText(
+    `A friend's challenge: ${senderRight} of ${PAIRS} to beat`,
+  );
+  for (let i = 0; i < PAIRS; i++) {
+    await expect(friend.getByRole("button", { name: "Same country" })).toBeEnabled();
+    expect(await pairOnScreen(friend)).toEqual(dealt.slice(2 * i, 2 * i + 2));
+    await expect(friend.getByTestId("same-friend")).toHaveCount(0);
+    const same = await pairIsSame(friend);
+    await friend.keyboard.press(same ? "s" : "d");
+    await expect(cardOf(friend).getByTestId("same-friend")).toHaveText(
+      `Friend: called same country: ${same ? "right" : "wrong"}.`,
+    );
+    await cardOf(friend)
+      .getByRole("button", { name: i === PAIRS - 1 ? "See how you did" : "Next pair" })
+      .click();
+  }
+  await expect(friend.getByTestId("same-challenge-line")).toHaveText(
+    senderRight === PAIRS
+      ? `A dead heat: you both called ${PAIRS} right.`
+      : `You beat your friend's ${senderRight} by ${PAIRS - senderRight}.`,
+  );
+  await expect(friend.getByRole("button", { name: "Share head to head" })).toBeVisible();
+  await useClipboard(friend);
+  await friend.getByRole("button", { name: "Send yours back" }).click();
+  const back = await sentText(friend);
+  expect(back.split("\n")[0]).toMatch(`Same country?: ${PAIRS} of ${PAIRS} pairs right.`);
+  expect(back).toMatch(new RegExp(`\\?challenge=${dealt.join("\\.")}_[sd]{${PAIRS}}$`));
+  expect(
+    await friend.evaluate(() => localStorage.getItem("whereabout:same-country-best")),
+  ).toBeNull();
+
+  // The end with both rows of calls and its buttons fits a 320px phone.
+  await friend.setViewportSize({ width: 320, height: 640 });
+  await expect(friend.getByRole("button", { name: "Send yours back" })).toBeVisible();
+  expect(await friend.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    320,
+  );
+  await friend.close();
+  expect(errors).toEqual([]);
+});

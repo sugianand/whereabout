@@ -307,6 +307,12 @@ a kept day resumes only while its countries match the catalog. Today sets your r
 Atlas's for a *Beat Atlas* stamp when Atlas named a country for every photo, and the share line is
 your score, a square a pair for you and a row for Atlas (🟩 right, 🟥 wrong, ⬜ sat out), naming
 no place.
+After a whole free game, *Challenge a friend* sends a link to the same eight pairs, each photo on
+the same side, with the call you made on each. Whether a pair was one country or two is read from
+the catalog, never from the link, so the friend's right calls to beat are worked out from your
+calls, and a link whose photos aren't dealt any more is set aside for a fresh game. The friend sees
+your call on each pair once they have made theirs; the end shows both rows of calls, says who won
+and offers *Send yours back* and a head-to-head picture. A challenge never counts as a best.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

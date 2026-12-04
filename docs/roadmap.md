@@ -920,8 +920,18 @@ accounts.
   e2e on desktop and phone plays the day from the free game's link across a reload, shares it,
   finds it not dealt again and fits 320px; Today's and Stamps' full days seed it; axe on the new
   page)
-- [ ] Web: challenge a friend to Same country?: the same pairs from a link with the sender's calls,
+- [x] Web: challenge a friend to Same country?: the same pairs from a link with the sender's calls,
   shown after yours on each answer, *Send yours back* and a head-to-head picture
+  (`web/src/lib/game/sameChallenge.ts`: the link is the sixteen photo ids in order, two to a pair,
+  and a letter a call, `s` or `d`; `parseSameChallenge` reads whether each pair was one country
+  from the game's own pool (`bundledSameCountries`), never from the link, so the friend's right
+  calls are worked out, and turns away a short or repeated list, other letters and photos no longer
+  dealt. The friend's call shows on each answer card once you've called, their running tally beside
+  yours, both rows of ticks at the end, and the head-to-head picture is a call and a tick a pair. A
+  challenge is never a best. Unit tests for the link, forged and stale links, the catalog round
+  trip, the tallies, the message and the picture; component tests play a challenge to the end and
+  send one back, set broken links aside and challenge from a free game; e2e on desktop and phone
+  sends a link from one browser, plays it in another, sends one back and fits 320px)
 - [ ] Web: where borders blur on Your map: over every Same country? pair, how often you and Atlas
   told neighbours apart, by continent and by kind of pair (one country or two)
 - [ ] Web: Same country? stamps: one for a perfect game of eight, and one for out-calling Atlas

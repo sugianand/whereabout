@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { mulberry32 } from "@/lib/game/daily";
 import type { GameRecord } from "@/lib/game/deck";
@@ -244,5 +244,111 @@ describe("today's Same country?", () => {
       await screen.findByRole("heading", { level: 1, name: `7 of ${SAME_PAIRS} pairs right` }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Same country" })).toBeNull();
+  });
+});
+
+describe("a Same country? challenge", () => {
+  // The friend's eight pairs, in order: three of one country and five of two, all called "same".
+  const LINKED = ["a", "b", "c", "i", "g", "h", "d", "j", "e", "f", "k", "l", "m", "n", "o", "p"];
+  const SAME = [true, false, true, false, true, false, false, false];
+  const FRIEND = `${LINKED.join(".")}_ssssssss`;
+
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  const shown = () => [1, 2].map((n) => screen.getByTestId(`same-photo-${n}`).dataset.photo);
+
+  it("deals the friend's pairs, shows their call once you've made yours, and sends yours back", async () => {
+    const sent = useClipboard();
+    window.history.replaceState(null, "", `/same-country?challenge=${FRIEND}`);
+    await setup();
+    expect(screen.getByTestId("same-challenge")).toHaveTextContent(
+      `A friend's challenge: 3 of ${SAME_PAIRS} to beat`,
+    );
+    expect(screen.queryByText("Best")).toBeNull();
+    let theirs = 0;
+    for (let i = 0; i < SAME_PAIRS; i++) {
+      await waitFor(() => expect(shown()).toEqual([LINKED[2 * i], LINKED[2 * i + 1]]));
+      await waitFor(() => expect(callButton(true)).toBeEnabled());
+      expect(screen.getByTestId("same-friend-score")).toHaveTextContent(String(theirs));
+      // Nothing of the friend's call shows before you make yours.
+      expect(screen.queryByTestId("same-friend")).toBeNull();
+      fireEvent.click(callButton(SAME[i]!));
+      const card = await screen.findByRole("region");
+      expect(within(card).getByTestId("same-friend")).toHaveTextContent(
+        `Friend: called same country: ${SAME[i] ? "right" : "wrong"}.`,
+      );
+      if (SAME[i]) theirs += 1;
+      fireEvent.click(within(card).getByRole("button", { name: /Next pair|See how you did/ }));
+    }
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: `${SAME_PAIRS} of ${SAME_PAIRS} pairs right`,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("same-challenge-line")).toHaveTextContent(
+      "You beat your friend's 3 by 5.",
+    );
+    const friendRow = screen.getByRole("list", { name: "Your friend's calls, pair by pair" });
+    expect(within(friendRow).getAllByText(/: right$/)).toHaveLength(3);
+    // A challenge's pairs were picked by someone who had seen them: never a best.
+    expect(localStorage.getItem(BEST_SAME_KEY)).toBeNull();
+    expect(screen.queryByTestId("same-best")).toBeNull();
+    expect(screen.getByRole("button", { name: "Share head to head" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Send yours back" }));
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    const calls = SAME.map((same) => (same ? "s" : "d")).join("");
+    expect(sent.text.split("\n")).toEqual([
+      `Whereabout · Same country?: ${SAME_PAIRS} of ${SAME_PAIRS} pairs right. Atlas got ${SAME_PAIRS - 1} of the ${SAME_PAIRS} it played.`,
+      "That beats your 3. Your turn to tell them apart.",
+      `http://localhost:3000/same-country?challenge=${LINKED.join(".")}_${calls}`,
+    ]);
+    expect(sent.text).not.toMatch(/Place /);
+
+    fireEvent.click(screen.getByRole("button", { name: "Play a fresh game" }));
+    await waitFor(() => expect(screen.queryByTestId("same-challenge")).toBeNull());
+    expect(window.location.search).toBe("");
+  });
+
+  it.each([
+    [
+      `${LINKED.join(".")}_sss`,
+      "That challenge link was cut short, so here's a fresh game instead.",
+    ],
+    [
+      `${LINKED.slice(0, 15).join(".")}.zz_ssssssss`,
+      "That challenge's photos aren't in the game any more, so here's a fresh game instead.",
+    ],
+  ])("sets the link %s aside for a fresh game", async (value, notice) => {
+    window.history.replaceState(null, "", `/same-country?challenge=${value}`);
+    await setup();
+    expect(await screen.findByText(notice)).toBeInTheDocument();
+    expect(screen.queryByTestId("same-challenge")).toBeNull();
+    expect(window.location.search).toBe("");
+    expect(screen.getByText("Best")).toBeInTheDocument();
+  });
+
+  it("offers a whole free game to a friend with every call", async () => {
+    const sent = useClipboard();
+    await setup();
+    const dealt: string[] = [];
+    for (let i = 0; i < SAME_PAIRS; i++) {
+      await waitFor(() => expect(callButton(true)).toBeEnabled());
+      dealt.push(...(shown() as string[]));
+      fireEvent.keyDown(window, { key: "d" });
+      const card = await screen.findByRole("region");
+      expect(within(card).queryByTestId("same-friend")).toBeNull();
+      fireEvent.click(within(card).getByRole("button", { name: /Next pair|See how you did/ }));
+    }
+    expect(screen.queryByRole("button", { name: "Share head to head" })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Challenge a friend" }));
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    const lines = sent.text.split("\n");
+    expect(lines[1]).toBe("Same eight pairs: one country, or two?");
+    expect(lines[2]).toBe(
+      `http://localhost:3000/?challenge=${dealt.join(".")}_${"d".repeat(SAME_PAIRS)}`,
+    );
+    expect(await screen.findByText(/^Challenge link copied\./)).toBeInTheDocument();
   });
 });
