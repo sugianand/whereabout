@@ -196,7 +196,7 @@ test("a past Daily Five plays from the archive, and the summary's calendar opens
   const played = archive.getByRole("button", {
     // A cell that starts a month names it short, as the cell shows it.
     name: new RegExp(
-      `^${past.endsWith("-01") ? pastName.replace(/^(\\w{3})\\w*/, "$1") : pastName}: [\\d.]+k? points( \\([\\d,]+\\))?\\. Play it again$`,
+      `^${past.endsWith("-01") ? pastName.replace(/^(\w{3})\w*/, "$1") : pastName}: [\\d.]+k? points( \\([\\d,]+\\))?\\. Play it again$`,
     ),
   });
   await expect(played).toHaveAttribute("aria-current", "date");

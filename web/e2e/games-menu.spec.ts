@@ -116,9 +116,14 @@ test("on a 360px phone the Games button fits every quick game's header", async (
     await page.goto(address);
     const games = page.getByRole("button", { name: "Games" });
     await expect(games).toBeVisible();
-    const box = (await games.boundingBox())!;
-    expect(box.x, `${address} starts on screen`).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width, `${address} ends on screen`).toBeLessThanOrEqual(360);
+    // A game can redraw its header as it deals, between the check above and the measure, which
+    // leaves no box to read; measure again until the button has settled.
+    await expect(async () => {
+      const box = await games.boundingBox();
+      expect(box, `${address} shows the Games button`).not.toBeNull();
+      expect(box!.x, `${address} starts on screen`).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width, `${address} ends on screen`).toBeLessThanOrEqual(360);
+    }).toPass();
   }
 });
 
