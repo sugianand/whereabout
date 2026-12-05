@@ -46,6 +46,7 @@ export type HelpScreen =
   | "push-your-luck"
   | "second-opinion"
   | "same-country"
+  | "find-country"
   | "name-country"
   | "line-up"
   | "close-up"
@@ -415,6 +416,28 @@ export const CONTROLS: Record<HelpScreen, readonly ControlGroup[]> = {
           keys: [k("Enter")],
           mouse: "Next pair",
           touch: "Next pair",
+        },
+        HELP,
+      ],
+    },
+  ],
+  "find-country": [
+    {
+      title: "Find the country",
+      controls: [
+        {
+          id: "pick",
+          does: "Pick the photo taken in the country named",
+          keys: [k("1"), k("2"), k("3"), k("4")],
+          mouse: "Click a photo",
+          touch: "Tap a photo",
+        },
+        {
+          id: "next",
+          does: "Next round, from the answer",
+          keys: [k("Enter")],
+          mouse: "Next round",
+          touch: "Next round",
         },
         HELP,
       ],
@@ -816,6 +839,7 @@ export const SCREEN_TITLES: Record<HelpScreen, string> = {
   "push-your-luck": "Controls for Push your luck",
   "second-opinion": "Controls for Second opinion",
   "same-country": "Controls for Same country?",
+  "find-country": "Controls for Find the country",
   "name-country": "Controls for Name the country",
   "line-up": "Controls for Line them up",
   "close-up": "Controls for Close-up",

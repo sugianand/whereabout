@@ -6,7 +6,7 @@
  * streak.ts, survival.ts, furtherNorth.ts, oddOneOut.ts, howFar.ts, whichWay.ts, hotCold.ts, bullseye.ts, thinkAtlas.ts,
  * spotClue.ts, trustAtlas.ts, hedge.ts, fooledAtlas.ts, matchUp.ts, nameCountry.ts, lineUp.ts, closeUp.ts, leftRight.ts,
  * whichClimate.ts, clueMix.ts, onTheGround.ts, photoByPhoto.ts, pushLuck.ts, secondOpinion.ts,
- * sameCountry.ts); this only reads them back through the
+ * sameCountry.ts, findCountry.ts); this only reads them back through the
  * same loaders, so a value a mode would refuse (a negative streak, junk JSON) is refused here too.
  */
 
@@ -30,6 +30,7 @@ import { loadBestFooled } from "./fooledAtlas";
 import { loadBestHedge } from "./hedge";
 import { MATCH_MAX, loadBestMatch } from "./matchUp";
 import { PBP_MAX, loadBestPbp } from "./photoByPhoto";
+import { FIND_ROUNDS, loadBestFind } from "./findCountry";
 import { LUCK_MAX, loadBestLuck } from "./pushLuck";
 import { regionSlug } from "./regions";
 import { SAME_PAIRS, loadBestSame } from "./sameCountry";
@@ -62,6 +63,7 @@ export const QUICK_MODES = [
   "push-your-luck",
   "second-opinion",
   "same-country",
+  "find-country",
   "name-country",
   "line-up",
   "close-up",
@@ -117,6 +119,8 @@ export interface QuickBests {
   "second-opinion": number | null;
   /** The most right calls in a whole Same country? game. */
   "same-country": number | null;
+  /** The most photos found in a whole Find the country game. */
+  "find-country": number | null;
   /** The longest run of countries named. */
   "name-country": number | null;
   /** The most photos put in place in a whole game. */
@@ -153,6 +157,7 @@ export const NO_BESTS: QuickBests = {
   "push-your-luck": null,
   "second-opinion": null,
   "same-country": null,
+  "find-country": null,
   "name-country": null,
   "line-up": null,
   "close-up": null,
@@ -202,6 +207,7 @@ export function loadQuickBests(): QuickBests {
     "push-your-luck": positive(loadBestLuck()),
     "second-opinion": positive(loadBestSecond()),
     "same-country": positive(loadBestSame()),
+    "find-country": positive(loadBestFind()),
     "name-country": positive(loadBestName()),
     "line-up": positive(loadBestLine()),
     "close-up": positive(loadBestClose()),
@@ -269,6 +275,10 @@ export function bestLine(mode: QuickMode, bests: QuickBests): string | null {
     case "same-country": {
       const n = bests[mode];
       return n === null ? null : `Best: ${n} of ${SAME_PAIRS} called right`;
+    }
+    case "find-country": {
+      const n = bests[mode];
+      return n === null ? null : `Best: ${n} of ${FIND_ROUNDS} found`;
     }
     case "trust-atlas": {
       const n = bests[mode];

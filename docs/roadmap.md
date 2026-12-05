@@ -956,6 +956,43 @@ accounts.
   forged counts and the loader; a component test for the group; e2e on desktop and phone plays a
   perfect game from the Stamps link and finds Border sense earned and the pairs counted)
 
+## Milestone 36 — Find the country: one name, four photos
+
+Name the country turned around: the country is named and four photos are shown, three of them from
+its neighbours on the same continent, and you tap the one taken there. It asks what a place looks
+like rather than where a picture is, and Atlas plays from its own country weights on each photo, so
+every round shows whether the model would have found the country among its neighbours. Still the
+static site with no accounts.
+
+- [x] Web: Find the country: `/find-country` deals eight rounds, each a country named and four
+  photos from four countries of its continent, one of them the country named; tap a photo (or 1 to
+  4); the answer rings the right photo, names every photo's country and shows Atlas's tap; the end
+  sets your rounds against Atlas's and keeps the best of eight, in the Games menu and the controls
+  sheet
+  (`web/src/lib/game/findCountry.ts`: `dealFindRounds` deals from Same country?'s pool
+  (`bundledSameCountries`, photos Atlas named a country for), names a country again only once every
+  other has had a turn and draws the other photos from the neighbours with the most photos left, so
+  no country runs dry early; `atlasFind` taps the photo where `atlasWeight` (the named country's
+  weight among Atlas's top countries) is highest and sits out where none lists it; `judgeFind`
+  refuses a round without exactly one photo of the country; a pure `findReducer`; the best under
+  `whereabout:find-country-best`, whole games only. Unit tests for the deal over the real catalog,
+  Atlas's tap, the judging, the reducer and junk bests; component tests for the first screen, a
+  wrong tap's answer, a whole game by keyboard to a best and an empty pool; e2e on desktop and
+  phone opens it from the Games menu, plays eight rounds by tap and key to a best shown in the
+  Games menu, presses 1 to 4 from the controls sheet and fits a 320px phone; axe on its first
+  screen and the 360px Games menu check)
+- [ ] Web: today's Find the country: the same eight rounds for everyone each UTC day, one try, kept
+  after every tap so a reload resumes it, shared as a square per round (right or wrong, and whether
+  Atlas was), on Today with a Beat Atlas stamp
+- [ ] Web: challenge a friend to Find the country: the same rounds from a link with the photo the
+  sender tapped in each, shown after yours on each answer, *Send yours back* and a head-to-head
+  picture
+- [ ] Web: who you mistake for whom on Your map: over every Find the country round, the countries
+  you tapped instead of the one named (and Atlas's), most common first, and how often each country
+  was found
+- [ ] Web: Find the country stamps: one for a perfect game of eight, and one for out-finding Atlas
+  over at least 40 rounds, in a group on Stamps with progress
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

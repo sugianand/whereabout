@@ -321,6 +321,14 @@ Stamps has a Same country? group: *Border sense* for all eight pairs right in a 
 or today's, and *Border guard* for more right calls than Atlas over the pairs it played, once at
 least 40 pairs are counted in Where borders blur; a challenge counts toward the pairs but not Border
 sense.
+**Find the country** (at `/find-country`, in the Games menu) is Name the country turned around:
+one country is named and four photos are shown, and you tap the one taken there (or press 1 to 4).
+The other three come from three other countries of the same continent, so Portugal is set against
+Spain, France and Italy rather than Japan, and no country is the one to find twice in a game. Atlas
+taps too, picking the photo where it gave the named country the most weight among its top
+countries, and sits a round out when it listed that country for none of the four. The answer shows
+every photo's country, the right one ringed, and Atlas's tap; the end sets your eight rounds
+against Atlas's and keeps the best in your browser for the Games menu.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

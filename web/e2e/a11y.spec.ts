@@ -66,6 +66,7 @@ const FIRST_SCREENS = [
   "./push-your-luck",
   "./second-opinion",
   "./same-country",
+  "./find-country",
   "./bullseye/daily",
   "./spot-the-clue/daily",
   "./trust-atlas/daily",
