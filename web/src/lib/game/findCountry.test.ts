@@ -10,12 +10,14 @@ import {
   FIND_ROUNDS,
   atlasFind,
   atlasFindScore,
+  atlasFindWeights,
   atlasWeight,
   dealFindRounds,
   findReducer,
   findScore,
   initialFind,
   judgeFind,
+  judgeFindWeights,
   loadBestFind,
   rememberFind,
   type FindRound,
@@ -103,6 +105,13 @@ describe("Atlas's tap", () => {
     expect(atlasFind(four, "IT")).toBeNull();
     expect(atlasFind([guess(["PT", 0.4]), guess(["PT", 0.4])], "PT")).toEqual({ index: 0, p: 0.4 });
   });
+
+  it("taps from the weights alone as it does from its guesses, skipping junk weights", () => {
+    expect(atlasFindWeights([0, 0.2, 0.3, 0])).toEqual({ index: 2, p: 0.3 });
+    expect(atlasFindWeights([0.4, 0.4])).toEqual({ index: 0, p: 0.4 });
+    expect(atlasFindWeights([0, 0, 0, 0])).toBeNull();
+    expect(atlasFindWeights([Number.NaN, -1, 0.1, 0])).toEqual({ index: 2, p: 0.1 });
+  });
 });
 
 describe("judgeFind", () => {
@@ -133,6 +142,18 @@ describe("judgeFind", () => {
     expect(judgeFind(round, -1, where, [])).toBeNull();
     expect(judgeFind(round, 0, ["ES", "pt", "PT", "IT"], [])).toBeNull();
     expect(judgeFind(round, 0, ["ES", "FR", "IT", "DE"], [])).toBeNull();
+  });
+
+  it("judges the same from the weights Atlas gave the country as from its guesses", () => {
+    const atlas = [guess(["PT", 0.5]), guess(["ES", 0.5]), null, guess(["PT", 0.1])];
+    const weights = atlas.map((g) => atlasWeight(g, "PT"));
+    expect(weights).toEqual([0.5, 0, 0, 0.1]);
+    for (const pick of [0, 1, 2, 3]) {
+      expect(judgeFindWeights(round, pick, where, weights)).toEqual(
+        judgeFind(round, pick, where, atlas),
+      );
+    }
+    expect(judgeFindWeights(round, 0, ["ES", "FR", "IT", "DE"], weights)).toBeNull();
   });
 });
 
@@ -166,6 +187,32 @@ describe("findReducer", () => {
     expect(findReducer(s, picked(0, ["ES", "FR", "IT", "DE"]))).toBe(s);
     expect(findReducer(initialFind, { type: "start", rounds: [] }).phase).toBe("finished");
     expect(findReducer(initialFind, { type: "next" })).toBe(initialFind);
+  });
+
+  it("picks a game back up from rounds already answered, and finishes when all were", () => {
+    const first = findReducer(
+      findReducer(initialFind, { type: "start", rounds }),
+      picked(1, ["ES", "PT", "FR", "IT"]),
+    );
+    if (first.phase !== "answered") throw new Error("not answered");
+    const from = first.results;
+    expect(findReducer(initialFind, { type: "start", rounds, from })).toMatchObject({
+      phase: "picking",
+      index: 1,
+      results: from,
+    });
+    const both = [...from, { ...from[0], answer: 2, pick: 2 }];
+    expect(findReducer(initialFind, { type: "start", rounds, from: both })).toMatchObject({
+      phase: "finished",
+      index: 2,
+    });
+    // More answers than rounds can't be this deal's, so the game starts afresh.
+    const three = [...both, from[0]];
+    expect(findReducer(initialFind, { type: "start", rounds, from: three })).toMatchObject({
+      phase: "picking",
+      index: 0,
+      results: [],
+    });
   });
 
   it("counts Atlas only on the rounds it played", () => {

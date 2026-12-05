@@ -329,6 +329,14 @@ taps too, picking the photo where it gave the named country the most weight amon
 countries, and sits a round out when it listed that country for none of the four. The answer shows
 every photo's country, the right one ringed, and Atlas's tap; the end sets your eight rounds
 against Atlas's and keeps the best in your browser for the Games menu.
+**Today's game** (at `/find-country/daily`, on Today from 2026-12-06) deals everyone the same
+eight rounds on the same UTC day, one try a day. Each tap is kept the moment it is made, so a
+reload picks up at the next round and can't take a tap back; whether you and Atlas were right is
+judged again from the kept photos, countries and the weight Atlas gave the named country on each
+photo rather than read from storage, and a kept day resumes only while its countries match the
+catalog. Today sets the countries you found against Atlas's for a *Beat Atlas* stamp when Atlas
+played every round, and the share line is your score, a square a round for you and a row for
+Atlas (🟩 found, 🟥 missed, ⬜ sat out), naming no place.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

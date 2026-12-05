@@ -981,9 +981,18 @@ static site with no accounts.
   phone opens it from the Games menu, plays eight rounds by tap and key to a best shown in the
   Games menu, presses 1 to 4 from the controls sheet and fits a 320px phone; axe on its first
   screen and the 360px Games menu check)
-- [ ] Web: today's Find the country: the same eight rounds for everyone each UTC day, one try, kept
+- [x] Web: today's Find the country: the same eight rounds for everyone each UTC day, one try, kept
   after every tap so a reload resumes it, shared as a square per round (right or wrong, and whether
   Atlas was), on Today with a Beat Atlas stamp
+  (`web/src/lib/game/findDaily.ts`: `dailyFindRounds` runs the free deal from a seed of the day's
+  own; each tap is kept as the round's country, photos, where they were taken, the tap and the
+  weight Atlas gave the named country on each photo, and judged again by `judgeFindWeights` rather
+  than read back; `findResume` resumes only the day's rounds in order with the catalog's
+  countries; `/find-country/daily` with *Free games* / *Today's game* links between the pages;
+  Today lists it from 2026-12-06, set against Atlas when it played every round. Unit tests for the
+  day's deal over the real catalog, keeping, re-judging, junk, resuming and the share; component
+  tests for a reload mid-day and a whole day to its share; e2e on desktop and phone plays the day
+  through a reload to the share and fits a 320px phone; axe on its first screen)
 - [ ] Web: challenge a friend to Find the country: the same rounds from a link with the photo the
   sender tapped in each, shown after yours on each answer, *Send yours back* and a head-to-head
   picture

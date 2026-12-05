@@ -173,6 +173,17 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
           atlas: ["FR", "FR"],
         })),
       });
+      // And Find the country from 2026-12-06 on: eight rounds, France found in each, level with
+      // Atlas.
+      keep("whereabout:find-country-daily", {
+        taps: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({
+          country: "FR",
+          ids: [0, 1, 2, 3].map((j) => `f${i}-${j}`),
+          countries: ["FR", "ES", "PT", "IT"],
+          pick: 0,
+          atlas: [0.6, 0, 0, 0],
+        })),
+      });
     },
     { played: [pin("p1", "AU", 900), pin("p2", "NZ", 120), pin("p3", "PF", 3000)], day: yesterday },
   );

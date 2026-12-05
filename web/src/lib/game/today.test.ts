@@ -21,6 +21,7 @@ import { rememberLuckDay } from "./luckDaily";
 import type { LuckResult } from "./pushLuck";
 import { rememberSecondDay } from "./secondDaily";
 import { rememberSameDay, type SameDayCall } from "./sameDaily";
+import { rememberFindDay, type FindDayTap } from "./findDaily";
 import { secondRound } from "./secondOpinion";
 import type { PbpResult } from "./photoByPhoto";
 import { hotAtlas, hotPin, hotRound } from "./hotCold";
@@ -434,6 +435,18 @@ const SAME_GAME: SameDayCall[] = Array.from({ length: 8 }, (_, i) => {
   return { ids: [`q${i}a`, `q${i}b`], countries, call: same, atlas };
 });
 
+/**
+ * A whole Find the country day: every country found, and Atlas right on all but the last round,
+ * where it gave the named country more weight on a neighbour's photo.
+ */
+const FIND_GAME: FindDayTap[] = Array.from({ length: 8 }, (_, i) => ({
+  country: "FR",
+  ids: [0, 1, 2, 3].map((j) => `f${i}-${j}`),
+  countries: ["FR", "ES", "PT", "IT"],
+  pick: 0,
+  atlas: i === 7 ? [0.2, 0.5, 0, 0] : [0.6, 0, 0, 0],
+}));
+
 /** Finish one game joined later on `day`, as it writes its own store. */
 const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   "line-up": (day) => rememberLineDay(day, { results: Array<RowResult>(5).fill(ROW) }),
@@ -460,6 +473,7 @@ const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   "push-your-luck": (day) => rememberLuckDay(day, LUCK_GAME),
   "second-opinion": (day) => rememberSecondDay(day, SECOND_GAME),
   "same-country": (day) => rememberSameDay(day, SAME_GAME),
+  "find-country": (day) => rememberFindDay(day, FIND_GAME),
 };
 
 /** Every daily game finished on `day` but `except`, each as it writes its own store. */
@@ -1017,6 +1031,45 @@ describe("today's Same country? on Today", () => {
 
   it("has a Beat Atlas game of its own", () => {
     expect(VERSUS_GAMES.some((g) => g.id === "same-country")).toBe(true);
+  });
+});
+
+describe("today's Find the country on Today", () => {
+  const DAY_IN = "2026-12-06";
+  const AT = new Date(`${DAY_IN}T12:00:00Z`);
+  const game = () => todayGames(DAY_IN, IDS, AT).find((g) => g.id === "find-country")!;
+
+  it("reads the taps as they're made, and sets the game against Atlas's", () => {
+    expect(todayGames("2026-12-05", IDS, AT).some((g) => g.id === "find-country")).toBe(false);
+    expect(game()).toMatchObject({
+      status: "new",
+      line: "Not started",
+      href: "/find-country/daily",
+    });
+    // A miss on the second round.
+    rememberFindDay(DAY_IN, [FIND_GAME[0], { ...FIND_GAME[1], pick: 2 }]);
+    expect(game()).toMatchObject({
+      status: "going",
+      line: "2 of 8 rounds, 1 found",
+      atlas: "2 of 2",
+      versus: null,
+    });
+    finishJoined["find-country"]!(DAY_IN);
+    expect(game()).toMatchObject({
+      status: "done",
+      line: "8 of 8 found",
+      atlas: "7 of 8",
+      versus: { you: 8, atlas: 7, unit: "found", call: "you" },
+    });
+  });
+
+  it("sets no score against Atlas's when it sat a round out", () => {
+    rememberFindDay(DAY_IN, [{ ...FIND_GAME[0], atlas: [0, 0, 0, 0] }, ...FIND_GAME.slice(1)]);
+    expect(game()).toMatchObject({ status: "done", atlas: "6 of 7", versus: null });
+  });
+
+  it("has a Beat Atlas game of its own", () => {
+    expect(VERSUS_GAMES.some((g) => g.id === "find-country")).toBe(true);
   });
 });
 

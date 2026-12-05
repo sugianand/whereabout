@@ -5,11 +5,13 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 
 import { countryName } from "@/lib/countries";
 import { isShortcut } from "@/lib/controls";
+import { runToday } from "@/lib/game/dailyRuns";
 import { atlasPercent } from "@/lib/game/nameCountry";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import {
   FIND_ROUNDS,
   atlasFindScore,
+  atlasWeight,
   dealFindRounds,
   findReducer,
   findScore,
@@ -18,9 +20,19 @@ import {
   rememberFind,
   type FindResult,
 } from "@/lib/game/findCountry";
+import {
+  dailyFindRounds,
+  findDailyShare,
+  findDayResults,
+  findResume,
+  loadFindDay,
+  rememberFindDay,
+  type FindDayTap,
+} from "@/lib/game/findDaily";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 
 import ControlsHelp from "./ControlsHelp";
+import { DailyRunResult } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
 
 type FindCountryProps = {
@@ -31,6 +43,13 @@ type FindCountryProps = {
   loadRecords?: (ids: string[]) => Promise<GameRecord[]>;
   /** For tests: the randomness that deals each game. */
   random?: () => number;
+  /**
+   * Today's game (src/lib/game/findDaily.ts): the day's eight rounds, one try a day, picked back
+   * up after a reload at the first round not yet tapped.
+   */
+  daily?: boolean;
+  /** For tests: the clock that picks today's game. */
+  now?: () => Date;
 };
 
 /** "1 round", "4 rounds". */
@@ -62,20 +81,41 @@ export function findTruthLine(
  * Find the country (src/lib/game/findCountry.ts): one country named, four photos from its
  * continent; tap the one taken there. Eight rounds a game against Atlas's own reads of the photos.
  */
-export default function FindCountry({ deck, countries, loadRecords, random }: FindCountryProps) {
+export default function FindCountry({
+  deck,
+  countries,
+  loadRecords,
+  random,
+  daily = false,
+  now,
+}: FindCountryProps) {
   const [state, dispatch] = useReducer(findReducer, initialFind);
   const [best, setBest] = useState(0);
   // The best before this game, so the end can say when it was beaten.
   const [bestBefore, setBestBefore] = useState(0);
   const [records, setRecords] = useState<ReadonlyMap<string, GameRecord>>(() => new Map());
   const [error, setError] = useState<string | null>(null);
+  // The day today's game was dealt for, kept when the clock passes midnight mid-game, and the
+  // taps kept for it so far.
+  const [day, setDay] = useState<string | null>(null);
+  const dayTaps = useRef<FindDayTap[]>([]);
 
   const start = useCallback(() => {
+    if (daily) {
+      const today = runToday(now?.());
+      const dealt = dailyFindRounds(countries, today);
+      const kept = findResume(dealt, loadFindDay(today)?.taps, countries);
+      const from = findDayResults(kept);
+      dayTaps.current = kept.slice(0, from.length);
+      setDay(today);
+      dispatch({ type: "start", rounds: dealt, from });
+      return;
+    }
     const stored = loadBestFind();
     setBest(stored);
     setBestBefore(stored);
     dispatch({ type: "start", rounds: dealFindRounds(countries, random ?? Math.random) });
-  }, [countries, random]);
+  }, [countries, daily, now, random]);
 
   // The game is dealt in the browser after hydration, never at build time.
   useEffect(() => {
@@ -137,9 +177,26 @@ export default function FindCountry({ deck, countries, loadRecords, random }: Fi
       const action = {
         type: "picked",
         pick: index,
-        countries: shown.map((r) => r!.photo.country),
+        countries: shown.map((r) => r!.photo.country.toUpperCase()),
         atlas: shown.map((r) => r!.atlas),
       } as const;
+      // Today's taps are kept the moment each is made, so a reload can't take one back.
+      if (day) {
+        const round = state.rounds[state.index];
+        dayTaps.current = [
+          ...dayTaps.current,
+          {
+            country: round.country,
+            ids: round.ids,
+            countries: action.countries,
+            pick: index,
+            atlas: action.atlas.map((guess) => atlasWeight(guess, round.country)),
+          },
+        ];
+        rememberFindDay(day, dayTaps.current);
+        dispatch(action);
+        return;
+      }
       const after = findReducer(state, action);
       // The best is kept as soon as the last round is answered, so leaving from the answer keeps it.
       if (after.phase === "answered" && after.index === after.rounds.length - 1) {
@@ -147,7 +204,7 @@ export default function FindCountry({ deck, countries, loadRecords, random }: Fi
       }
       dispatch(action);
     },
-    [state, loaded, shown],
+    [state, loaded, shown, day],
   );
 
   // 1 to 4 tap a photo from the keyboard.
@@ -162,10 +219,13 @@ export default function FindCountry({ deck, countries, loadRecords, random }: Fi
     return () => window.removeEventListener("keydown", onKey);
   }, [ready, pick, shown.length]);
 
+  if (state.phase === "finished" && day && state.results.length > 0) {
+    return <DayResult day={day} results={state.results} now={now} />;
+  }
+
   if (state.phase === "finished") {
     const none = state.rounds.length === 0;
     const right = findScore(state.results);
-    const atlas = atlasFindScore(state.results);
     const whole = state.rounds.length === FIND_ROUNDS;
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-6 py-16">
@@ -181,16 +241,7 @@ export default function FindCountry({ deck, countries, loadRecords, random }: Fi
         ) : (
           <>
             <p className="mt-4 text-lg text-chalk" data-testid="find-versus">
-              {atlas.played === 0
-                ? "Atlas sat this game out."
-                : `Atlas found ${atlas.right} of the ${rounds(atlas.played)} it played. ` +
-                  (atlas.played === state.rounds.length
-                    ? right > atlas.right
-                      ? "You beat Atlas!"
-                      : right === atlas.right
-                        ? "You drew with Atlas."
-                        : "Atlas wins this one."
-                    : "")}
+              {versusLine(state.results)}
             </p>
             {whole && (
               <p className="mt-2 text-chalk-dim" data-testid="find-best">
@@ -199,17 +250,7 @@ export default function FindCountry({ deck, countries, loadRecords, random }: Fi
                   : `Your best is ${best} of ${FIND_ROUNDS}.`}
               </p>
             )}
-            <ol className="mt-6 grid grid-cols-8 gap-1.5" aria-label="Your taps, round by round">
-              {state.results.map((r, i) => (
-                <li
-                  key={i}
-                  className={`flex h-9 items-center justify-center rounded-lg font-sign text-lg font-bold text-ocean-deep ${r.correct ? "bg-sonar" : "bg-flare"}`}
-                >
-                  <span className="sr-only">{`Round ${i + 1}: ${r.correct ? "right" : "wrong"}`}</span>
-                  <span aria-hidden="true">{r.correct ? "✓" : "✗"}</span>
-                </li>
-              ))}
-            </ol>
+            <TapRow results={state.results} />
           </>
         )}
         <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -239,7 +280,7 @@ export default function FindCountry({ deck, countries, loadRecords, random }: Fi
       className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "picking"}
     >
-      <h1 className="sr-only">{`Whereabout: Find the country, ${right} found`}</h1>
+      <h1 className="sr-only">{`Whereabout: Find the country${daily ? ", today" : ""}, ${right} found`}</h1>
 
       <header className="flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6">
         <div className="min-w-0">
@@ -251,9 +292,15 @@ export default function FindCountry({ deck, countries, loadRecords, random }: Fi
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
             {playing
-              ? `Find the country: round ${playing.index + 1} of ${playing.rounds.length}`
+              ? `Find the country${daily ? " today" : ""}: round ${playing.index + 1} of ${playing.rounds.length}`
               : "Find the country"}
           </p>
+          <Link
+            href={daily ? "/find-country" : "/find-country/daily"}
+            className="text-sm text-gold underline underline-offset-2 hover:brightness-110"
+          >
+            {daily ? "Free games" : "Today's game"}
+          </Link>
         </div>
         <div className="flex shrink-0 items-start gap-3">
           <GamesMenu screen="find-country" streakHref="/streak" />
@@ -263,10 +310,12 @@ export default function FindCountry({ deck, countries, loadRecords, random }: Fi
             <dd className="font-sign tabular text-3xl font-bold leading-none" aria-live="polite">
               {right}
             </dd>
-            <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
-              <dt>Best</dt>
-              <dd className="tabular">{best}</dd>
-            </div>
+            {!daily && (
+              <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
+                <dt>Best</dt>
+                <dd className="tabular">{best}</dd>
+              </div>
+            )}
           </dl>
         </div>
       </header>
@@ -322,6 +371,65 @@ export default function FindCountry({ deck, countries, loadRecords, random }: Fi
         </div>
       )}
     </main>
+  );
+}
+
+/** Your taps, round by round, as a row of ticks and crosses. */
+function TapRow({ results }: { results: readonly FindResult[] }) {
+  return (
+    <ol className="mt-6 grid grid-cols-8 gap-1.5" aria-label="Your taps, round by round">
+      {results.map((r, i) => (
+        <li
+          key={i}
+          className={`flex h-9 items-center justify-center rounded-lg font-sign text-lg font-bold text-ocean-deep ${r.correct ? "bg-sonar" : "bg-flare"}`}
+        >
+          <span className="sr-only">{`Round ${i + 1}: ${r.correct ? "right" : "wrong"}`}</span>
+          <span aria-hidden="true">{r.correct ? "✓" : "✗"}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** You against Atlas over a game, in a sentence. */
+function versusLine(results: readonly FindResult[]): string {
+  const right = findScore(results);
+  const atlas = atlasFindScore(results);
+  if (atlas.played === 0) return "Atlas sat this game out.";
+  const call =
+    atlas.played === results.length
+      ? right > atlas.right
+        ? "You beat Atlas!"
+        : right === atlas.right
+          ? "You drew with Atlas."
+          : "Atlas wins this one."
+      : "";
+  return `Atlas found ${atlas.right} of the ${rounds(atlas.played)} it played. ${call}`.trim();
+}
+
+/** Today's Find the country once its last round is tapped, on this visit or an earlier one. */
+function DayResult({
+  day,
+  results,
+  now,
+}: {
+  day: string;
+  results: readonly FindResult[];
+  now?: () => Date;
+}) {
+  return (
+    <DailyRunResult
+      game="Find the country"
+      day={day}
+      unit="game"
+      headline={`${findScore(results)} of ${rounds(results.length)} found`}
+      summary={versusLine(results)}
+      shareText={(href) => findDailyShare(day, results, href)}
+      freeHref="/find-country"
+      now={now}
+    >
+      <TapRow results={results} />
+    </DailyRunResult>
   );
 }
 

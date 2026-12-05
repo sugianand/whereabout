@@ -108,10 +108,17 @@ export function atlasFind(
   guesses: readonly (AtlasGuess | null | undefined)[],
   country: string,
 ): { index: number; p: number } | null {
+  return atlasFindWeights(guesses.map((guess) => atlasWeight(guess, country)));
+}
+
+/**
+ * The photo Atlas taps given the weight it gave the named country on each photo (`atlasWeight`):
+ * the heaviest, the first of them on a tie, or null when every weight is 0.
+ */
+export function atlasFindWeights(weights: readonly number[]): { index: number; p: number } | null {
   let pick: { index: number; p: number } | null = null;
-  guesses.forEach((guess, index) => {
-    const p = atlasWeight(guess, country);
-    if (p > 0 && (pick === null || p > pick.p)) pick = { index, p };
+  weights.forEach((p, index) => {
+    if (Number.isFinite(p) && p > 0 && (pick === null || p > pick.p)) pick = { index, p };
   });
   return pick;
 }
@@ -137,13 +144,31 @@ export function judgeFind(
   countries: readonly string[],
   guesses: readonly (AtlasGuess | null | undefined)[],
 ): FindResult | null {
+  return judgeFindWeights(
+    round,
+    pick,
+    countries,
+    guesses.map((guess) => atlasWeight(guess, round.country)),
+  );
+}
+
+/**
+ * Judge a tap as `judgeFind` does, from the weight Atlas gave the named country on each photo
+ * rather than its whole guesses: what today's game keeps of a round to judge it again.
+ */
+export function judgeFindWeights(
+  round: FindRound,
+  pick: number,
+  countries: readonly string[],
+  weights: readonly number[],
+): FindResult | null {
   const target = round.country.toUpperCase();
   const matches = countries.flatMap((c, i) => (c.toUpperCase() === target ? [i] : []));
   if (matches.length !== 1 || !Number.isInteger(pick) || pick < 0 || pick >= countries.length) {
     return null;
   }
   const answer = matches[0];
-  const atlas = atlasFind(guesses, target);
+  const atlas = atlasFindWeights(weights);
   return {
     answer,
     pick,
@@ -167,7 +192,12 @@ export type FindState =
   | (Game & { phase: "finished" });
 
 export type FindAction =
-  | { type: "start"; rounds: readonly FindRound[] }
+  | {
+      type: "start";
+      rounds: readonly FindRound[];
+      /** Rounds already answered, for today's game picked back up after a reload. */
+      from?: readonly FindResult[];
+    }
   | {
       type: "picked";
       pick: number;
@@ -183,8 +213,10 @@ export const initialFind: FindState = { phase: "idle" };
 export function findReducer(state: FindState, action: FindAction): FindState {
   switch (action.type) {
     case "start": {
-      const game: Game = { rounds: action.rounds, index: 0, results: [] };
-      return action.rounds.length === 0
+      // A resume longer than the deal can't be the deal's, so it starts afresh.
+      const from = action.from && action.from.length <= action.rounds.length ? action.from : [];
+      const game: Game = { rounds: action.rounds, index: from.length, results: [...from] };
+      return from.length >= action.rounds.length
         ? { phase: "finished", ...game }
         : { phase: "picking", ...game };
     }

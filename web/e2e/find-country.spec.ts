@@ -106,3 +106,96 @@ test("on a 320px phone the country, all four photos and the answer fit without s
   await expectOnScreen(page, card);
   await expectOnScreen(page, card.getByRole("button", { name: "Next round" }));
 });
+
+test("today's Find the country deals the day once, keeps each tap through a reload, and shares squares", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const today = new Date().toISOString().slice(0, 10);
+  const ready = () => expect(page.getByRole("button", { name: "Photo 1" })).toBeEnabled();
+  const roundOnScreen = async () =>
+    Promise.all(
+      [1, 2, 3, 4].map((n) => page.getByTestId(`find-photo-${n}`).getAttribute("data-photo")),
+    );
+
+  // The free game links to today's.
+  await page.goto("./find-country");
+  await ready();
+  await page.getByRole("link", { name: "Today's game" }).click();
+  await expect(page).toHaveURL(/\/find-country\/daily\/?$/, { timeout: 20_000 });
+  await ready();
+  const first = await roundOnScreen();
+
+  // Everyone on one day gets the same rounds: a fresh player is dealt the same first round.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await ready();
+  expect(await roundOnScreen()).toEqual(first);
+
+  // Round 1 found; once tapped, a reload can't take it back.
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  await page.keyboard.press(String(await answerOnScreen(page)));
+  await expect(card.getByRole("heading")).toHaveText("Found it");
+  await page.reload();
+  await expect(page.getByText(`Find the country today: round 2 of ${ROUNDS}`)).toBeVisible();
+  await expect(page.getByText("Best", { exact: true })).toHaveCount(0);
+
+  // The rest: round 2 missed, the others found.
+  for (let i = 2; i <= ROUNDS; i++) {
+    await ready();
+    const answer = await answerOnScreen(page);
+    const tap = i === 2 ? (answer === 1 ? 2 : 1) : answer;
+    await page.getByRole("button", { name: `Photo ${tap}` }).click();
+    await expect(card.getByRole("heading")).toHaveText(i === 2 ? "Not that one" : "Found it");
+    await card
+      .getByRole("button", { name: i === ROUNDS ? "See how you did" : "Next round" })
+      .click();
+  }
+
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText(`${ROUNDS - 1} of ${ROUNDS} rounds found`);
+  await page.reload();
+  await expect(heading).toHaveText(`${ROUNDS - 1} of ${ROUNDS} rounds found`);
+  await expect(page.getByText(/The next game is dealt in/)).toBeVisible();
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (t: string) => void ((window as unknown as { sent: string }).sent = t),
+      },
+      configurable: true,
+    });
+  });
+  await page.getByRole("button", { name: "Share today's game" }).click();
+  await expect(page.getByText("Result copied. Paste it anywhere.")).toBeVisible();
+  const sent = await page.evaluate(() => (window as unknown as { sent: string }).sent);
+  expect(sent).toMatch(
+    new RegExp(
+      `^Whereabout · Find the country · ${today}\\n🔎 ${ROUNDS - 1} of ${ROUNDS}\\n🟩🟥${"🟩".repeat(ROUNDS - 2)}\\n`,
+    ),
+  );
+  expect(sent).toMatch(/\/whereabout\/find-country\/daily\/?$/);
+  expect(await page.evaluate(() => localStorage.getItem("whereabout:find-country-best"))).toBe(
+    null,
+  );
+
+  // The result fits a 320px phone.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(page.getByRole("button", { name: "Share today's game" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  expect(errors).toEqual([]);
+});
+
+test("today's Find the country fits a 320px phone, its link to free games on screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("./find-country/daily");
+  await expect(page.getByRole("button", { name: "Photo 4" })).toBeEnabled();
+  await expectOnScreen(page, page.getByRole("link", { name: "Free games" }));
+  await expectOnScreen(page, page.getByTestId("find-target"));
+  for (const n of [1, 2, 3, 4]) await expectOnScreen(page, page.getByTestId(`find-photo-${n}`));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

@@ -260,6 +260,16 @@ test("full days count up on a calendar that fits the screen", async ({ page }) =
           atlas: ["FR", "FR"],
         })),
       });
+      // And Find the country from 2026-12-06 on: eight rounds, France found in each.
+      keep("whereabout:find-country-daily", {
+        taps: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({
+          country: "FR",
+          ids: [0, 1, 2, 3].map((j) => `f${i}-${j}`),
+          countries: ["FR", "ES", "PT", "IT"],
+          pick: 0,
+          atlas: [0.6, 0, 0, 0],
+        })),
+      });
     },
     { full: [before(1), before(2)], partly: before(3) },
   );
