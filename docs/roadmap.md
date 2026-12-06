@@ -1006,9 +1006,19 @@ static site with no accounts.
   challenge to *Send yours back*, two broken links and a free game's link; e2e on desktop and phone
   sends a game to a friend's browser, plays it back to the head-to-head and fits a 320px phone, and
   a broken link deals a fresh game)
-- [ ] Web: who you mistake for whom on Your map: over every Find the country round, the countries
+- [x] Web: who you mistake for whom on Your map: over every Find the country round, the countries
   you tapped instead of the one named (and Atlas's), most common first, and how often each country
   was found
+  (`web/src/lib/game/findMixUps.ts`: every round is kept once as it is tapped, in a free game, a
+  challenge or today's, as the country named, the four photos' countries and both taps as
+  positions, the newest 400 kept; `findMixUps` counts each country tapped instead of the one named
+  out of the rounds that set the two together, for you or for Atlas, most often first;
+  `findCountryTallies` lists each named country hardest for you first; `findVerdict` sets you
+  beside Atlas over the rounds it played. Unit tests for the log over the real deal, junk, the
+  cap, both sides' lists and the lines; component tests for both lists, the countries' *Show all*,
+  no mistakes yet and junk storage, and FindCountry keeps a round once through a reload; e2e on
+  desktop and phone plays two rounds, finds the wrong tap on Your map, survives a reload and fits
+  the page; axe on Find the country's answer and the new section)
 - [ ] Web: Find the country stamps: one for a perfect game of eight, and one for out-finding Atlas
   over at least 40 rounds, in a group on Stamps with progress
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import BordersRead from "@/components/BordersRead";
 import BullseyeCalibration from "@/components/BullseyeCalibration";
+import FindMixUps from "@/components/FindMixUps";
 import FooledRead from "@/components/FooledRead";
 import HedgeOdds from "@/components/HedgeOdds";
 import HeadToHeadLog from "@/components/HeadToHeadLog";
@@ -36,7 +37,7 @@ const streakable = ((r) => CONTINENTS.filter((c) => r[c]))(
 export const metadata: Metadata = {
   title: "Your map — Whereabout",
   description:
-    "Every photo you've played in Whereabout on one globe, coloured by how close your pin landed, with the countries you've seen and how you stand against Atlas in the quick games, how often you read the road and the climate right, the climates and ground you misread, the countries you mix up, how often your Bullseye rings hold against Atlas's, how well you read where Atlas looks in Spot the clue, how well you call Atlas's answers in Trust Atlas? beside its own sureness, how well you read which photo fooled Atlas by how far apart its misses were, how true your Hedge your bets chips run beside Atlas's own odds, the countries you mix up in Match up beside Atlas's pins, how near your pins land to Atlas's guesses in Think like Atlas, how early you call a country in Photo by photo beside Atlas's pooled calls, when going on paid in Push your luck beside Atlas, when moving Atlas's pin paid in Second opinion beside keeping it, how often you and Atlas tell neighbouring countries apart in Same country?, and every friend's challenge you've answered. Kept only in your browser.",
+    "Every photo you've played in Whereabout on one globe, coloured by how close your pin landed, with the countries you've seen and how you stand against Atlas in the quick games, how often you read the road and the climate right, the climates and ground you misread, the countries you mix up, how often your Bullseye rings hold against Atlas's, how well you read where Atlas looks in Spot the clue, how well you call Atlas's answers in Trust Atlas? beside its own sureness, how well you read which photo fooled Atlas by how far apart its misses were, how true your Hedge your bets chips run beside Atlas's own odds, the countries you mix up in Match up beside Atlas's pins, how near your pins land to Atlas's guesses in Think like Atlas, how early you call a country in Photo by photo beside Atlas's pooled calls, when going on paid in Push your luck beside Atlas, when moving Atlas's pin paid in Second opinion beside keeping it, how often you and Atlas tell neighbouring countries apart in Same country?, the countries you and Atlas mistake for one another in Find the country, and every friend's challenge you've answered. Kept only in your browser.",
 };
 
 export default function YourMapPage() {
@@ -76,6 +77,7 @@ export default function YourMapPage() {
       <LuckStops />
       <OverruleRead />
       <BordersRead />
+      <FindMixUps />
       <HeadToHeadLog />
     </main>
   );

@@ -6,6 +6,7 @@ import { mulberry32 } from "@/lib/game/daily";
 import type { GameRecord } from "@/lib/game/deck";
 import { BEST_FIND_KEY, FIND_ROUNDS } from "@/lib/game/findCountry";
 import { dailyFindRounds, loadFindDay } from "@/lib/game/findDaily";
+import { loadFindRounds } from "@/lib/game/findMixUps";
 import type { CatalogPhoto } from "@/lib/game/types";
 import { gameFor } from "@/test/deck";
 
@@ -97,6 +98,14 @@ describe("FindCountry", () => {
     else expect(atlas).toHaveTextContent(`Atlas tapped photo ${answer}, giving`);
     expect(screen.getByText("Found").nextElementSibling).toHaveTextContent("0");
     expect(within(card).getByRole("button", { name: "Next round" })).toHaveFocus();
+    // The round counts toward who you mistake for whom on Your map: the photos' countries in
+    // order, your tap and Atlas's.
+    const countries = [1, 2, 3, 4].map(
+      (n) => COUNTRIES[screen.getByTestId(`find-photo-${n}`).dataset.photo!],
+    );
+    expect(loadFindRounds()).toEqual([
+      { country: target, countries, pick: wrong - 1, atlas: target === "IT" ? null : answer - 1 },
+    ]);
   });
 
   it("plays a whole game by keyboard to a perfect score and keeps it as the best", async () => {
@@ -203,6 +212,8 @@ describe("today's Find the country", () => {
     await onRound(1);
     expect(screen.getByText(`Find the country today: round 2 of ${FIND_ROUNDS}`));
     expect(screen.getByText("Found").nextElementSibling).toHaveTextContent("1");
+    // The reload resumed the round already tapped without counting it again on Your map.
+    expect(loadFindRounds()).toMatchObject([{ country: today[0].country, pick: answerOf(0) - 1 }]);
   });
 
   it("ends in the day's result with a share of squares, never dealt again, the free best untouched", async () => {

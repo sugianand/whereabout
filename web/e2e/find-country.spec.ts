@@ -307,3 +307,49 @@ test("a broken Find the country challenge says so and deals a fresh game", async
   await expect(page.getByTestId("find-challenge")).toHaveCount(0);
   await expect(page).toHaveURL(/\/find-country\/?$/);
 });
+
+test("each round counts once on Your map's Who you mistake for whom, beside Atlas", async ({
+  page,
+}) => {
+  await page.goto("./find-country");
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  // Round 1 tapped right, round 2 tapped wrong on the first photo that isn't the answer.
+  let mistake = { named: "", tapped: "" };
+  for (const wrong of [false, true]) {
+    await expect(page.getByRole("button", { name: "Photo 1" })).toBeEnabled();
+    const answer = await answerOnScreen(page);
+    const tap = wrong ? (answer === 1 ? 2 : 1) : answer;
+    if (wrong) {
+      const id = await page.getByTestId(`find-photo-${tap}`).getAttribute("data-photo");
+      mistake = {
+        named: (await page.getByTestId("find-target").getAttribute("data-country"))!,
+        tapped: COUNTRY.get(id!)!,
+      };
+    }
+    await page.keyboard.press(String(tap));
+    await expect(card.getByRole("heading")).toHaveText(wrong ? "Not that one" : "Found it");
+    await page.keyboard.press("Enter");
+  }
+
+  await page.goto("./map");
+  const section = page.getByTestId("find-mix-ups");
+  await expect(section.getByRole("heading", { name: "Who you mistake for whom" })).toBeVisible();
+  await expect(page.getByTestId("find-mix-ups-line")).toContainText(
+    "Over 2 rounds you found 1 (50%)",
+  );
+  const yours = page.getByTestId("find-mix-up-you");
+  await expect(yours).toHaveCount(1);
+  await expect(yours).toHaveAttribute("data-named", mistake.named);
+  await expect(yours).toHaveAttribute("data-tapped", mistake.tapped);
+  await expect(yours).toHaveAttribute("data-you", "1");
+  const rounds = await page
+    .getByTestId("find-country-tally")
+    .evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-rounds"))));
+  expect(rounds.reduce((a, b) => a + b, 0)).toBe(2);
+  // A reload counts nothing again.
+  await page.reload();
+  await expect(page.getByTestId("find-mix-ups-line")).toContainText("Over 2 rounds");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+});

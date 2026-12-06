@@ -290,6 +290,20 @@ for (const colorScheme of ["dark", "light"] as const) {
       await expectAccessible(page, "where borders blur");
     });
 
+    // Find the country's answer card after one tap, then Who you mistake for whom on Your map.
+    test("find the country passes axe at an answer and Who you mistake for whom", async ({
+      page,
+    }) => {
+      await page.goto("./find-country");
+      await expect(page.getByRole("button", { name: "Photo 1" })).toBeEnabled();
+      await page.keyboard.press("1");
+      await expect(page.getByTestId("find-atlas")).toBeVisible();
+      await expectAccessible(page, "find the country answer");
+      await page.goto("./map");
+      await expect(page.getByTestId("find-mix-ups-line")).toBeVisible();
+      await expectAccessible(page, "who you mistake for whom");
+    });
+
     // Push your luck's names screen, then its answer over the globe after a banked continent.
     test("push your luck passes axe on its names, its answer and When to stop", async ({
       page,

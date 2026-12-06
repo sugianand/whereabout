@@ -16,6 +16,7 @@ import {
   findReducer,
   findScore,
   initialFind,
+  judgeFind,
   loadBestFind,
   rememberFind,
   type FindResult,
@@ -41,6 +42,7 @@ import {
   rememberFindDay,
   type FindDayTap,
 } from "@/lib/game/findDaily";
+import { keepFindRound } from "@/lib/game/findMixUps";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 import { sendShare, type ShareOutcome } from "@/lib/share";
 
@@ -235,9 +237,12 @@ export default function FindCountry({
         countries: shown.map((r) => r!.photo.country.toUpperCase()),
         atlas: shown.map((r) => r!.atlas),
       } as const;
+      // Every round counts once toward who you mistake for whom on Your map, in any game.
+      const round = state.rounds[state.index];
+      const judged = judgeFind(round, index, action.countries, action.atlas);
+      if (judged) keepFindRound(round.country, action.countries, judged);
       // Today's taps are kept the moment each is made, so a reload can't take one back.
       if (day) {
-        const round = state.rounds[state.index];
         dayTaps.current = [
           ...dayTaps.current,
           {

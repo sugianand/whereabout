@@ -344,6 +344,12 @@ beat are worked out from your taps, and a link whose photos aren't dealt any mor
 fresh game. The friend sees your tap in each round once they have made theirs; the end shows both
 rows of taps, says who won and offers *Send yours back* and a head-to-head picture. A challenge
 never counts as a best.
+Your map's *Who you mistake for whom* keeps every Find the country round, in any of these games,
+once, as the country named, the four photos' countries and both taps (the newest 400 rounds). It
+lists the countries you tapped instead of the one named, most often first and each out of the
+rounds that could have led to it (Portugal named with a photo from Spain among the four), the same
+for Atlas, and how often each named country was found, hardest for you first. Only country codes
+and positions are kept, never a photo.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down
