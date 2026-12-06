@@ -199,3 +199,111 @@ test("today's Find the country fits a 320px phone, its link to free games on scr
   for (const n of [1, 2, 3, 4]) await expectOnScreen(page, page.getByTestId(`find-photo-${n}`));
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("a challenge link deals a friend the same rounds, with the sender's tap after theirs", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const useClipboard = (p: Page) =>
+    p.evaluate(() => {
+      Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async (t: string) => void ((window as unknown as { sent: string }).sent = t),
+        },
+        configurable: true,
+      });
+    });
+  const sentText = (p: Page) => p.evaluate(() => (window as unknown as { sent: string }).sent);
+  const roundOnScreen = async (p: Page) => [
+    (await p.getByTestId("find-target").getAttribute("data-country"))!,
+    ...(await Promise.all(
+      [1, 2, 3, 4].map(
+        async (n) => (await p.getByTestId(`find-photo-${n}`).getAttribute("data-photo"))!,
+      ),
+    )),
+  ];
+  const cardOf = (p: Page) => p.getByRole("region").filter({ has: p.getByRole("heading") });
+
+  // The sender taps photo 1 every round.
+  await page.goto("./find-country");
+  const dealt: string[] = [];
+  let senderRight = 0;
+  for (let i = 0; i < ROUNDS; i++) {
+    await expect(page.getByRole("button", { name: "Photo 1" })).toBeEnabled();
+    dealt.push(...(await roundOnScreen(page)));
+    if ((await answerOnScreen(page)) === 1) senderRight++;
+    await page.keyboard.press("1");
+    await cardOf(page)
+      .getByRole("button", { name: i === ROUNDS - 1 ? "See how you did" : "Next round" })
+      .click();
+  }
+  await useClipboard(page);
+  await page.getByRole("button", { name: "Challenge a friend" }).click();
+  await expect(page.getByText(/^Challenge link copied/)).toBeVisible();
+  const link = (await sentText(page)).split("\n").at(-1)!;
+  expect(link).toMatch(
+    new RegExp(`/whereabout/find-country/?\\?challenge=${dealt.join("\\.")}_1{${ROUNDS}}$`),
+  );
+
+  // The friend, in a browser of their own, gets the same rounds and finds every country.
+  const friend = await browser.newPage({ viewport: page.viewportSize()! });
+  friend.on("pageerror", (e) => errors.push(e.message));
+  await friend.route(/wikimedia\.org/, (route) =>
+    route.fulfill({ body: PHOTO, contentType: "image/png" }),
+  );
+  await friend.goto(link);
+  await expect(friend.getByTestId("find-challenge")).toHaveText(
+    `A friend's challenge: ${senderRight} of ${ROUNDS} to beat`,
+  );
+  for (let i = 0; i < ROUNDS; i++) {
+    await expect(friend.getByRole("button", { name: "Photo 1" })).toBeEnabled();
+    expect(await roundOnScreen(friend)).toEqual(dealt.slice(5 * i, 5 * i + 5));
+    await expect(friend.getByTestId("find-friend")).toHaveCount(0);
+    const answer = await answerOnScreen(friend);
+    await friend.keyboard.press(String(answer));
+    await expect(cardOf(friend).getByTestId("find-friend")).toHaveText(
+      `Friend: tapped photo 1: ${answer === 1 ? "right" : "wrong"}.`,
+    );
+    await cardOf(friend)
+      .getByRole("button", { name: i === ROUNDS - 1 ? "See how you did" : "Next round" })
+      .click();
+  }
+  await expect(friend.getByTestId("find-challenge-line")).toHaveText(
+    senderRight === ROUNDS
+      ? `A dead heat: you both found ${ROUNDS}.`
+      : `You beat your friend's ${senderRight} by ${ROUNDS - senderRight}.`,
+  );
+  await expect(friend.getByRole("button", { name: "Share head to head" })).toBeVisible();
+  await useClipboard(friend);
+  await friend.getByRole("button", { name: "Send yours back" }).click();
+  await expect(friend.getByText(/^Challenge link copied/)).toBeVisible();
+  const back = await sentText(friend);
+  expect(back.split("\n")[0]).toMatch(`Find the country: ${ROUNDS} of ${ROUNDS} found.`);
+  expect(back).toMatch(new RegExp(`\\?challenge=${dealt.join("\\.")}_[1-4]{${ROUNDS}}$`));
+  expect(
+    await friend.evaluate(() => localStorage.getItem("whereabout:find-country-best")),
+  ).toBeNull();
+
+  // The end with both rows of taps and its buttons fits a 320px phone.
+  await friend.setViewportSize({ width: 320, height: 640 });
+  await expect(friend.getByRole("button", { name: "Send yours back" })).toBeVisible();
+  expect(await friend.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    320,
+  );
+  await friend.close();
+  expect(errors).toEqual([]);
+});
+
+test("a broken Find the country challenge says so and deals a fresh game", async ({ page }) => {
+  await page.goto("./find-country?challenge=PT.wm001_1");
+  await expect(
+    page.getByText("That challenge link was cut short, so here's a fresh game instead."),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Photo 1" })).toBeEnabled();
+  await expect(page.getByTestId("find-challenge")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/find-country\/?$/);
+});

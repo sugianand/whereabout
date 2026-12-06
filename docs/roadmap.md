@@ -993,9 +993,19 @@ static site with no accounts.
   day's deal over the real catalog, keeping, re-judging, junk, resuming and the share; component
   tests for a reload mid-day and a whole day to its share; e2e on desktop and phone plays the day
   through a reload to the share and fits a 320px phone; axe on its first screen)
-- [ ] Web: challenge a friend to Find the country: the same rounds from a link with the photo the
+- [x] Web: challenge a friend to Find the country: the same rounds from a link with the photo the
   sender tapped in each, shown after yours on each answer, *Send yours back* and a head-to-head
   picture
+  (`web/src/lib/game/findChallenge.ts`: the link names each round's country and four photos in
+  order, then a digit 1 to 4 a tap; `parseFindChallenge` reads which photo was taken in the named
+  country from the catalog, never the link, and sets aside a cut-short or repeated link as
+  malformed and one whose photos aren't dealt, or no longer hold exactly one photo of the country,
+  as missing; `findFriendTap`, `findChallengeScore`, the message, the end line and
+  `findHeadToHead`; a challenge never counts as a best. Unit tests for the link over the real
+  catalog, junk links, the taps, the message and the head-to-head; component tests for a whole
+  challenge to *Send yours back*, two broken links and a free game's link; e2e on desktop and phone
+  sends a game to a friend's browser, plays it back to the head-to-head and fits a 320px phone, and
+  a broken link deals a fresh game)
 - [ ] Web: who you mistake for whom on Your map: over every Find the country round, the countries
   you tapped instead of the one named (and Atlas's), most common first, and how often each country
   was found

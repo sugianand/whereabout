@@ -19,7 +19,19 @@ import {
   loadBestFind,
   rememberFind,
   type FindResult,
+  type FindRound,
 } from "@/lib/game/findCountry";
+import {
+  FIND_CHALLENGE_PARAM,
+  findChallengeLine,
+  findChallengeScore,
+  findChallengeText,
+  findFriendTap,
+  findFriendWords,
+  findHeadToHead,
+  parseFindChallenge,
+  type FindChallenge,
+} from "@/lib/game/findChallenge";
 import {
   dailyFindRounds,
   findDailyShare,
@@ -30,10 +42,33 @@ import {
   type FindDayTap,
 } from "@/lib/game/findDaily";
 import { placeholderUrl, sources } from "@/lib/photoSources";
+import { sendShare, type ShareOutcome } from "@/lib/share";
 
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
+import { HeadToHeadButton } from "./HeadToHeadButton";
+
+/** Why a challenge link was set aside for a fresh game. */
+export const FIND_CHALLENGE_NOTICE = {
+  malformed: "That challenge link was cut short, so here's a fresh game instead.",
+  missing: "That challenge's photos aren't in the game any more, so here's a fresh game instead.",
+} as const;
+
+/** Take the challenge out of the address, so a reload deals a fresh game, not the old link. */
+function dropChallengeParam() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has(FIND_CHALLENGE_PARAM)) return;
+  url.searchParams.delete(FIND_CHALLENGE_PARAM);
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+const CHALLENGE_NOTE: Record<ShareOutcome, string> = {
+  shared: "Challenge sent.",
+  copied: "Challenge link copied. Whoever opens it plays these eight rounds, in the same order.",
+  cancelled: "",
+  failed: "Couldn't copy the link. Your browser blocked the clipboard.",
+};
 
 type FindCountryProps = {
   deck: Deck;
@@ -99,27 +134,47 @@ export default function FindCountry({
   // taps kept for it so far.
   const [day, setDay] = useState<string | null>(null);
   const dayTaps = useRef<FindDayTap[]>([]);
+  // A friend's challenge this game answers (src/lib/game/findChallenge.ts): their eight rounds and
+  // the photo they tapped in each, shown once you've tapped yours.
+  const [challenge, setChallenge] = useState<FindChallenge | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const start = useCallback(() => {
-    if (daily) {
-      const today = runToday(now?.());
-      const dealt = dailyFindRounds(countries, today);
-      const kept = findResume(dealt, loadFindDay(today)?.taps, countries);
-      const from = findDayResults(kept);
-      dayTaps.current = kept.slice(0, from.length);
-      setDay(today);
-      dispatch({ type: "start", rounds: dealt, from });
-      return;
-    }
-    const stored = loadBestFind();
-    setBest(stored);
-    setBestBefore(stored);
-    dispatch({ type: "start", rounds: dealFindRounds(countries, random ?? Math.random) });
-  }, [countries, daily, now, random]);
+  /** Deal a game; `fromLink` takes up a challenge the address carries, as the page opens. */
+  const start = useCallback(
+    (fromLink = false) => {
+      if (daily) {
+        const today = runToday(now?.());
+        const dealt = dailyFindRounds(countries, today);
+        const kept = findResume(dealt, loadFindDay(today)?.taps, countries);
+        const from = findDayResults(kept);
+        dayTaps.current = kept.slice(0, from.length);
+        setDay(today);
+        dispatch({ type: "start", rounds: dealt, from });
+        return;
+      }
+      const stored = loadBestFind();
+      setBest(stored);
+      setBestBefore(stored);
+      const value = fromLink
+        ? new URLSearchParams(window.location.search).get(FIND_CHALLENGE_PARAM)
+        : null;
+      const linked = value === null ? null : parseFindChallenge(value, countries);
+      setNotice(linked && !linked.ok ? FIND_CHALLENGE_NOTICE[linked.reason] : null);
+      if (linked?.ok) {
+        setChallenge(linked.challenge);
+        dispatch({ type: "start", rounds: linked.challenge.rounds });
+        return;
+      }
+      setChallenge(null);
+      dropChallengeParam();
+      dispatch({ type: "start", rounds: dealFindRounds(countries, random ?? Math.random) });
+    },
+    [countries, daily, now, random],
+  );
 
   // The game is dealt in the browser after hydration, never at build time.
   useEffect(() => {
-    const id = requestAnimationFrame(() => start());
+    const id = requestAnimationFrame(() => start(true));
     return () => cancelAnimationFrame(id);
   }, [start]);
 
@@ -199,12 +254,13 @@ export default function FindCountry({
       }
       const after = findReducer(state, action);
       // The best is kept as soon as the last round is answered, so leaving from the answer keeps it.
-      if (after.phase === "answered" && after.index === after.rounds.length - 1) {
+      // A friend's challenge never counts as one: its rounds were picked by someone who had seen them.
+      if (!challenge && after.phase === "answered" && after.index === after.rounds.length - 1) {
         setBest(rememberFind(findScore(after.results), after.rounds.length));
       }
       dispatch(action);
     },
-    [state, loaded, shown, day],
+    [state, loaded, shown, day, challenge],
   );
 
   // 1 to 4 tap a photo from the keyboard.
@@ -243,7 +299,12 @@ export default function FindCountry({
             <p className="mt-4 text-lg text-chalk" data-testid="find-versus">
               {versusLine(state.results)}
             </p>
-            {whole && (
+            {challenge && (
+              <p className="mt-2 text-chalk" data-testid="find-challenge-line">
+                {findChallengeLine(state.results, challenge)}
+              </p>
+            )}
+            {whole && !challenge && (
               <p className="mt-2 text-chalk-dim" data-testid="find-best">
                 {right > bestBefore
                   ? "That's your new best!"
@@ -251,6 +312,7 @@ export default function FindCountry({
               </p>
             )}
             <TapRow results={state.results} />
+            {challenge && <TapRow results={state.results} friend={challenge} />}
           </>
         )}
         <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -261,8 +323,11 @@ export default function FindCountry({
               autoFocus
               className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
             >
-              Play again
+              {challenge ? "Play a fresh game" : "Play again"}
             </button>
+          )}
+          {whole && state.results.length === FIND_ROUNDS && (
+            <ChallengeButton rounds={state.rounds} results={state.results} answering={challenge} />
           )}
           <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
             Back to the main game
@@ -295,6 +360,11 @@ export default function FindCountry({
               ? `Find the country${daily ? " today" : ""}: round ${playing.index + 1} of ${playing.rounds.length}`
               : "Find the country"}
           </p>
+          {challenge && (
+            <p className="text-sm text-chalk-dim" data-testid="find-challenge">
+              {`A friend's challenge: ${findChallengeScore(challenge)} of ${FIND_ROUNDS} to beat`}
+            </p>
+          )}
           <Link
             href={daily ? "/find-country" : "/find-country/daily"}
             className="text-sm text-gold underline underline-offset-2 hover:brightness-110"
@@ -310,7 +380,15 @@ export default function FindCountry({
             <dd className="font-sign tabular text-3xl font-bold leading-none" aria-live="polite">
               {right}
             </dd>
-            {!daily && (
+            {challenge && playing && (
+              <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
+                <dt>Friend</dt>
+                <dd className="tabular text-flare" data-testid="find-friend-score">
+                  {findChallengeScore(challenge, playing.results.length)}
+                </dd>
+              </div>
+            )}
+            {!daily && !challenge && (
               <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
                 <dt>Best</dt>
                 <dd className="tabular">{best}</dd>
@@ -351,6 +429,12 @@ export default function FindCountry({
         ))}
       </div>
 
+      {notice && state.phase === "picking" && state.results.length === 0 && (
+        <p role="status" className="px-4 pb-2 text-center text-sm text-chalk-dim">
+          {notice}
+        </p>
+      )}
+
       {error && (
         <p role="alert" className="absolute inset-x-4 bottom-4 text-center text-sm text-flare">
           {error}
@@ -365,6 +449,7 @@ export default function FindCountry({
             country={round.country}
             countries={shown.map((r) => r!.photo.country)}
             atlasTally={atlasFindScore(answered.results)}
+            friend={challenge ? findFriendTap(challenge, answered.index) : null}
             last={answered.index === answered.rounds.length - 1}
             onNext={() => dispatch({ type: "next" })}
           />
@@ -374,20 +459,40 @@ export default function FindCountry({
   );
 }
 
-/** Your taps, round by round, as a row of ticks and crosses. */
-function TapRow({ results }: { results: readonly FindResult[] }) {
+/**
+ * Your taps, round by round, as a row of ticks and crosses; with `friend`, the friend's taps in
+ * the same rounds instead, in a second row under yours.
+ */
+function TapRow({
+  results,
+  friend = null,
+}: {
+  results: readonly FindResult[];
+  friend?: FindChallenge | null;
+}) {
+  const marks = friend
+    ? results.map((_, i) => findFriendTap(friend, i)?.correct ?? false)
+    : results.map((r) => r.correct);
+  const who = friend ? "Your friend's" : "Your";
   return (
-    <ol className="mt-6 grid grid-cols-8 gap-1.5" aria-label="Your taps, round by round">
-      {results.map((r, i) => (
-        <li
-          key={i}
-          className={`flex h-9 items-center justify-center rounded-lg font-sign text-lg font-bold text-ocean-deep ${r.correct ? "bg-sonar" : "bg-flare"}`}
-        >
-          <span className="sr-only">{`Round ${i + 1}: ${r.correct ? "right" : "wrong"}`}</span>
-          <span aria-hidden="true">{r.correct ? "✓" : "✗"}</span>
-        </li>
-      ))}
-    </ol>
+    <>
+      {friend && <p className="mt-3 text-sm text-chalk-dim">Your friend</p>}
+      <ol
+        className={`${friend ? "mt-1" : "mt-6"} grid grid-cols-8 gap-1.5`}
+        aria-label={`${who} taps, round by round`}
+        data-testid={friend ? "find-friend-row" : undefined}
+      >
+        {marks.map((correct, i) => (
+          <li
+            key={i}
+            className={`flex h-9 items-center justify-center rounded-lg font-sign text-lg font-bold text-ocean-deep ${correct ? "bg-sonar" : "bg-flare"}`}
+          >
+            <span className="sr-only">{`Round ${i + 1}: ${correct ? "right" : "wrong"}`}</span>
+            <span aria-hidden="true">{correct ? "✓" : "✗"}</span>
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 
@@ -517,6 +622,7 @@ function FindCard({
   country,
   countries,
   atlasTally,
+  friend,
   last,
   onNext,
 }: {
@@ -524,6 +630,8 @@ function FindCard({
   country: string;
   countries: readonly string[];
   atlasTally: { right: number; played: number };
+  /** On a friend's challenge: their tap in this round, shown once you've made yours. */
+  friend: { pick: number; correct: boolean } | null;
   last: boolean;
   onNext: () => void;
 }) {
@@ -548,6 +656,12 @@ function FindCard({
         {atlasTally.played > 0 &&
           `Atlas this game: ${atlasTally.right} of ${rounds(atlasTally.played)}.`}
       </p>
+      {friend && (
+        <p className="mt-1 text-sm text-chalk-dim" data-testid="find-friend">
+          <span className="text-flare">Friend</span>
+          {`: ${findFriendWords(friend)}.`}
+        </p>
+      )}
       <button
         ref={nextRef}
         type="button"
@@ -557,5 +671,50 @@ function FindCard({
         {last ? "See how you did" : "Next round"}
       </button>
     </section>
+  );
+}
+
+/**
+ * Challenge a friend from a whole free game (src/lib/game/findChallenge.ts): a link to the same
+ * eight rounds with the photo you tapped in each. Answering a challenge, it sends one back, with
+ * the head-to-head picture beside it.
+ */
+function ChallengeButton({
+  rounds,
+  results,
+  answering,
+}: {
+  rounds: readonly FindRound[];
+  results: readonly FindResult[];
+  answering: FindChallenge | null;
+}) {
+  const [sent, setSent] = useState("");
+  const text = () =>
+    findChallengeText(rounds, results, window.location.href, answering ?? undefined);
+  async function send() {
+    setSent(CHALLENGE_NOTE[await sendShare(text(), navigator)]);
+  }
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="flex flex-wrap gap-x-3 gap-y-2">
+        <button
+          type="button"
+          onClick={send}
+          className="rounded-full border-2 border-gold px-5 py-2.5 font-semibold text-gold transition hover:bg-gold/10"
+        >
+          {answering ? "Send yours back" : "Challenge a friend"}
+        </button>
+        {answering && (
+          <HeadToHeadButton
+            headToHead={findHeadToHead(results, answering, window.location.href)}
+            replyText={text}
+            onNote={setSent}
+          />
+        )}
+      </span>
+      <span role="status" className={sent ? "mt-1 text-xs text-chalk-dim" : "sr-only"}>
+        {sent}
+      </span>
+    </span>
   );
 }

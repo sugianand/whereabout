@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { countryName } from "@/lib/countries";
 import { mulberry32 } from "@/lib/game/daily";
@@ -110,9 +110,7 @@ describe("FindCountry", () => {
       const next = await screen.findByRole("button", {
         name: i === FIND_ROUNDS - 1 ? "See how you did" : "Next round",
       });
-      expect(within(screen.getByRole("region")).getByRole("heading")).toHaveTextContent(
-        "Found it",
-      );
+      expect(within(screen.getByRole("region")).getByRole("heading")).toHaveTextContent("Found it");
       fireEvent.click(next);
     }
     // Eight countries to name, each named once.
@@ -258,5 +256,116 @@ describe("today's Find the country", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Photo 1" })).toBeNull();
+  });
+});
+
+describe("a Find the country challenge", () => {
+  // The friend's eight rounds: round i names the country at place i % 4 of four photos from four
+  // countries, every photo used once, and the friend tapped photo 1 every time, so they found the
+  // country in rounds 1 and 5 only.
+  const LINKED = Array.from({ length: FIND_ROUNDS }, (_, i) => {
+    const ids = [0, 1, 2, 3].map((j) => `${EUROPE[(i + j) % 8]!.toLowerCase()}${j}`);
+    return { country: COUNTRIES[ids[i % 4]!]!, ids };
+  });
+  const TOKENS = LINKED.map((r) => [r.country, ...r.ids].join(".")).join(".");
+  const FRIEND = `${TOKENS}_${"1".repeat(FIND_ROUNDS)}`;
+
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  const shown = () => [1, 2, 3, 4].map((n) => screen.getByTestId(`find-photo-${n}`).dataset.photo);
+
+  it("deals the friend's rounds, shows their tap once you've made yours, and sends yours back", async () => {
+    const sent = useClipboard();
+    window.history.replaceState(null, "", `/find-country?challenge=${FRIEND}`);
+    await setup();
+    expect(screen.getByTestId("find-challenge")).toHaveTextContent(
+      `A friend's challenge: 2 of ${FIND_ROUNDS} to beat`,
+    );
+    expect(screen.queryByText("Best")).toBeNull();
+    let theirs = 0;
+    for (let i = 0; i < FIND_ROUNDS; i++) {
+      await waitFor(() => expect(shown()).toEqual(LINKED[i]!.ids));
+      await waitFor(() => expect(photoButton(1)).toBeEnabled());
+      expect(screen.getByTestId("find-target").dataset.country).toBe(LINKED[i]!.country);
+      expect(screen.getByTestId("find-friend-score")).toHaveTextContent(String(theirs));
+      // Nothing of the friend's tap shows before you make yours.
+      expect(screen.queryByTestId("find-friend")).toBeNull();
+      fireEvent.click(photoButton((i % 4) + 1));
+      const card = await screen.findByRole("region");
+      const right = i % 4 === 0;
+      expect(within(card).getByTestId("find-friend")).toHaveTextContent(
+        `Friend: tapped photo 1: ${right ? "right" : "wrong"}.`,
+      );
+      if (right) theirs += 1;
+      fireEvent.click(within(card).getByRole("button", { name: /Next round|See how you did/ }));
+    }
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: `${FIND_ROUNDS} of ${FIND_ROUNDS} rounds found`,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("find-challenge-line")).toHaveTextContent(
+      "You beat your friend's 2 by 6.",
+    );
+    const friendRow = screen.getByRole("list", { name: "Your friend's taps, round by round" });
+    expect(within(friendRow).getAllByText(/: right$/)).toHaveLength(2);
+    // A challenge's rounds were picked by someone who had seen them: never a best.
+    expect(localStorage.getItem(BEST_FIND_KEY)).toBeNull();
+    expect(screen.queryByTestId("find-best")).toBeNull();
+    expect(screen.getByRole("button", { name: "Share head to head" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Send yours back" }));
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    const lines = sent.text.split("\n");
+    expect(lines[0]).toMatch(/^Whereabout · Find the country: 8 of 8 found\./);
+    expect(lines.slice(1)).toEqual([
+      "That beats your 2. Your turn to find them.",
+      `http://localhost:3000/find-country?challenge=${TOKENS}_12341234`,
+    ]);
+    expect(sent.text).not.toMatch(/Place /);
+
+    fireEvent.click(screen.getByRole("button", { name: "Play a fresh game" }));
+    await waitFor(() => expect(screen.queryByTestId("find-challenge")).toBeNull());
+    expect(window.location.search).toBe("");
+  });
+
+  it.each([
+    [`${TOKENS}_111`, "That challenge link was cut short, so here's a fresh game instead."],
+    [
+      `${TOKENS.replace("fr0", "zz0")}_${"1".repeat(FIND_ROUNDS)}`,
+      "That challenge's photos aren't in the game any more, so here's a fresh game instead.",
+    ],
+  ])("sets the link %s aside for a fresh game", async (value, notice) => {
+    window.history.replaceState(null, "", `/find-country?challenge=${value}`);
+    await setup();
+    expect(await screen.findByText(notice)).toBeInTheDocument();
+    expect(screen.queryByTestId("find-challenge")).toBeNull();
+    expect(window.location.search).toBe("");
+    expect(screen.getByText("Best")).toBeInTheDocument();
+  });
+
+  it("offers a whole free game to a friend with every tap", async () => {
+    const sent = useClipboard();
+    await setup();
+    const dealt: string[] = [];
+    for (let i = 0; i < FIND_ROUNDS; i++) {
+      await waitFor(() => expect(photoButton(1)).toBeEnabled());
+      const country = screen.getByTestId("find-target").dataset.country!;
+      dealt.push(country, ...(shown() as string[]));
+      fireEvent.keyDown(window, { key: "2" });
+      const card = await screen.findByRole("region");
+      expect(within(card).queryByTestId("find-friend")).toBeNull();
+      fireEvent.click(within(card).getByRole("button", { name: /Next round|See how you did/ }));
+    }
+    expect(screen.queryByRole("button", { name: "Share head to head" })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Challenge a friend" }));
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    const lines = sent.text.split("\n");
+    expect(lines[1]).toBe("Same eight countries, four photos each: which one was taken there?");
+    expect(lines[2]).toBe(
+      `http://localhost:3000/?challenge=${dealt.join(".")}_${"2".repeat(FIND_ROUNDS)}`,
+    );
+    expect(await screen.findByText(/^Challenge link copied\./)).toBeInTheDocument();
   });
 });
