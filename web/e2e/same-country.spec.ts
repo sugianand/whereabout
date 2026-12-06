@@ -18,6 +18,10 @@ test.beforeEach(async ({ page }) => {
 
 /** Whether the pair on screen was taken in one country, from the catalog. */
 async function pairIsSame(page: Page): Promise<boolean> {
+  // A pair's photos are named only once their records load, a moment after the pair is dealt.
+  for (const n of [1, 2]) {
+    await expect(page.getByTestId(`same-photo-${n}`)).toHaveAttribute("data-photo", /.+/);
+  }
   const id = (n: number) => page.getByTestId(`same-photo-${n}`).getAttribute("data-photo");
   const [a, b] = await Promise.all([id(1), id(2)]);
   expect(COUNTRY.get(a!)).toBeTruthy();
