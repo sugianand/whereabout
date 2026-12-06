@@ -51,6 +51,9 @@ import { rememberSecondDay } from "@/lib/game/secondDaily";
 import { BEST_SAME_KEY, judgeSame } from "@/lib/game/sameCountry";
 import { rememberSameDay, type SameDayCall } from "@/lib/game/sameDaily";
 import { EMPTY_BORDERS, recordSameBorders, type BorderTally } from "@/lib/game/sameBorders";
+import { BEST_FIND_KEY, judgeFindWeights } from "@/lib/game/findCountry";
+import { rememberFindDay, type FindDayTap } from "@/lib/game/findDaily";
+import { findLogTotals, keepFindRound, type FindTally } from "@/lib/game/findMixUps";
 import {
   EMPTY_TALLY as EMPTY_OVERRULE,
   recordSecondOverrule,
@@ -100,6 +103,7 @@ import {
   loadLuckSources,
   loadSecondSources,
   loadSameSources,
+  loadFindSources,
   loadKeptStamps,
   longestFullRun,
   nextStamp,
@@ -207,6 +211,8 @@ describe("readStamps", () => {
       "second-overruled",
       "same-border-sense",
       "same-border-guard",
+      "find-pathfinder",
+      "find-scout",
     ]);
     expect(stamps.every((s) => !s.earned)).toBe(true);
     // Every id read is one the store accepts.
@@ -1848,6 +1854,129 @@ describe("loadSameSources", () => {
       atlasPlayed: 2,
       atlasRight: 1,
       rightWhereAtlas: 1,
+    });
+  });
+});
+
+describe("Find the country stamps", () => {
+  /** `rounds` rounds, Atlas playing `played` of them; finds on those rounds, yours and its. */
+  const tally = (rounds: number, played: number, you: number, atlas: number): FindTally => ({
+    rounds,
+    found: you,
+    atlasPlayed: played,
+    atlasFound: atlas,
+    foundWhereAtlas: you,
+  });
+  const find = (mostFound: number, rounds: FindTally = findLogTotals([])) =>
+    sources({ find: { mostFound, rounds } });
+
+  it("lists both under Find the country, none earned in a fresh browser", () => {
+    const stamps = readStamps(sources()).filter((s) => s.group === "find");
+    expect(stamps.map((s) => s.id)).toEqual(["find-pathfinder", "find-scout"]);
+    expect(stamps.every((s) => !s.earned)).toBe(true);
+    expect(byId(stamps, "find-pathfinder").progress).toEqual({
+      have: 0,
+      need: 8,
+      unit: ["country found", "countries found"],
+    });
+    expect(byId(stamps, "find-pathfinder").how).toBe(
+      "Find all 8 countries in one whole Find the country game",
+    );
+    expect(byId(stamps, "find-scout").progress).toEqual({
+      have: 0,
+      need: 40,
+      unit: ["round played", "rounds played"],
+    });
+    expect(byId(stamps, "find-scout").note).toBeNull();
+  });
+
+  it("earns Pathfinder only for all eight found", () => {
+    const short = byId(readStamps(find(7)), "find-pathfinder");
+    expect(short.earned).toBe(false);
+    expect(toGo(short.progress!)).toBe("1 country found to go");
+    const earned = byId(readStamps(find(8)), "find-pathfinder");
+    expect(earned.earned).toBe(true);
+    expect(earned.progress?.have).toBe(8);
+    // A forged count past a game's rounds reads as a whole game, never more.
+    expect(byId(readStamps(find(30)), "find-pathfinder").progress?.have).toBe(8);
+  });
+
+  it("waits for 40 rounds before Scout, noting both sides so far", () => {
+    const stamp = byId(readStamps(find(0, tally(39, 30, 25, 20))), "find-scout");
+    expect(stamp.earned).toBe(false);
+    expect(toGo(stamp.progress!)).toBe("1 round played to go");
+    expect(stamp.note).toBe("So far, on the 30 Atlas played, you found 25, Atlas 20");
+    // No note while Atlas has sat every round out: there is nothing to set you against.
+    expect(byId(readStamps(find(0, tally(3, 0, 2, 0))), "find-scout").note).toBeNull();
+  });
+
+  it("earns Scout once you out-find Atlas over 40 rounds, not when level or behind", () => {
+    const ahead = byId(readStamps(find(0, tally(40, 36, 30, 29))), "find-scout");
+    expect(ahead.earned).toBe(true);
+    expect(ahead.progress).toBeNull();
+    expect(ahead.note).toBe("Over 40 rounds, on the 36 Atlas played, you found 30, Atlas 29");
+    const level = byId(readStamps(find(0, tally(44, 36, 29, 29))), "find-scout");
+    expect(level.earned).toBe(false);
+    expect(level.note).toBe(
+      "Over 44 rounds, on the 36 Atlas played, you found 29, Atlas 29. Your map lists who you mistake for whom.",
+    );
+    expect(byId(readStamps(find(0, tally(40, 36, 20, 29))), "find-scout").earned).toBe(false);
+  });
+
+  it("sets you against Atlas only on the rounds it played, not every round you found", () => {
+    // 40 found of 50, but only 10 of the 20 Atlas played, where it found 15.
+    const rounds = { ...tally(50, 20, 10, 15), found: 40 };
+    expect(byId(readStamps(find(0, rounds)), "find-scout").earned).toBe(false);
+  });
+});
+
+describe("loadFindSources", () => {
+  beforeEach(() => localStorage.clear());
+
+  const COUNTRIES = ["FR", "ES", "PT", "IT"];
+  /** A round asking for France, its photo first; Atlas gave France weight on that photo only. */
+  const tap = (i: number, pick: number): FindDayTap => ({
+    country: "FR",
+    ids: [0, 1, 2, 3].map((j) => `r${i}-${j}`),
+    countries: COUNTRIES,
+    pick,
+    atlas: [0.6, 0, 0, 0],
+  });
+  const allFound = Array.from({ length: 8 }, (_, i) => tap(i, 0));
+
+  it("is empty in a fresh browser", () => {
+    expect(loadFindSources()).toEqual({ mostFound: 0, rounds: findLogTotals([]) });
+  });
+
+  it("takes the most of the free best and whole days, judged again, never a half-done day", () => {
+    localStorage.setItem(BEST_FIND_KEY, "6");
+    expect(loadFindSources().mostFound).toBe(6);
+    // A half-done day of finds counts nothing yet.
+    rememberFindDay(TODAY, allFound.slice(0, 7));
+    expect(loadFindSources().mostFound).toBe(6);
+    // A whole day with one round missed is seven, not eight.
+    rememberFindDay("2026-11-08", [...allFound.slice(0, 7), tap(7, 2)]);
+    expect(loadFindSources().mostFound).toBe(7);
+    rememberFindDay("2026-11-09", allFound);
+    expect(loadFindSources().mostFound).toBe(8);
+  });
+
+  it("adds every round from who you mistake for whom", () => {
+    for (const pick of [0, 1]) {
+      const result = judgeFindWeights(
+        { country: "FR", ids: ["a", "b", "c", "d"] },
+        pick,
+        COUNTRIES,
+        [0.6, 0, 0, 0],
+      )!;
+      keepFindRound("FR", COUNTRIES, result);
+    }
+    expect(loadFindSources().rounds).toEqual({
+      rounds: 2,
+      found: 1,
+      atlasPlayed: 2,
+      atlasFound: 2,
+      foundWhereAtlas: 1,
     });
   });
 });

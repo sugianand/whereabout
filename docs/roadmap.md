@@ -1019,8 +1019,17 @@ static site with no accounts.
   no mistakes yet and junk storage, and FindCountry keeps a round once through a reload; e2e on
   desktop and phone plays two rounds, finds the wrong tap on Your map, survives a reload and fits
   the page; axe on Find the country's answer and the new section)
-- [ ] Web: Find the country stamps: one for a perfect game of eight, and one for out-finding Atlas
+- [x] Web: Find the country stamps: one for a perfect game of eight, and one for out-finding Atlas
   over at least 40 rounds, in a group on Stamps with progress
+  (`web/src/lib/stamps.ts`: *Pathfinder* takes the most finds of the free game's best
+  (`whereabout:find-country-best`, whole games only) or a whole day's game judged again from its
+  kept taps with `findDayResults`, so a forged verdict can't earn it. *Scout* reads Who you mistake
+  for whom's totals over at least `FIND_STAMP_ROUNDS` (40) rounds and sets your finds against
+  Atlas's on the rounds it played (`foundWhereAtlas` against `atlasFound`), level not ahead. A
+  friend's challenge counts toward the rounds only. No new storage. Unit tests for both stamps,
+  forged counts and the loader; a component test for the group; e2e on desktop and phone plays a
+  perfect game from the Stamps link and finds Pathfinder earned and the rounds counted; the Stamps
+  e2e's seeded day now misses one round so it stays short of Pathfinder)
 
 ## Beyond
 

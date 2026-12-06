@@ -24,6 +24,8 @@ import { BEST_SECOND_SHARP_KEY, secondRound } from "@/lib/game/secondOpinion";
 import { recordSecondOverrule } from "@/lib/game/secondOverrule";
 import { BEST_SAME_KEY, judgeSame } from "@/lib/game/sameCountry";
 import { recordSameBorders } from "@/lib/game/sameBorders";
+import { BEST_FIND_KEY, judgeFindWeights } from "@/lib/game/findCountry";
+import { keepFindRound } from "@/lib/game/findMixUps";
 import { PBP_CALLS_KEY } from "@/lib/game/pbpCalls";
 import { THINK_READ_KEY } from "@/lib/game/thinkRead";
 import { rememberClimateDay } from "@/lib/game/climateDaily";
@@ -59,7 +61,7 @@ beforeEach(() => localStorage.clear());
 describe("Stamps", () => {
   it("shows every stamp uncollected on a first visit, with the next one up", async () => {
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
-    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^0 of 60 collected\.$/);
+    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^0 of 62 collected\.$/);
     expect(screen.getByRole("heading", { name: "Continents cleared" })).toBeInTheDocument();
     expect(screen.getByTestId("stamp-cleared-oceania")).toHaveAttribute("data-earned", "false");
     expect(screen.getByTestId("stamp-cleared-oceania-progress")).toHaveTextContent(
@@ -98,7 +100,7 @@ describe("Stamps", () => {
     );
     const { unmount } = render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     const standing = await screen.findByTestId("stamps-standing");
-    expect(standing).toHaveTextContent("2 of 60 collected. 2 new stamps since you last looked.");
+    expect(standing).toHaveTextContent("2 of 62 collected. 2 new stamps since you last looked.");
     const oceania = screen.getByTestId("stamp-cleared-oceania");
     expect(oceania).toHaveAttribute("data-earned", "true");
     expect(within(oceania).getByText("New")).toBeInTheDocument();
@@ -119,7 +121,7 @@ describe("Stamps", () => {
     // The map forgotten, the stamp stays, no longer new.
     localStorage.removeItem(PLAYED_KEY);
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
-    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^2 of 60 collected\.$/);
+    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^2 of 62 collected\.$/);
     const kept = screen.getByTestId("stamp-cleared-oceania");
     expect(kept).toHaveAttribute("data-earned", "true");
     expect(within(kept).queryByText("New")).toBeNull();
@@ -132,7 +134,7 @@ describe("Stamps", () => {
     rememberOddDay("2026-11-10", { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" });
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(
-      "1 of 60 collected. 1 new stamp since you last looked.",
+      "1 of 62 collected. 1 new stamp since you last looked.",
     );
     expect(screen.getByRole("heading", { name: "Beat Atlas" })).toBeInTheDocument();
     const won = screen.getByTestId("stamp-beat-atlas-name-country");
@@ -184,7 +186,7 @@ describe("Stamps", () => {
     );
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(
-      "4 of 60 collected. 4 new stamps since you last looked.",
+      "4 of 62 collected. 4 new stamps since you last looked.",
     );
     expect(screen.getByRole("heading", { name: "Reading the clues" })).toBeInTheDocument();
     expect(screen.getByTestId("stamp-road-reader")).toHaveAttribute("data-earned", "true");
@@ -733,6 +735,40 @@ describe("Stamps", () => {
     );
     expect(screen.getByTestId("stamp-same-border-guard")).toHaveTextContent(
       "So far, on the 2 Atlas played, you called 2 right, Atlas 1",
+    );
+  });
+
+  it("shows Find the country's stamps from the best game and who you mistake for whom", async () => {
+    localStorage.setItem(BEST_FIND_KEY, "6");
+    // Two rounds asking for France: found, then missed; Atlas found France both times.
+    const countries = ["FR", "ES", "PT", "IT"];
+    for (const pick of [0, 1]) {
+      const round = { country: "FR", ids: ["a", "b", "c", "d"] };
+      keepFindRound("FR", countries, judgeFindWeights(round, pick, countries, [0.6, 0, 0, 0])!);
+    }
+    render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
+    expect(await screen.findByRole("heading", { name: "Find the country" })).toBeInTheDocument();
+    const intro = screen.getByTestId("stamps-find-intro");
+    expect(within(intro).getByRole("link", { name: "Find the country" })).toHaveAttribute(
+      "href",
+      "/find-country",
+    );
+    expect(within(intro).getByRole("link", { name: "today's game" })).toHaveAttribute(
+      "href",
+      "/find-country/daily",
+    );
+    expect(
+      within(intro).getByRole("link", { name: /who you mistake for whom on Your map/ }),
+    ).toHaveAttribute("href", "/map");
+    expect(screen.getByTestId("stamp-find-pathfinder")).toHaveAttribute("data-earned", "false");
+    expect(screen.getByTestId("stamp-find-pathfinder-progress")).toHaveTextContent(
+      "6 of 8 countries found",
+    );
+    expect(screen.getByTestId("stamp-find-scout-progress")).toHaveTextContent(
+      "2 of 40 rounds played",
+    );
+    expect(screen.getByTestId("stamp-find-scout")).toHaveTextContent(
+      "So far, on the 2 Atlas played, you found 1, Atlas 2",
     );
   });
 });

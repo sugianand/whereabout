@@ -57,6 +57,9 @@
  * - Same country? (`lib/game/sameCountry.ts`): Border sense for all `SAME_PAIRS` pairs called
  *   right in one whole game, free or today's, and more right calls than Atlas over the pairs it
  *   played, once at least `SAME_BORDER_PAIRS` pairs are counted in where borders blur on Your map.
+ * - Find the country (`lib/game/findCountry.ts`): Pathfinder for all `FIND_ROUNDS` countries found
+ *   in one whole game, free or today's, and more finds than Atlas over the rounds it played, once
+ *   at least `FIND_STAMP_ROUNDS` rounds are counted in who you mistake for whom on Your map.
  *
  * The days every game keeps are the last `ARCHIVE_DAYS`, and the map's history is capped, so a
  * stamp could otherwise fade once its proof is gone. Each stamp is therefore written down under
@@ -129,6 +132,9 @@ import {
 import { SAME_PAIRS, loadBestSame, sameScore } from "@/lib/game/sameCountry";
 import { loadSameDays, sameDayDone, sameDayResults } from "@/lib/game/sameDaily";
 import { bordersTotal, loadBorders, type BorderTally } from "@/lib/game/sameBorders";
+import { FIND_ROUNDS, findScore, loadBestFind } from "@/lib/game/findCountry";
+import { findDayDone, findDayResults, loadFindDays } from "@/lib/game/findDaily";
+import { findLogTotals, loadFindRounds, type FindTally } from "@/lib/game/findMixUps";
 import {
   emptyFooledRead,
   fooledReadLeader,
@@ -272,6 +278,12 @@ export const SAME_BORDER_PAIRS = 40;
 export const SAME_STAMP_IDS = ["same-border-sense", "same-border-guard"] as const;
 export type SameStampId = (typeof SAME_STAMP_IDS)[number];
 
+/** Find the country rounds counted before finding more than Atlas earns a stamp. */
+export const FIND_STAMP_ROUNDS = 40;
+
+export const FIND_STAMP_IDS = ["find-pathfinder", "find-scout"] as const;
+export type FindStampId = (typeof FIND_STAMP_IDS)[number];
+
 export type StampId =
   | BadgeId
   | ContinentStampId
@@ -293,7 +305,8 @@ export type StampId =
   | PbpStampId
   | LuckStampId
   | SecondStampId
-  | SameStampId;
+  | SameStampId
+  | FindStampId;
 
 export type StampGroup =
   | "badges"
@@ -313,7 +326,8 @@ export type StampGroup =
   | "pbp"
   | "luck"
   | "second"
-  | "same";
+  | "same"
+  | "find";
 
 export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "badges", title: "Badges" },
@@ -334,6 +348,7 @@ export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "luck", title: "Push your luck" },
   { id: "second", title: "Second opinion" },
   { id: "same", title: "Same country?" },
+  { id: "find", title: "Find the country" },
 ];
 
 /** How far along an unearned stamp is: `have` of `need`, counted in `unit`. */
@@ -401,6 +416,16 @@ export interface StampSources {
   second?: SecondSources;
   /** What Same country? keeps (`loadSameSources`); none played if not given. */
   same?: SameSources;
+  /** What Find the country keeps (`loadFindSources`); none played if not given. */
+  find?: FindSources;
+}
+
+/** What Find the country keeps, for its stamps. */
+export interface FindSources {
+  /** The most countries found in one whole game, free or today's. */
+  mostFound: number;
+  /** Every round tapped, as who you mistake for whom on Your map counts them. */
+  rounds: FindTally;
 }
 
 /** What Same country? keeps, for its stamps. */
@@ -570,6 +595,7 @@ export const STAMP_IDS: readonly StampId[] = [
   ...LUCK_STAMP_IDS,
   ...SECOND_STAMP_IDS,
   ...SAME_STAMP_IDS,
+  ...FIND_STAMP_IDS,
 ];
 
 const KNOWN: ReadonlySet<string> = new Set(STAMP_IDS);
@@ -1475,6 +1501,52 @@ function sameStamps({ same }: StampSources): Stamp[] {
   ];
 }
 
+/**
+ * Find the country's stamps. Pathfinder counts the most countries found in one whole game. Scout
+ * sets your finds against Atlas's over the rounds it played (it sits out a round where it listed
+ * the named country for none of the photos), once enough rounds are counted; level is not ahead.
+ */
+function findStamps({ find }: StampSources): Stamp[] {
+  const most = Math.min(find?.mostFound ?? 0, FIND_ROUNDS);
+  const rounds = find?.rounds.rounds ?? 0;
+  const you = find?.rounds.foundWhereAtlas ?? 0;
+  const atlas = find?.rounds.atlasFound ?? 0;
+  const atlasPlayed = find?.rounds.atlasPlayed ?? 0;
+  const enough = rounds >= FIND_STAMP_ROUNDS;
+  const ahead = enough && you > atlas;
+  const n = (v: number) => v.toLocaleString("en-US");
+  const counts = `on the ${n(atlasPlayed)} Atlas played, you found ${n(you)}, Atlas ${n(atlas)}`;
+  let note: string | null = null;
+  if (ahead) note = `Over ${n(rounds)} rounds, ${counts}`;
+  else if (enough) {
+    note = `Over ${n(rounds)} rounds, ${counts}. Your map lists who you mistake for whom.`;
+  } else if (atlasPlayed > 0) note = `So far, ${counts}`;
+  return [
+    {
+      id: "find-pathfinder",
+      group: "find",
+      name: "Pathfinder",
+      how: `Find all ${FIND_ROUNDS} countries in one whole Find the country game`,
+      icon: "🧭",
+      earned: most >= FIND_ROUNDS,
+      progress: { have: most, need: FIND_ROUNDS, unit: ["country found", "countries found"] },
+      note: null,
+    },
+    {
+      id: "find-scout",
+      group: "find",
+      name: "Scout",
+      how: `Find more countries than Atlas over at least ${FIND_STAMP_ROUNDS} Find the country rounds, set against the rounds it played`,
+      icon: "🔭",
+      earned: ahead,
+      progress: enough
+        ? null
+        : { have: rounds, need: FIND_STAMP_ROUNDS, unit: ["round played", "rounds played"] },
+      note,
+    },
+  ];
+}
+
 /** Every stamp as the browser's records stand, before what was kept is added in. */
 export function readStamps(sources: StampSources): Stamp[] {
   return [
@@ -1496,6 +1568,7 @@ export function readStamps(sources: StampSources): Stamp[] {
     ...luckStamps(sources),
     ...secondStamps(sources),
     ...sameStamps(sources),
+    ...findStamps(sources),
   ];
 }
 
@@ -1643,6 +1716,22 @@ export function loadSameSources(): SameSources {
   return {
     mostRight: Math.max(loadBestSame(), ...days),
     borders: bordersTotal(loadBorders()),
+  };
+}
+
+/**
+ * What Find the country keeps in this browser, for `StampSources.find`: the most countries found
+ * in a whole free game (its best) or a whole day's game, judged again from the taps it keeps, and
+ * every round as who you mistake for whom counts them. A friend's challenge counts toward the
+ * rounds but not Pathfinder, as it never counts toward the best either.
+ */
+export function loadFindSources(): FindSources {
+  const days = Object.values(loadFindDays())
+    .filter((d) => findDayDone(d))
+    .map((d) => findScore(findDayResults(d.taps)));
+  return {
+    mostFound: Math.max(loadBestFind(), ...days),
+    rounds: findLogTotals(loadFindRounds()),
   };
 }
 

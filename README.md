@@ -350,6 +350,10 @@ lists the countries you tapped instead of the one named, most often first and ea
 rounds that could have led to it (Portugal named with a photo from Spain among the four), the same
 for Atlas, and how often each named country was found, hardest for you first. Only country codes
 and positions are kept, never a photo.
+Stamps has a Find the country group: *Pathfinder* for all eight countries found in a whole game,
+free or today's, and *Scout* for more finds than Atlas over the rounds it played, once at least 40
+rounds are counted in Who you mistake for whom; a challenge counts toward the rounds but not
+Pathfinder.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

@@ -353,3 +353,49 @@ test("each round counts once on Your map's Who you mistake for whom, beside Atla
     page.viewportSize()!.width,
   );
 });
+
+test("a perfect game from Stamps earns Pathfinder, and its rounds count toward Scout", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+
+  await page.goto("./stamps");
+  await expect(page.getByRole("heading", { name: "Find the country", level: 2 })).toBeVisible();
+  await expect(page.getByTestId("stamp-find-pathfinder")).toHaveAttribute("data-earned", "false");
+  await expect(page.getByTestId("stamp-find-pathfinder-progress")).toHaveText(
+    "0 of 8 countries found",
+  );
+  await expect(page.getByTestId("stamp-find-scout-progress")).toHaveText("0 of 40 rounds played");
+
+  await page
+    .getByTestId("stamps-find-intro")
+    .getByRole("link", { name: "Find the country", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/find-country\/?$/);
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  for (let i = 0; i < ROUNDS; i++) {
+    await expect(page.getByText(`Find the country: round ${i + 1} of ${ROUNDS}`)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Photo 1" })).toBeEnabled();
+    await page.keyboard.press(String(await answerOnScreen(page)));
+    await expect(card.getByRole("heading")).toHaveText("Found it");
+    await page.keyboard.press("Enter");
+  }
+  await expect(
+    page.getByRole("heading", { name: `${ROUNDS} of ${ROUNDS} rounds found` }),
+  ).toBeVisible();
+
+  await page.goto("./stamps");
+  await expect(page.getByTestId("stamp-find-pathfinder")).toHaveAttribute("data-earned", "true");
+  await expect(page.getByTestId("stamp-find-scout-progress")).toHaveText(
+    `${ROUNDS} of 40 rounds played`,
+  );
+  await expect(page.getByTestId("stamp-find-scout")).toContainText(
+    /So far, on the \d+ Atlas played, you found \d+, Atlas \d+/,
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+  expect(errors).toEqual([]);
+});

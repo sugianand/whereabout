@@ -21,6 +21,7 @@ import {
   loadLuckSources,
   loadSecondSources,
   loadSameSources,
+  loadFindSources,
   loadSpotSources,
   loadTrustSources,
   nextStamp,
@@ -151,6 +152,7 @@ export default function Stamps({
       luck: loadLuckSources(),
       second: loadSecondSources(),
       same: loadSameSources(),
+      find: loadFindSources(),
     });
     const { stamps: collected, fresh } = keepStamps(stamps, today);
     // Units change only the closest pin's words, so a new stamp stays new across a switch.
@@ -427,6 +429,29 @@ export default function Stamps({
                   . Every pair you call is counted in{" "}
                   <Link href="/map" className="underline underline-offset-2 hover:text-chalk">
                     where borders blur on Your map
+                  </Link>
+                  .
+                </p>
+              )}
+              {group.id === "find" && (
+                <p className="mt-1 text-sm text-chalk-dim" data-testid="stamps-find-intro">
+                  From{" "}
+                  <Link
+                    href="/find-country"
+                    className="underline underline-offset-2 hover:text-chalk"
+                  >
+                    Find the country
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    href="/find-country/daily"
+                    className="underline underline-offset-2 hover:text-chalk"
+                  >
+                    today&apos;s game
+                  </Link>
+                  . Every round you tap is counted in{" "}
+                  <Link href="/map" className="underline underline-offset-2 hover:text-chalk">
+                    who you mistake for whom on Your map
                   </Link>
                   .
                 </p>
