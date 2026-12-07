@@ -128,6 +128,11 @@ const BLURBS: Record<QuickMode, { name: string; blurb: string }> = {
     blurb:
       "One country named, four photos from its continent: tap the one taken there. Eight rounds against Atlas's own reads of the photos.",
   },
+  "next-door": {
+    name: "Next door",
+    blurb:
+      "One photo and three more: tap the one taken nearest to it. Eight rounds against Atlas's own pins.",
+  },
   "photo-by-photo": {
     name: "Photo by photo",
     blurb:
@@ -301,6 +306,7 @@ export default function QuickGames({
           "second-opinion",
           "same-country",
           "find-country",
+          "next-door",
           "name-country",
           "line-up",
           "close-up",

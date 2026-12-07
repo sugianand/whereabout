@@ -13,6 +13,7 @@ import { fooledIds } from "./fooledAtlas";
 import { hedgeIds } from "./hedge";
 import { matchCountries } from "./matchUp";
 import { nameIds } from "./nameCountry";
+import { nextDoorSets } from "./nextDoor";
 import { groundMap } from "./onTheGround";
 import { pbpCountries } from "./photoByPhoto";
 import { luckIds } from "./pushLuck";
@@ -130,3 +131,10 @@ export const bundledSecondIds = secondIds(bundledRecords);
  * place and Atlas's pick arrive with each photo's record.
  */
 export const bundledSameCountries = sameCountries(bundledRecords);
+
+/**
+ * The rounds Next door can deal: for each photo Atlas pinned, a near neighbour and two photos
+ * clearly further off, in id order (`nextDoorSets`). Ids only, so the page carries no answer;
+ * where each photo was taken, and Atlas's pin, arrive with its record.
+ */
+export const bundledNextDoorSets = nextDoorSets(bundledRecords);

@@ -354,6 +354,15 @@ Stamps has a Find the country group: *Pathfinder* for all eight countries found 
 free or today's, and *Scout* for more finds than Atlas over the rounds it played, once at least 40
 rounds are counted in Who you mistake for whom; a challenge counts toward the rounds but not
 Pathfinder.
+**Next door** (at `/next-door`, in the Games menu) shows one photo and three more; tap the one taken
+nearest to it (or press 1 to 3). Each round is a set made when the site is built: one of the
+photo's six nearest neighbours in the catalog and two photos at least half as far again and 300 km
+further, from the same continent wherever it has two, so the call is about how far apart places
+look, not which continent they're on. The sets list their photos in id order and the page carries
+no coordinates; where each was taken arrives with its record. Atlas taps the photo it pinned nearest
+to its own pin for the first, and sits out a round where it didn't pin all four. The answer rings
+the nearest photo and gives each one's distance and place; the end sets your eight rounds against
+Atlas's and keeps the best in your browser for the Games menu.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

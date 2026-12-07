@@ -1031,6 +1031,42 @@ static site with no accounts.
   perfect game from the Stamps link and finds Pathfinder earned and the rounds counted; the Stamps
   e2e's seeded day now misses one round so it stays short of Pathfinder)
 
+## Milestone 37 — Next door: which place is nearest?
+
+A game about distance rather than names: one photo and three more, and you tap the one taken
+nearest to it. The other two are clearly further off but mostly on the same continent, so Lisbon's
+neighbour in Seville is set against Stockholm and Kraków, and the skill is reading how far apart two
+places look. Atlas plays from its own pins, so every round shows whether the model's sense of place
+would have found the neighbour. Still the static site with no accounts.
+
+- [x] Web: Next door: `/next-door` deals eight rounds, each a photo ringed as *This one* and three
+  photos to pick from; tap one (or 1 to 3); the answer rings the nearest, gives each photo's
+  distance (in the player's units) and place and shows Atlas's tap; the end sets your rounds
+  against Atlas's and keeps the best of eight, in the Games menu and the controls sheet
+  (`web/src/lib/game/nextDoor.ts`: `nextDoorSets` makes one set per photo Atlas pinned at build
+  time, a neighbour from its `NEAR_RANK` (6) nearest, none under `MIN_NEAR_KM` (10 km), and two
+  photos at least `MIN_RATIO` (1.5) times as far and `MIN_GAP_KM` (300 km) further, from the same
+  continent where two exist, seeded by the photo's id and listed in id order so the page carries
+  no answer; `dealNextDoor` never shows a photo twice in a game; `atlasNextDoor` taps the photo it
+  pinned nearest its pin for the first and sits out without all four pins; `judgeNextDoor` judges
+  from the records' real places and refuses a dead heat; a pure `nextDoorReducer`; the best under
+  `whereabout:next-door-best`, whole games only. Unit tests for the sets over the real catalog,
+  the deal, Atlas's tap, the judging, the reducer and junk bests; component tests for the first
+  screen, a wrong tap's answer, miles, a whole game by keyboard to a best and an empty pool; e2e
+  on desktop and phone opens it from the Games menu, plays eight rounds by tap and key to a best
+  shown in the Games menu, presses 1 to 3 from the controls sheet and fits a 320px phone; axe on
+  its first screen and the 360px Games menu check)
+- [ ] Web: today's Next door: the same eight rounds for everyone each UTC day, one try, kept after
+  every tap so a reload resumes it, shared as a square per round (right or wrong, and whether Atlas
+  was), on Today with a Beat Atlas stamp
+- [ ] Web: challenge a friend to Next door: the same rounds from a link with the photo the sender
+  tapped in each, shown after yours on each answer, *Send yours back* and a head-to-head picture
+- [ ] Web: your sense of distance on Your map: over every Next door round, how often you found the
+  neighbour by how far away it was (under 300 km, 300 to 1,000 km, further), beside Atlas, and
+  how often a decoy from another continent fooled you
+- [ ] Web: Next door stamps: one for a perfect game of eight, and one for out-finding Atlas over at
+  least 40 rounds, in a group on Stamps with progress
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

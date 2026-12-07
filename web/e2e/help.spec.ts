@@ -545,6 +545,29 @@ test.describe("on a keyboard", () => {
     }
   });
 
+  test("? lists Next door's controls, and every one of its keys works", async ({ page }) => {
+    await page.goto("./next-door");
+    await expect(page.getByRole("button", { name: "Photo 1" })).toBeEnabled();
+    const sheet = await openWithKey(page, "Controls for Next door");
+    await expectSheetLists(sheet, "next-door", false);
+    // A pick key pressed in the sheet doesn't pick a photo behind it.
+    await page.keyboard.press("1");
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+    await expect(card).toBeHidden();
+
+    // Each of 1 to 3 picks a photo; Enter moves on from the answer.
+    for (const key of keysOf("next-door", "pick")) {
+      await expect(page.getByRole("button", { name: "Photo 1" })).toBeEnabled();
+      await page.keyboard.press(key);
+      await expect(card.getByRole("heading")).toHaveText(/Next door|Further off/);
+      await expect(card.getByRole("button", { name: "Next round" })).toBeFocused();
+      await page.keyboard.press(keysOf("next-door", "next")[0]);
+      await expect(card).toBeHidden();
+    }
+  });
+
   test("? lists Clue mix's controls, and every one of its keys works", async ({ page }) => {
     test.setTimeout(120_000);
     const catalog: {
@@ -762,6 +785,7 @@ test.describe("on a touch screen", () => {
     ["second-opinion", "./second-opinion", "Controls for Second opinion"],
     ["same-country", "./same-country", "Controls for Same country?"],
     ["find-country", "./find-country", "Controls for Find the country"],
+    ["next-door", "./next-door", "Controls for Next door"],
   ] as const) {
     test(`the help button lists ${screen}'s gestures on screen`, async ({ page }) => {
       await page.goto(path);
