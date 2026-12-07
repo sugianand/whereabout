@@ -19,6 +19,17 @@ import {
   type NextDoorRound,
 } from "@/lib/game/nextDoor";
 import {
+  NEXT_DOOR_CHALLENGE_PARAM,
+  nextDoorChallengeLine,
+  nextDoorChallengeScore,
+  nextDoorChallengeText,
+  nextDoorFriendTap,
+  nextDoorFriendWords,
+  nextDoorHeadToHead,
+  parseNextDoorChallenge,
+  type NextDoorChallenge,
+} from "@/lib/game/nextDoorChallenge";
+import {
   dailyNextDoorRounds,
   nextDoorDailyShare,
   nextDoorDayResults,
@@ -31,12 +42,35 @@ import {
 } from "@/lib/game/nextDoorDaily";
 import { formatDistance } from "@/lib/geo";
 import { placeholderUrl, sources } from "@/lib/photoSources";
+import { sendShare, type ShareOutcome } from "@/lib/share";
 import type { Units } from "@/lib/units";
 import { useUnits } from "@/lib/useUnits";
 
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
+import { HeadToHeadButton } from "./HeadToHeadButton";
+
+/** Why a challenge link was set aside for a fresh game. */
+export const NEXT_DOOR_CHALLENGE_NOTICE = {
+  malformed: "That challenge link was cut short, so here's a fresh game instead.",
+  missing: "That challenge's photos aren't in the game any more, so here's a fresh game instead.",
+} as const;
+
+/** Take the challenge out of the address, so a reload deals a fresh game, not the old link. */
+function dropChallengeParam() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has(NEXT_DOOR_CHALLENGE_PARAM)) return;
+  url.searchParams.delete(NEXT_DOOR_CHALLENGE_PARAM);
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+const CHALLENGE_NOTE: Record<ShareOutcome, string> = {
+  shared: "Challenge sent.",
+  copied: "Challenge link copied. Whoever opens it plays these eight rounds, in the same order.",
+  cancelled: "",
+  failed: "Couldn't copy the link. Your browser blocked the clipboard.",
+};
 
 type NextDoorProps = {
   deck: Deck;
@@ -99,53 +133,73 @@ export default function NextDoor({
   // taps kept for it so far.
   const [day, setDay] = useState<string | null>(null);
   const dayTaps = useRef<NextDoorDayTap[]>([]);
+  // A friend's challenge this game answers (src/lib/game/nextDoorChallenge.ts): their eight rounds
+  // and the photo they tapped in each, shown once you've tapped yours.
+  const [challenge, setChallenge] = useState<NextDoorChallenge | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(
     (ids: string[]) => (loadRecords ? loadRecords(ids) : fetchRecords(deck, ids)),
     [deck, loadRecords],
   );
 
-  const start = useCallback(() => {
-    if (daily) {
-      const today = runToday(now?.());
-      const dealt = dailyNextDoorRounds(sets, today);
-      const resume = (kept: NextDoorDayTap[]) => {
-        const from = nextDoorDayResults(kept);
-        dayTaps.current = kept.slice(0, from.length);
-        setDay(today);
-        dispatch({ type: "start", rounds: dealt, from });
-      };
-      const kept = nextDoorKept(dealt, loadNextDoorDay(today)?.taps);
-      if (kept.length === 0) {
-        resume([]);
+  /** Deal a game; `fromLink` takes up a challenge the address carries, as the page opens. */
+  const start = useCallback(
+    (fromLink = false) => {
+      if (daily) {
+        const today = runToday(now?.());
+        const dealt = dailyNextDoorRounds(sets, today);
+        const resume = (kept: NextDoorDayTap[]) => {
+          const from = nextDoorDayResults(kept);
+          dayTaps.current = kept.slice(0, from.length);
+          setDay(today);
+          dispatch({ type: "start", rounds: dealt, from });
+        };
+        const kept = nextDoorKept(dealt, loadNextDoorDay(today)?.taps);
+        if (kept.length === 0) {
+          resume([]);
+          return () => {};
+        }
+        // The page carries no coordinates, so the kept taps are checked against their records.
+        let cancelled = false;
+        load(kept.flatMap((t) => [t.anchor, ...t.ids]))
+          .then((loaded) => {
+            if (cancelled) return;
+            const known = new Map(loaded.map((r) => [r.photo.id, r]));
+            setRecords((was) => new Map([...was, ...known]));
+            resume(nextDoorResume(dealt, kept, known));
+          })
+          .catch((err: Error) => !cancelled && setError(err.message));
+        return () => {
+          cancelled = true;
+        };
+      }
+      const stored = loadBestNextDoor();
+      setBest(stored);
+      setBestBefore(stored);
+      const value = fromLink
+        ? new URLSearchParams(window.location.search).get(NEXT_DOOR_CHALLENGE_PARAM)
+        : null;
+      const linked = value === null ? null : parseNextDoorChallenge(value, sets);
+      setNotice(linked && !linked.ok ? NEXT_DOOR_CHALLENGE_NOTICE[linked.reason] : null);
+      if (linked?.ok) {
+        setChallenge(linked.challenge);
+        dispatch({ type: "start", rounds: linked.challenge.rounds });
         return () => {};
       }
-      // The page carries no coordinates, so the kept taps are checked against their records.
-      let cancelled = false;
-      load(kept.flatMap((t) => [t.anchor, ...t.ids]))
-        .then((loaded) => {
-          if (cancelled) return;
-          const known = new Map(loaded.map((r) => [r.photo.id, r]));
-          setRecords((was) => new Map([...was, ...known]));
-          resume(nextDoorResume(dealt, kept, known));
-        })
-        .catch((err: Error) => !cancelled && setError(err.message));
-      return () => {
-        cancelled = true;
-      };
-    }
-    const stored = loadBestNextDoor();
-    setBest(stored);
-    setBestBefore(stored);
-    dispatch({ type: "start", rounds: dealNextDoor(sets, random ?? Math.random) });
-    return () => {};
-  }, [sets, random, daily, now, load]);
+      setChallenge(null);
+      dropChallengeParam();
+      dispatch({ type: "start", rounds: dealNextDoor(sets, random ?? Math.random) });
+      return () => {};
+    },
+    [sets, random, daily, now, load],
+  );
 
   // The game is dealt in the browser after hydration, never at build time.
   useEffect(() => {
     let stop = () => {};
     const id = requestAnimationFrame(() => {
-      stop = start();
+      stop = start(true);
     });
     return () => {
       cancelAnimationFrame(id);
@@ -222,12 +276,13 @@ export default function NextDoor({
       }
       const after = nextDoorReducer(state, action);
       // The best is kept as soon as the last round is answered, so leaving from the answer keeps it.
-      if (after.phase === "answered" && after.index === after.rounds.length - 1) {
+      // A friend's challenge never counts as one: its rounds were picked by someone who had seen them.
+      if (!challenge && after.phase === "answered" && after.index === after.rounds.length - 1) {
         setBest(rememberNextDoor(nextDoorScore(after.results), after.rounds.length));
       }
       dispatch(action);
     },
-    [state, loaded, anchor, shown, day],
+    [state, loaded, anchor, shown, day, challenge],
   );
 
   // 1 to 3 tap a photo from the keyboard.
@@ -266,7 +321,12 @@ export default function NextDoor({
             <p className="mt-4 text-lg text-chalk" data-testid="next-door-versus">
               {versusLine(state.results)}
             </p>
-            {whole && (
+            {challenge && (
+              <p className="mt-2 text-chalk" data-testid="next-door-challenge-line">
+                {nextDoorChallengeLine(state.results, challenge)}
+              </p>
+            )}
+            {whole && !challenge && (
               <p className="mt-2 text-chalk-dim" data-testid="next-door-best">
                 {right > bestBefore
                   ? "That's your new best!"
@@ -274,6 +334,7 @@ export default function NextDoor({
               </p>
             )}
             <TapRow results={state.results} />
+            {challenge && <TapRow results={state.results} friend={challenge} />}
           </>
         )}
         <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -284,8 +345,11 @@ export default function NextDoor({
               autoFocus
               className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
             >
-              Play again
+              {challenge ? "Play a fresh game" : "Play again"}
             </button>
+          )}
+          {whole && state.results.length === NEXT_DOOR_ROUNDS && (
+            <ChallengeButton rounds={state.rounds} results={state.results} answering={challenge} />
           )}
           <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
             Back to the main game
@@ -317,6 +381,11 @@ export default function NextDoor({
               ? `Next door${daily ? " today" : ""}: round ${playing.index + 1} of ${playing.rounds.length}`
               : "Next door"}
           </p>
+          {challenge && playing && (
+            <p className="text-sm text-chalk-dim" data-testid="next-door-challenge">
+              {"A friend's challenge: see their tap after each of yours"}
+            </p>
+          )}
           <Link
             href={daily ? "/next-door" : "/next-door/daily"}
             className="text-sm text-gold underline underline-offset-2 hover:brightness-110"
@@ -332,7 +401,15 @@ export default function NextDoor({
             <dd className="font-sign tabular text-3xl font-bold leading-none" aria-live="polite">
               {right}
             </dd>
-            {!daily && (
+            {challenge && playing && (
+              <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
+                <dt>Friend</dt>
+                <dd className="tabular text-flare" data-testid="next-door-friend-score">
+                  {nextDoorChallengeScore(challenge, playing.results)}
+                </dd>
+              </div>
+            )}
+            {!daily && !challenge && (
               <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
                 <dt>Best</dt>
                 <dd className="tabular">{best}</dd>
@@ -370,6 +447,12 @@ export default function NextDoor({
         </div>
       </div>
 
+      {notice && state.phase === "picking" && state.results.length === 0 && (
+        <p role="status" className="px-4 pb-2 text-center text-sm text-chalk-dim">
+          {notice}
+        </p>
+      )}
+
       {error && (
         <p role="alert" className="absolute inset-x-4 bottom-4 text-center text-sm text-flare">
           {error}
@@ -383,6 +466,9 @@ export default function NextDoor({
             result={result}
             units={units}
             atlasTally={atlasNextDoorScore(answered.results)}
+            friend={
+              challenge ? nextDoorFriendTap(challenge, answered.results, answered.index) : null
+            }
             last={answered.index === answered.rounds.length - 1}
             onNext={() => dispatch({ type: "next" })}
           />
@@ -392,20 +478,40 @@ export default function NextDoor({
   );
 }
 
-/** Your taps, round by round, as a row of ticks and crosses. */
-function TapRow({ results }: { results: readonly NextDoorResult[] }) {
+/**
+ * Your taps, round by round, as a row of ticks and crosses; with `friend`, the friend's taps in
+ * the same rounds instead, judged by the same rounds, in a second row under yours.
+ */
+function TapRow({
+  results,
+  friend = null,
+}: {
+  results: readonly NextDoorResult[];
+  friend?: NextDoorChallenge | null;
+}) {
+  const marks = friend
+    ? results.map((_, i) => nextDoorFriendTap(friend, results, i)?.correct ?? false)
+    : results.map((r) => r.correct);
+  const who = friend ? "Your friend's" : "Your";
   return (
-    <ol className="mt-6 grid grid-cols-8 gap-1.5" aria-label="Your taps, round by round">
-      {results.map((r, i) => (
-        <li
-          key={i}
-          className={`flex h-9 items-center justify-center rounded-lg font-sign text-lg font-bold text-ocean-deep ${r.correct ? "bg-sonar" : "bg-flare"}`}
-        >
-          <span className="sr-only">{`Round ${i + 1}: ${r.correct ? "right" : "wrong"}`}</span>
-          <span aria-hidden="true">{r.correct ? "✓" : "✗"}</span>
-        </li>
-      ))}
-    </ol>
+    <>
+      {friend && <p className="mt-3 text-sm text-chalk-dim">Your friend</p>}
+      <ol
+        className={`${friend ? "mt-1" : "mt-6"} grid grid-cols-8 gap-1.5`}
+        aria-label={`${who} taps, round by round`}
+        data-testid={friend ? "next-door-friend-row" : undefined}
+      >
+        {marks.map((correct, i) => (
+          <li
+            key={i}
+            className={`flex h-9 items-center justify-center rounded-lg font-sign text-lg font-bold text-ocean-deep ${correct ? "bg-sonar" : "bg-flare"}`}
+          >
+            <span className="sr-only">{`Round ${i + 1}: ${correct ? "right" : "wrong"}`}</span>
+            <span aria-hidden="true">{correct ? "✓" : "✗"}</span>
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 
@@ -572,12 +678,15 @@ function NextDoorCard({
   result,
   units,
   atlasTally,
+  friend,
   last,
   onNext,
 }: {
   result: NextDoorResult;
   units: Units;
   atlasTally: { right: number; played: number };
+  /** On a friend's challenge: their tap in this round, shown once you've made yours. */
+  friend: { pick: number; correct: boolean } | null;
   last: boolean;
   onNext: () => void;
 }) {
@@ -604,6 +713,12 @@ function NextDoorCard({
         {atlasTally.played > 0 &&
           `Atlas this game: ${atlasTally.right} of ${rounds(atlasTally.played)}.`}
       </p>
+      {friend && (
+        <p className="mt-1 text-sm text-chalk-dim" data-testid="next-door-friend">
+          <span className="text-flare">Friend</span>
+          {`: ${nextDoorFriendWords(friend)}.`}
+        </p>
+      )}
       <button
         ref={nextRef}
         type="button"
@@ -613,5 +728,50 @@ function NextDoorCard({
         {last ? "See how you did" : "Next round"}
       </button>
     </section>
+  );
+}
+
+/**
+ * Challenge a friend from a whole free game (src/lib/game/nextDoorChallenge.ts): a link to the same
+ * eight rounds with the photo you tapped in each. Answering a challenge, it sends one back, with
+ * the head-to-head picture beside it.
+ */
+function ChallengeButton({
+  rounds,
+  results,
+  answering,
+}: {
+  rounds: readonly NextDoorRound[];
+  results: readonly NextDoorResult[];
+  answering: NextDoorChallenge | null;
+}) {
+  const [sent, setSent] = useState("");
+  const text = () =>
+    nextDoorChallengeText(rounds, results, window.location.href, answering ?? undefined);
+  async function send() {
+    setSent(CHALLENGE_NOTE[await sendShare(text(), navigator)]);
+  }
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="flex flex-wrap gap-x-3 gap-y-2">
+        <button
+          type="button"
+          onClick={send}
+          className="rounded-full border-2 border-gold px-5 py-2.5 font-semibold text-gold transition hover:bg-gold/10"
+        >
+          {answering ? "Send yours back" : "Challenge a friend"}
+        </button>
+        {answering && (
+          <HeadToHeadButton
+            headToHead={nextDoorHeadToHead(results, answering, window.location.href)}
+            replyText={text}
+            onNote={setSent}
+          />
+        )}
+      </span>
+      <span role="status" className={sent ? "mt-1 text-xs text-chalk-dim" : "sr-only"}>
+        {sent}
+      </span>
+    </span>
   );
 }

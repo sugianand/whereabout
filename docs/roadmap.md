@@ -1070,8 +1070,17 @@ would have found the neighbour. Still the static site with no accounts.
   tests for a reload mid-day, a forged kept place starting the day afresh and a whole day to its
   share; e2e on desktop and phone plays the day through a reload to the share and fits a 320px
   phone; axe on its first screen)
-- [ ] Web: challenge a friend to Next door: the same rounds from a link with the photo the sender
+- [x] Web: challenge a friend to Next door: the same rounds from a link with the photo the sender
   tapped in each, shown after yours on each answer, *Send yours back* and a head-to-head picture
+  (`web/src/lib/game/nextDoorChallenge.ts`: the link is each round's photo and its three in the
+  order shown, then a digit a tap; `parseNextDoorChallenge` takes only rounds that are one of the
+  build's `nextDoorSets`, thirty-two different photos, else a fresh game with a notice; the page
+  ships no coordinates, so `nextDoorFriendTap` judges the sender's tap by the friend's own judged
+  round's answer and the sender's tally counts only rounds played; a challenge never counts as a
+  best. Unit tests for the link, a real-catalog round trip, junk and undealt rounds, the taps,
+  the outcome words, the message and the head-to-head; component tests for a whole challenge to
+  *Send yours back*, two broken links and a free game's link; e2e on desktop and phone plays a
+  game, opens its link in a second 320px browser, plays it to the reply, and a broken link)
 - [ ] Web: your sense of distance on Your map: over every Next door round, how often you found the
   neighbour by how far away it was (under 300 km, 300 to 1,000 km, further), beside Atlas, and
   how often a decoy from another continent fooled you

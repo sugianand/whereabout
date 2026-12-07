@@ -1,9 +1,14 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { bundledById, bundledNextDoorSets } from "@/lib/game/bundled";
 import { mulberry32 } from "@/lib/game/daily";
-import { BEST_NEXT_DOOR_KEY, NEXT_DOOR_ROUNDS, atlasNextDoor } from "@/lib/game/nextDoor";
+import {
+  BEST_NEXT_DOOR_KEY,
+  NEXT_DOOR_ROUNDS,
+  atlasNextDoor,
+  dealNextDoor,
+} from "@/lib/game/nextDoor";
 import {
   NEXT_DOOR_DAILY_KEY,
   dailyNextDoorRounds,
@@ -246,5 +251,113 @@ describe("today's Next door", () => {
     setupDay();
     expect(await screen.findByRole("heading", { level: 1, name: headline })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Photo 1" })).toBeNull();
+  });
+});
+
+describe("a Next door challenge", () => {
+  // The friend's eight rounds, dealt from the real sets, and photo 1 tapped every time.
+  const LINKED = dealNextDoor(bundledNextDoorSets, mulberry32(11));
+  const TOKENS = LINKED.map((r) => [r.anchor, ...r.ids].join(".")).join(".");
+  const FRIEND = `${TOKENS}_${"1".repeat(NEXT_DOOR_ROUNDS)}`;
+
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  const shown = () =>
+    [1, 2, 3].map((n) => screen.getByTestId(`next-door-photo-${n}`).dataset.photo);
+
+  it("deals the friend's rounds, shows their tap once you've made yours, and sends yours back", async () => {
+    const sent = useClipboard();
+    window.history.replaceState(null, "", `/next-door?challenge=${FRIEND}`);
+    await setup();
+    expect(screen.getByTestId("next-door-challenge")).toHaveTextContent("A friend's challenge");
+    expect(screen.queryByText("Best")).toBeNull();
+    let theirs = 0;
+    const answers: number[] = [];
+    for (let i = 0; i < NEXT_DOOR_ROUNDS; i++) {
+      await waitFor(() => expect(shown()).toEqual(LINKED[i]!.ids));
+      await waitFor(() => expect(photoButton(1)).toBeEnabled());
+      expect(screen.getByTestId("next-door-anchor").dataset.photo).toBe(LINKED[i]!.anchor);
+      expect(screen.getByTestId("next-door-friend-score")).toHaveTextContent(String(theirs));
+      // Nothing of the friend's tap shows before you make yours.
+      expect(screen.queryByTestId("next-door-friend")).toBeNull();
+      const { answer } = onScreen();
+      answers.push(answer);
+      fireEvent.click(photoButton(answer));
+      const card = await screen.findByRole("region");
+      const right = answer === 1;
+      expect(within(card).getByTestId("next-door-friend")).toHaveTextContent(
+        `Friend: tapped photo 1: ${right ? "right" : "wrong"}.`,
+      );
+      if (right) theirs += 1;
+      fireEvent.click(within(card).getByRole("button", { name: /Next round|See how you did/ }));
+    }
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: `${NEXT_DOOR_ROUNDS} of ${NEXT_DOOR_ROUNDS} rounds right`,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("next-door-challenge-line")).toHaveTextContent(
+      theirs === NEXT_DOOR_ROUNDS
+        ? `A dead heat: you both found ${NEXT_DOOR_ROUNDS}.`
+        : `You beat your friend's ${theirs} by ${NEXT_DOOR_ROUNDS - theirs}.`,
+    );
+    const friendRow = screen.getByRole("list", { name: "Your friend's taps, round by round" });
+    expect(within(friendRow).queryAllByText(/: right$/)).toHaveLength(theirs);
+    // A challenge's rounds were picked by someone who had seen them: never a best.
+    expect(localStorage.getItem(BEST_NEXT_DOOR_KEY)).toBeNull();
+    expect(screen.queryByTestId("next-door-best")).toBeNull();
+    expect(screen.getByRole("button", { name: "Share head to head" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Send yours back" }));
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    const lines = sent.text.split("\n");
+    expect(lines[0]).toMatch(/^Whereabout · Next door: 8 of 8 neighbours found\./);
+    expect(lines[2]).toBe(
+      `http://localhost:3000/next-door?challenge=${TOKENS}_${answers.join("")}`,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Play a fresh game" }));
+    await waitFor(() => expect(screen.queryByTestId("next-door-challenge")).toBeNull());
+    expect(window.location.search).toBe("");
+  });
+
+  it.each([
+    [`${TOKENS}_111`, "That challenge link was cut short, so here's a fresh game instead."],
+    [
+      `${TOKENS.replace(LINKED[0]!.anchor, "zz0")}_${"1".repeat(NEXT_DOOR_ROUNDS)}`,
+      "That challenge's photos aren't in the game any more, so here's a fresh game instead.",
+    ],
+  ])("sets the link %s aside for a fresh game", async (value, notice) => {
+    window.history.replaceState(null, "", `/next-door?challenge=${value}`);
+    await setup();
+    expect(await screen.findByText(notice)).toBeInTheDocument();
+    expect(screen.queryByTestId("next-door-challenge")).toBeNull();
+    expect(window.location.search).toBe("");
+    expect(screen.getByText("Best")).toBeInTheDocument();
+  });
+
+  it("offers a whole free game to a friend with every tap", async () => {
+    const sent = useClipboard();
+    await setup();
+    const dealt: string[] = [];
+    for (let i = 0; i < NEXT_DOOR_ROUNDS; i++) {
+      await waitFor(() => expect(photoButton(1)).toBeEnabled());
+      dealt.push(screen.getByTestId("next-door-anchor").dataset.photo!, ...(shown() as string[]));
+      fireEvent.keyDown(window, { key: "2" });
+      const card = await screen.findByRole("region");
+      expect(within(card).queryByTestId("next-door-friend")).toBeNull();
+      fireEvent.click(within(card).getByRole("button", { name: /Next round|See how you did/ }));
+    }
+    expect(screen.queryByRole("button", { name: "Share head to head" })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Challenge a friend" }));
+    await waitFor(() => expect(sent.text).not.toBe(""));
+    const lines = sent.text.split("\n");
+    expect(lines[1]).toBe("Same eight photos, three more each: which was taken nearest?");
+    expect(lines[2]).toBe(
+      `http://localhost:3000/?challenge=${dealt.join(".")}_${"2".repeat(NEXT_DOOR_ROUNDS)}`,
+    );
+    // The link carries ids and digits only: no place, no distance.
+    expect(sent.text).not.toMatch(/km|mi\b/);
   });
 });

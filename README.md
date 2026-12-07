@@ -371,6 +371,14 @@ storage, and since the page carries no coordinates, a kept day resumes only once
 records agree with every kept place and pin. Today sets your right taps against Atlas's for a
 *Beat Atlas* stamp when Atlas played every round, and the share line is your score, a square a
 round for you and a row for Atlas (🟩 right, 🟥 wrong, ⬜ sat out), naming no place.
+After a whole free game, *Challenge a friend* sends a link to the same eight rounds, each photo over
+the same three in the same places, with the photo you tapped in each. The link carries ids and
+digits only, and every round must be one of the build's own sets, so a stale or edited link is set
+aside for a fresh game. The page has no coordinates to tell which photo is the neighbour, so whether
+your tap in a round was right is read from the friend's own judged round once they have tapped
+theirs, and your running tally grows round by round beside theirs. The end shows both rows of taps,
+says who won and offers *Send yours back* and a head-to-head picture. A challenge never counts as a
+best.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down
