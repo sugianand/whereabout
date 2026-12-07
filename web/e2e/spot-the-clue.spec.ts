@@ -23,6 +23,12 @@ async function mapOnScreen(page: Page) {
     grid: looked.grid,
     hottest: looked.cells.indexOf(top),
     cold: looked.cells.indexOf(0),
+    // The least telling square other than the hottest, for a pick that never matches it.
+    coolest: looked.cells.reduce(
+      (best, p, i) =>
+        i !== looked.cells.indexOf(top) && (best < 0 || p < looked.cells[best]) ? i : best,
+      -1,
+    ),
   };
 }
 
@@ -358,8 +364,8 @@ test("a Spot the clue challenge deals a friend the same five, with the sender's 
     new RegExp(`/whereabout/spot-the-clue/?\\?challenge=${game.join("\\.")}_${cells.join("\\.")}$`),
   );
 
-  // The friend, with nothing kept, gets the same five and picks a square Atlas never needed
-  // where there is one, else the middle.
+  // The friend, with nothing kept, gets the same five and picks the square Atlas needed least,
+  // never the sender's: the square already selected can be the hottest, so it is always moved.
   await page.evaluate(() => localStorage.clear());
   await page.goto(link);
   await expect(page.getByTestId("spot-challenge")).toHaveText("5,000");
@@ -368,9 +374,9 @@ test("a Spot the clue challenge deals a friend the same five, with the sender's 
     await expect(page.getByTestId("spot-friend-score")).toHaveText(
       (n * 1000).toLocaleString("en-US"),
     );
-    const { grid, cold } = await mapOnScreen(page);
+    const { grid, coolest } = await mapOnScreen(page);
     await expect(page.getByTestId("spot-friend")).toHaveCount(0);
-    if (cold >= 0) await page.getByRole("button", { name: name(grid, cold), exact: true }).click();
+    await page.getByRole("button", { name: name(grid, coolest), exact: true }).click();
     await page.keyboard.press("g");
     await expect(card.getByTestId("spot-friend-line")).toHaveText(
       `Friend (red): ${name(grid, cells[n]!).toLowerCase()}, 1,000 points.`,
