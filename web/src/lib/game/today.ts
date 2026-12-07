@@ -8,8 +8,8 @@
  * ./spotDaily.ts, ./trustDaily.ts), the bets of Hedge your bets (./hedgeDaily.ts) and the boards
  * of Match up (./matchDaily.ts), the pins of Think like Atlas (./thinkDaily.ts) and the names of
  * Photo by photo (./pbpDaily.ts), the runs of Push your luck (./luckDaily.ts), the pins of
- * Second opinion (./secondDaily.ts), the calls of Same country? (./sameDaily.ts) and the taps of
- * Find the country (./findDaily.ts). Which
+ * Second opinion (./secondDaily.ts), the calls of Same country? (./sameDaily.ts), the taps of
+ * Find the country (./findDaily.ts) and the taps of Next door (./nextDoorDaily.ts). Which
  * fooled Atlas? is a streak game too (./fooledDaily.ts). What a game can't read back counts as
  * not started.
  *
@@ -61,6 +61,8 @@ import { SAME_PAIRS, atlasSameScore, sameScore } from "./sameCountry";
 import { loadSameDay, sameDayResults } from "./sameDaily";
 import { FIND_ROUNDS, atlasFindScore, findScore } from "./findCountry";
 import { findDayResults, loadFindDay } from "./findDaily";
+import { NEXT_DOOR_ROUNDS, atlasNextDoorScore, nextDoorScore } from "./nextDoor";
+import { loadNextDoorDay, nextDoorDayResults } from "./nextDoorDaily";
 import { HOT_PHOTOS, PHOTO_POINTS, atlasTotal as hotAtlasTotal, hotTotal } from "./hotCold";
 import { loadHotDay } from "./hotDaily";
 import { PAIRS, PAIR_POINTS, atlasTotal, totalPoints } from "./howFar";
@@ -101,7 +103,8 @@ export type TodayGameId =
   | "push-your-luck"
   | "second-opinion"
   | "same-country"
-  | "find-country";
+  | "find-country"
+  | "next-door";
 
 /** One daily game: where it lives, whatever the browser holds. */
 export interface TodayGameInfo {
@@ -328,6 +331,15 @@ export const TODAY_GAMES: readonly TodayGameInfo[] = [
     blurb: "One country named, four photos from its continent: tap the one taken there.",
     // A day after Same country? joins, so each joins a day of full games on its own.
     since: "2026-12-06",
+  },
+  {
+    id: "next-door",
+    name: "Next door",
+    href: "/next-door/daily",
+    icon: "🏘️",
+    blurb: "One photo and three more: tap the one taken nearest to it.",
+    // The day after it ships, so no day already played gains a game to finish.
+    since: "2026-12-08",
   },
 ];
 
@@ -645,6 +657,8 @@ export function todayGames(
         return { ...info, ...sameCountry(day) };
       case "find-country":
         return { ...info, ...findCountry(day) };
+      case "next-door":
+        return { ...info, ...nextDoor(day) };
     }
   });
 }
@@ -749,6 +763,26 @@ function findCountry(day: string) {
   }
   const line = `${right} of ${FIND_ROUNDS} found`;
   const called = atlas.played === FIND_ROUNDS ? versus(right, atlas.right, "found") : null;
+  return { status: "done" as const, line, atlas: rival, versus: called };
+}
+
+/**
+ * Today's Next door, against Atlas's taps from its own pins: set side by side only when Atlas
+ * played every round of the day.
+ */
+function nextDoor(day: string) {
+  const results = nextDoorDayResults(loadNextDoorDay(day)?.taps ?? []);
+  if (results.length === 0)
+    return { status: "new" as const, line: NOT_STARTED, atlas: null, versus: null };
+  const right = nextDoorScore(results);
+  const atlas = atlasNextDoorScore(results);
+  const rival = atlas.played > 0 ? `${atlas.right} of ${atlas.played}` : null;
+  if (results.length < NEXT_DOOR_ROUNDS) {
+    const line = `${results.length} of ${NEXT_DOOR_ROUNDS} rounds, ${right} right`;
+    return { status: "going" as const, line, atlas: rival, versus: null };
+  }
+  const line = `${right} of ${NEXT_DOOR_ROUNDS} right`;
+  const called = atlas.played === NEXT_DOOR_ROUNDS ? versus(right, atlas.right, "right") : null;
   return { status: "done" as const, line, atlas: rival, versus: called };
 }
 

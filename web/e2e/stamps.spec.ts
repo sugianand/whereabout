@@ -184,6 +184,27 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
           atlas: [0.6, 0, 0, 0],
         })),
       });
+      // And Next door from 2026-12-08 on: eight rounds, Seville found next to Lisbon in each,
+      // level with Atlas.
+      keep("whereabout:next-door-daily", {
+        taps: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({
+          anchor: `n${i}`,
+          ids: [0, 1, 2].map((j) => `n${i}-${j}`),
+          at: { lng: -9.14, lat: 38.72 },
+          places: [
+            { lng: -5.98, lat: 37.39 },
+            { lng: 18.07, lat: 59.33 },
+            { lng: 19.94, lat: 50.06 },
+          ],
+          pick: 0,
+          atlas: [
+            { lng: -9.14, lat: 38.72 },
+            { lng: -5.98, lat: 37.39 },
+            { lng: 18.07, lat: 59.33 },
+            { lng: 19.94, lat: 50.06 },
+          ],
+        })),
+      });
     },
     { played: [pin("p1", "AU", 900), pin("p2", "NZ", 120), pin("p3", "PF", 3000)], day: yesterday },
   );

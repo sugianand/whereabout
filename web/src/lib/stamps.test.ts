@@ -183,6 +183,7 @@ describe("readStamps", () => {
       "beat-atlas-second-opinion",
       "beat-atlas-same-country",
       "beat-atlas-find-country",
+      "beat-atlas-next-door",
       "road-reader",
       "climate-reader",
       "ground-reader",

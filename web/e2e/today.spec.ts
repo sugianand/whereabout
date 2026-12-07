@@ -270,6 +270,26 @@ test("full days count up on a calendar that fits the screen", async ({ page }) =
           atlas: [0.6, 0, 0, 0],
         })),
       });
+      // And Next door from 2026-12-08 on: eight rounds, Seville found next to Lisbon in each.
+      keep("whereabout:next-door-daily", {
+        taps: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({
+          anchor: `n${i}`,
+          ids: [0, 1, 2].map((j) => `n${i}-${j}`),
+          at: { lng: -9.14, lat: 38.72 },
+          places: [
+            { lng: -5.98, lat: 37.39 },
+            { lng: 18.07, lat: 59.33 },
+            { lng: 19.94, lat: 50.06 },
+          ],
+          pick: 0,
+          atlas: [
+            { lng: -9.14, lat: 38.72 },
+            { lng: -5.98, lat: 37.39 },
+            { lng: 18.07, lat: 59.33 },
+            { lng: 19.94, lat: 50.06 },
+          ],
+        })),
+      });
     },
     { full: [before(1), before(2)], partly: before(3) },
   );

@@ -1056,9 +1056,20 @@ would have found the neighbour. Still the static site with no accounts.
   on desktop and phone opens it from the Games menu, plays eight rounds by tap and key to a best
   shown in the Games menu, presses 1 to 3 from the controls sheet and fits a 320px phone; axe on
   its first screen and the 360px Games menu check)
-- [ ] Web: today's Next door: the same eight rounds for everyone each UTC day, one try, kept after
+- [x] Web: today's Next door: the same eight rounds for everyone each UTC day, one try, kept after
   every tap so a reload resumes it, shared as a square per round (right or wrong, and whether Atlas
   was), on Today with a Beat Atlas stamp
+  (`web/src/lib/game/nextDoorDaily.ts`: `dailyNextDoorRounds` runs the free deal over the build's
+  sets from a seed of the day's own; each tap is kept as the round's photos, where they were taken,
+  the tap and Atlas's pins for them, and judged again by `judgeNextDoor` rather than read back;
+  the page ships no coordinates, so `nextDoorKept` keeps only the day's rounds in order and
+  `nextDoorResume` resumes them once the fetched records agree with every kept place and pin;
+  `/next-door/daily` with *Free games* / *Today's game* links between the pages; Today lists it
+  from 2026-12-08, set against Atlas when it played every round. Unit tests for the day's deal over
+  the real catalog, keeping, re-judging, junk, resuming against records and the share; component
+  tests for a reload mid-day, a forged kept place starting the day afresh and a whole day to its
+  share; e2e on desktop and phone plays the day through a reload to the share and fits a 320px
+  phone; axe on its first screen)
 - [ ] Web: challenge a friend to Next door: the same rounds from a link with the photo the sender
   tapped in each, shown after yours on each answer, *Send yours back* and a head-to-head picture
 - [ ] Web: your sense of distance on Your map: over every Next door round, how often you found the

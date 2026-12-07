@@ -363,6 +363,14 @@ no coordinates; where each was taken arrives with its record. Atlas taps the pho
 to its own pin for the first, and sits out a round where it didn't pin all four. The answer rings
 the nearest photo and gives each one's distance and place; the end sets your eight rounds against
 Atlas's and keeps the best in your browser for the Games menu.
+**Today's game** (at `/next-door/daily`, on Today from 2026-12-08) deals everyone the same eight
+rounds on the same UTC day, one try a day. Each tap is kept the moment it is made, with where the
+four photos were taken and Atlas's pins for them, so a reload picks up at the next round and can't
+take a tap back; whether you and Atlas were right is judged again from those rather than read from
+storage, and since the page carries no coordinates, a kept day resumes only once the photos' own
+records agree with every kept place and pin. Today sets your right taps against Atlas's for a
+*Beat Atlas* stamp when Atlas played every round, and the share line is your score, a square a
+round for you and a row for Atlas (🟩 right, 🟥 wrong, ⬜ sat out), naming no place.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

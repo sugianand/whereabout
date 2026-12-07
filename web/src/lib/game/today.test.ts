@@ -22,6 +22,7 @@ import type { LuckResult } from "./pushLuck";
 import { rememberSecondDay } from "./secondDaily";
 import { rememberSameDay, type SameDayCall } from "./sameDaily";
 import { rememberFindDay, type FindDayTap } from "./findDaily";
+import { rememberNextDoorDay, type NextDoorDayTap } from "./nextDoorDaily";
 import { secondRound } from "./secondOpinion";
 import type { PbpResult } from "./photoByPhoto";
 import { hotAtlas, hotPin, hotRound } from "./hotCold";
@@ -447,6 +448,28 @@ const FIND_GAME: FindDayTap[] = Array.from({ length: 8 }, (_, i) => ({
   atlas: i === 7 ? [0.2, 0.5, 0, 0] : [0.6, 0, 0, 0],
 }));
 
+/**
+ * A whole Next door day: Seville found next to Lisbon each round, and Atlas right on all but the
+ * last, where it pinned the Kraków photo nearest its Lisbon pin.
+ */
+const NEXT_DOOR_GAME: NextDoorDayTap[] = Array.from({ length: 8 }, (_, i) => ({
+  anchor: `n${i}`,
+  ids: [0, 1, 2].map((j) => `n${i}-${j}`),
+  at: { lng: -9.14, lat: 38.72 },
+  places: [
+    { lng: -5.98, lat: 37.39 },
+    { lng: 18.07, lat: 59.33 },
+    { lng: 19.94, lat: 50.06 },
+  ],
+  pick: 0,
+  atlas: [
+    i === 7 ? { lng: 19, lat: 50 } : { lng: -9.14, lat: 38.72 },
+    { lng: -5.98, lat: 37.39 },
+    { lng: 18.07, lat: 59.33 },
+    { lng: 19.94, lat: 50.06 },
+  ],
+}));
+
 /** Finish one game joined later on `day`, as it writes its own store. */
 const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   "line-up": (day) => rememberLineDay(day, { results: Array<RowResult>(5).fill(ROW) }),
@@ -474,6 +497,7 @@ const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   "second-opinion": (day) => rememberSecondDay(day, SECOND_GAME),
   "same-country": (day) => rememberSameDay(day, SAME_GAME),
   "find-country": (day) => rememberFindDay(day, FIND_GAME),
+  "next-door": (day) => rememberNextDoorDay(day, NEXT_DOOR_GAME),
 };
 
 /** Every daily game finished on `day` but `except`, each as it writes its own store. */
@@ -1070,6 +1094,46 @@ describe("today's Find the country on Today", () => {
 
   it("has a Beat Atlas game of its own", () => {
     expect(VERSUS_GAMES.some((g) => g.id === "find-country")).toBe(true);
+  });
+});
+
+describe("today's Next door on Today", () => {
+  const DAY_IN = "2026-12-08";
+  const AT = new Date(`${DAY_IN}T12:00:00Z`);
+  const game = () => todayGames(DAY_IN, IDS, AT).find((g) => g.id === "next-door")!;
+
+  it("reads the taps as they're made, and sets the game against Atlas's", () => {
+    expect(todayGames("2026-12-07", IDS, AT).some((g) => g.id === "next-door")).toBe(false);
+    expect(game()).toMatchObject({
+      status: "new",
+      line: "Not started",
+      href: "/next-door/daily",
+    });
+    // A miss on the second round.
+    rememberNextDoorDay(DAY_IN, [NEXT_DOOR_GAME[0], { ...NEXT_DOOR_GAME[1], pick: 2 }]);
+    expect(game()).toMatchObject({
+      status: "going",
+      line: "2 of 8 rounds, 1 right",
+      atlas: "2 of 2",
+      versus: null,
+    });
+    finishJoined["next-door"]!(DAY_IN);
+    expect(game()).toMatchObject({
+      status: "done",
+      line: "8 of 8 right",
+      atlas: "7 of 8",
+      versus: { you: 8, atlas: 7, unit: "right", call: "you" },
+    });
+  });
+
+  it("sets no score against Atlas's when it sat a round out", () => {
+    const [first, ...rest] = NEXT_DOOR_GAME;
+    rememberNextDoorDay(DAY_IN, [{ ...first, atlas: [null, ...first.atlas.slice(1)] }, ...rest]);
+    expect(game()).toMatchObject({ status: "done", atlas: "6 of 7", versus: null });
+  });
+
+  it("has a Beat Atlas game of its own", () => {
+    expect(VERSUS_GAMES.some((g) => g.id === "next-door")).toBe(true);
   });
 });
 

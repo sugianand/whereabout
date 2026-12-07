@@ -126,8 +126,8 @@ export function dealNextDoor(
  * them on a tie, with how far apart those pins were. Null when it didn't pin all four.
  */
 export function atlasNextDoor(
-  anchor: AtlasGuess | null | undefined,
-  guesses: readonly (AtlasGuess | null | undefined)[],
+  anchor: LngLat | null | undefined,
+  guesses: readonly (LngLat | null | undefined)[],
 ): { index: number; km: number } | null {
   if (!anchor || guesses.length === 0 || guesses.some((g) => !g)) return null;
   let pick: { index: number; km: number } | null = null;
@@ -162,8 +162,8 @@ export function judgeNextDoor(
   pick: number,
   anchor: LngLat,
   places: readonly LngLat[],
-  atlasAnchor: AtlasGuess | null | undefined,
-  atlas: readonly (AtlasGuess | null | undefined)[],
+  atlasAnchor: LngLat | null | undefined,
+  atlas: readonly (LngLat | null | undefined)[],
 ): NextDoorResult | null {
   if (places.length !== round.ids.length || places.length < 2) return null;
   if (!Number.isInteger(pick) || pick < 0 || pick >= places.length) return null;
@@ -197,7 +197,12 @@ export type NextDoorState =
   | (Game & { phase: "finished" });
 
 export type NextDoorAction =
-  | { type: "start"; rounds: readonly NextDoorRound[] }
+  | {
+      type: "start";
+      rounds: readonly NextDoorRound[];
+      /** Rounds already answered, for today's game picked back up after a reload. */
+      from?: readonly NextDoorResult[];
+    }
   | {
       type: "picked";
       pick: number;
@@ -216,8 +221,10 @@ export const initialNextDoor: NextDoorState = { phase: "idle" };
 export function nextDoorReducer(state: NextDoorState, action: NextDoorAction): NextDoorState {
   switch (action.type) {
     case "start": {
-      const game: Game = { rounds: action.rounds, index: 0, results: [] };
-      return action.rounds.length === 0
+      // A resume longer than the deal can't be the deal's, so it starts afresh.
+      const from = action.from && action.from.length <= action.rounds.length ? action.from : [];
+      const game: Game = { rounds: action.rounds, index: from.length, results: [...from] };
+      return from.length >= action.rounds.length
         ? { phase: "finished", ...game }
         : { phase: "picking", ...game };
     }

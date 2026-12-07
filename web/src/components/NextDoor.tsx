@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { isShortcut } from "@/lib/controls";
+import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import {
   NEXT_DOOR_ROUNDS,
@@ -17,12 +18,24 @@ import {
   type NextDoorResult,
   type NextDoorRound,
 } from "@/lib/game/nextDoor";
+import {
+  dailyNextDoorRounds,
+  nextDoorDailyShare,
+  nextDoorDayResults,
+  nextDoorKept,
+  nextDoorResume,
+  nextDoorTap,
+  loadNextDoorDay,
+  rememberNextDoorDay,
+  type NextDoorDayTap,
+} from "@/lib/game/nextDoorDaily";
 import { formatDistance } from "@/lib/geo";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 import type { Units } from "@/lib/units";
 import { useUnits } from "@/lib/useUnits";
 
 import ControlsHelp from "./ControlsHelp";
+import { DailyRunResult } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
 
 type NextDoorProps = {
@@ -33,6 +46,13 @@ type NextDoorProps = {
   loadRecords?: (ids: string[]) => Promise<GameRecord[]>;
   /** For tests: the randomness that deals each game. */
   random?: () => number;
+  /**
+   * Today's game (src/lib/game/nextDoorDaily.ts): the day's eight rounds, one try a day, picked
+   * back up after a reload at the first round not yet tapped.
+   */
+  daily?: boolean;
+  /** For tests: the clock that picks today's game. */
+  now?: () => Date;
 };
 
 /** "1 round", "4 rounds". */
@@ -60,7 +80,14 @@ export function nextDoorTruthLine(result: NextDoorResult, units: Units): string 
  * Next door (src/lib/game/nextDoor.ts): one photo and three more; tap the one taken nearest to
  * it. Eight rounds a game against Atlas's own pins.
  */
-export default function NextDoor({ deck, sets, loadRecords, random }: NextDoorProps) {
+export default function NextDoor({
+  deck,
+  sets,
+  loadRecords,
+  random,
+  daily = false,
+  now,
+}: NextDoorProps) {
   const [state, dispatch] = useReducer(nextDoorReducer, initialNextDoor);
   const [best, setBest] = useState(0);
   // The best before this game, so the end can say when it was beaten.
@@ -68,24 +95,63 @@ export default function NextDoor({ deck, sets, loadRecords, random }: NextDoorPr
   const [records, setRecords] = useState<ReadonlyMap<string, GameRecord>>(() => new Map());
   const [error, setError] = useState<string | null>(null);
   const units = useUnits();
-
-  const start = useCallback(() => {
-    const stored = loadBestNextDoor();
-    setBest(stored);
-    setBestBefore(stored);
-    dispatch({ type: "start", rounds: dealNextDoor(sets, random ?? Math.random) });
-  }, [sets, random]);
-
-  // The game is dealt in the browser after hydration, never at build time.
-  useEffect(() => {
-    const id = requestAnimationFrame(() => start());
-    return () => cancelAnimationFrame(id);
-  }, [start]);
+  // The day today's game was dealt for, kept when the clock passes midnight mid-game, and the
+  // taps kept for it so far.
+  const [day, setDay] = useState<string | null>(null);
+  const dayTaps = useRef<NextDoorDayTap[]>([]);
 
   const load = useCallback(
     (ids: string[]) => (loadRecords ? loadRecords(ids) : fetchRecords(deck, ids)),
     [deck, loadRecords],
   );
+
+  const start = useCallback(() => {
+    if (daily) {
+      const today = runToday(now?.());
+      const dealt = dailyNextDoorRounds(sets, today);
+      const resume = (kept: NextDoorDayTap[]) => {
+        const from = nextDoorDayResults(kept);
+        dayTaps.current = kept.slice(0, from.length);
+        setDay(today);
+        dispatch({ type: "start", rounds: dealt, from });
+      };
+      const kept = nextDoorKept(dealt, loadNextDoorDay(today)?.taps);
+      if (kept.length === 0) {
+        resume([]);
+        return () => {};
+      }
+      // The page carries no coordinates, so the kept taps are checked against their records.
+      let cancelled = false;
+      load(kept.flatMap((t) => [t.anchor, ...t.ids]))
+        .then((loaded) => {
+          if (cancelled) return;
+          const known = new Map(loaded.map((r) => [r.photo.id, r]));
+          setRecords((was) => new Map([...was, ...known]));
+          resume(nextDoorResume(dealt, kept, known));
+        })
+        .catch((err: Error) => !cancelled && setError(err.message));
+      return () => {
+        cancelled = true;
+      };
+    }
+    const stored = loadBestNextDoor();
+    setBest(stored);
+    setBestBefore(stored);
+    dispatch({ type: "start", rounds: dealNextDoor(sets, random ?? Math.random) });
+    return () => {};
+  }, [sets, random, daily, now, load]);
+
+  // The game is dealt in the browser after hydration, never at build time.
+  useEffect(() => {
+    let stop = () => {};
+    const id = requestAnimationFrame(() => {
+      stop = start();
+    });
+    return () => {
+      cancelAnimationFrame(id);
+      stop();
+    };
+  }, [start]);
 
   const playing = state.phase === "picking" || state.phase === "answered" ? state : null;
   // The round on screen and the one after it, so the next round opens without waiting.
@@ -146,6 +212,14 @@ export default function NextDoor({ deck, sets, loadRecords, random }: NextDoorPr
         atlasAnchor: anchor!.atlas,
         atlas: shown.map((r) => r!.atlas),
       } as const;
+      // Today's taps are kept the moment each is made, so a reload can't take one back.
+      if (day) {
+        const tap = nextDoorTap(state.rounds[state.index], index, anchor!, shown as GameRecord[]);
+        dayTaps.current = [...dayTaps.current, tap];
+        rememberNextDoorDay(day, dayTaps.current);
+        dispatch(action);
+        return;
+      }
       const after = nextDoorReducer(state, action);
       // The best is kept as soon as the last round is answered, so leaving from the answer keeps it.
       if (after.phase === "answered" && after.index === after.rounds.length - 1) {
@@ -153,7 +227,7 @@ export default function NextDoor({ deck, sets, loadRecords, random }: NextDoorPr
       }
       dispatch(action);
     },
-    [state, loaded, anchor, shown],
+    [state, loaded, anchor, shown, day],
   );
 
   // 1 to 3 tap a photo from the keyboard.
@@ -168,10 +242,13 @@ export default function NextDoor({ deck, sets, loadRecords, random }: NextDoorPr
     return () => window.removeEventListener("keydown", onKey);
   }, [ready, pick, shown.length]);
 
+  if (state.phase === "finished" && day && state.results.length > 0) {
+    return <DayResult day={day} results={state.results} now={now} />;
+  }
+
   if (state.phase === "finished") {
     const none = state.rounds.length === 0;
     const right = nextDoorScore(state.results);
-    const atlas = atlasNextDoorScore(state.results);
     const whole = state.rounds.length === NEXT_DOOR_ROUNDS;
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-6 py-16">
@@ -187,16 +264,7 @@ export default function NextDoor({ deck, sets, loadRecords, random }: NextDoorPr
         ) : (
           <>
             <p className="mt-4 text-lg text-chalk" data-testid="next-door-versus">
-              {atlas.played === 0
-                ? "Atlas sat this game out."
-                : `Atlas got ${atlas.right} of the ${rounds(atlas.played)} it played. ` +
-                  (atlas.played === state.rounds.length
-                    ? right > atlas.right
-                      ? "You beat Atlas!"
-                      : right === atlas.right
-                        ? "You drew with Atlas."
-                        : "Atlas wins this one."
-                    : "")}
+              {versusLine(state.results)}
             </p>
             {whole && (
               <p className="mt-2 text-chalk-dim" data-testid="next-door-best">
@@ -205,17 +273,7 @@ export default function NextDoor({ deck, sets, loadRecords, random }: NextDoorPr
                   : `Your best is ${best} of ${NEXT_DOOR_ROUNDS}.`}
               </p>
             )}
-            <ol className="mt-6 grid grid-cols-8 gap-1.5" aria-label="Your taps, round by round">
-              {state.results.map((r, i) => (
-                <li
-                  key={i}
-                  className={`flex h-9 items-center justify-center rounded-lg font-sign text-lg font-bold text-ocean-deep ${r.correct ? "bg-sonar" : "bg-flare"}`}
-                >
-                  <span className="sr-only">{`Round ${i + 1}: ${r.correct ? "right" : "wrong"}`}</span>
-                  <span aria-hidden="true">{r.correct ? "✓" : "✗"}</span>
-                </li>
-              ))}
-            </ol>
+            <TapRow results={state.results} />
           </>
         )}
         <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -244,7 +302,7 @@ export default function NextDoor({ deck, sets, loadRecords, random }: NextDoorPr
       className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "picking"}
     >
-      <h1 className="sr-only">{`Whereabout: Next door, ${right} right`}</h1>
+      <h1 className="sr-only">{`Whereabout: Next door${daily ? ", today" : ""}, ${right} right`}</h1>
 
       <header className="flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6">
         <div className="min-w-0">
@@ -256,9 +314,15 @@ export default function NextDoor({ deck, sets, loadRecords, random }: NextDoorPr
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
             {playing
-              ? `Next door: round ${playing.index + 1} of ${playing.rounds.length}`
+              ? `Next door${daily ? " today" : ""}: round ${playing.index + 1} of ${playing.rounds.length}`
               : "Next door"}
           </p>
+          <Link
+            href={daily ? "/next-door" : "/next-door/daily"}
+            className="text-sm text-gold underline underline-offset-2 hover:brightness-110"
+          >
+            {daily ? "Free games" : "Today's game"}
+          </Link>
         </div>
         <div className="flex shrink-0 items-start gap-3">
           <GamesMenu screen="next-door" streakHref="/streak" />
@@ -268,10 +332,12 @@ export default function NextDoor({ deck, sets, loadRecords, random }: NextDoorPr
             <dd className="font-sign tabular text-3xl font-bold leading-none" aria-live="polite">
               {right}
             </dd>
-            <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
-              <dt>Best</dt>
-              <dd className="tabular">{best}</dd>
-            </div>
+            {!daily && (
+              <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
+                <dt>Best</dt>
+                <dd className="tabular">{best}</dd>
+              </div>
+            )}
           </dl>
         </div>
       </header>
@@ -323,6 +389,65 @@ export default function NextDoor({ deck, sets, loadRecords, random }: NextDoorPr
         </div>
       )}
     </main>
+  );
+}
+
+/** Your taps, round by round, as a row of ticks and crosses. */
+function TapRow({ results }: { results: readonly NextDoorResult[] }) {
+  return (
+    <ol className="mt-6 grid grid-cols-8 gap-1.5" aria-label="Your taps, round by round">
+      {results.map((r, i) => (
+        <li
+          key={i}
+          className={`flex h-9 items-center justify-center rounded-lg font-sign text-lg font-bold text-ocean-deep ${r.correct ? "bg-sonar" : "bg-flare"}`}
+        >
+          <span className="sr-only">{`Round ${i + 1}: ${r.correct ? "right" : "wrong"}`}</span>
+          <span aria-hidden="true">{r.correct ? "✓" : "✗"}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** You against Atlas over a game, in a sentence. */
+function versusLine(results: readonly NextDoorResult[]): string {
+  const right = nextDoorScore(results);
+  const atlas = atlasNextDoorScore(results);
+  if (atlas.played === 0) return "Atlas sat this game out.";
+  const call =
+    atlas.played === results.length
+      ? right > atlas.right
+        ? "You beat Atlas!"
+        : right === atlas.right
+          ? "You drew with Atlas."
+          : "Atlas wins this one."
+      : "";
+  return `Atlas got ${atlas.right} of the ${rounds(atlas.played)} it played. ${call}`.trim();
+}
+
+/** Today's Next door once its last round is tapped, on this visit or an earlier one. */
+function DayResult({
+  day,
+  results,
+  now,
+}: {
+  day: string;
+  results: readonly NextDoorResult[];
+  now?: () => Date;
+}) {
+  return (
+    <DailyRunResult
+      game="Next door"
+      day={day}
+      unit="game"
+      headline={`${nextDoorScore(results)} of ${rounds(results.length)} right`}
+      summary={versusLine(results)}
+      shareText={(href) => nextDoorDailyShare(day, results, href)}
+      freeHref="/next-door"
+      now={now}
+    >
+      <TapRow results={results} />
+    </DailyRunResult>
   );
 }
 

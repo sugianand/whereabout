@@ -80,6 +80,7 @@ const FIRST_SCREENS = [
   "./second-opinion/daily",
   "./same-country/daily",
   "./find-country/daily",
+  "./next-door/daily",
   "./name-country",
   "./line-up",
   "./close-up",
