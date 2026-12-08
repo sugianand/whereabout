@@ -48,6 +48,7 @@ export type HelpScreen =
   | "same-country"
   | "find-country"
   | "next-door"
+  | "to-the-sea"
   | "name-country"
   | "line-up"
   | "close-up"
@@ -466,6 +467,28 @@ export const CONTROLS: Record<HelpScreen, readonly ControlGroup[]> = {
       ],
     },
   ],
+  "to-the-sea": [
+    {
+      title: "How far to the sea?",
+      controls: [
+        {
+          id: "pick",
+          does: "Call how far the photo is from the sea, from the coast (1) to far inland (4)",
+          keys: [k("1"), k("2"), k("3"), k("4")],
+          mouse: "Click a band",
+          touch: "Tap a band",
+        },
+        {
+          id: "next",
+          does: "Next photo, from the answer",
+          keys: [k("Enter")],
+          mouse: "Next photo",
+          touch: "Next photo",
+        },
+        HELP,
+      ],
+    },
+  ],
   "think-like-atlas": [
     PHOTO_CONTROLS,
     GLOBE_CONTROLS,
@@ -864,6 +887,7 @@ export const SCREEN_TITLES: Record<HelpScreen, string> = {
   "same-country": "Controls for Same country?",
   "find-country": "Controls for Find the country",
   "next-door": "Controls for Next door",
+  "to-the-sea": "Controls for How far to the sea?",
   "name-country": "Controls for Name the country",
   "line-up": "Controls for Line them up",
   "close-up": "Controls for Close-up",

@@ -1,0 +1,185 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { GameRecord } from "@/lib/game/deck";
+import {
+  BEST_SEA_KEY,
+  SEA_BANDS,
+  SEA_PHOTOS,
+  dealSea,
+  seaBand,
+  type SeaBand,
+  type SeaMap,
+} from "@/lib/game/toTheSea";
+import type { CatalogPhoto } from "@/lib/game/types";
+import { UNITS_KEY } from "@/lib/units";
+import { gameFor } from "@/test/deck";
+
+import ToTheSea from "./ToTheSea";
+
+function record(id: string, pinned: boolean): GameRecord {
+  const photo: CatalogPhoto = {
+    id,
+    imageUrl: `https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/${id}.jpg/1280px-${id}.jpg`,
+    lng: 10,
+    lat: 45,
+    place: `Place ${id}`,
+    country: "IT",
+    credit: { author: "A. Photographer", license: "CC BY 4.0", sourceUrl: `https://c/${id}` },
+  };
+  const atlas = pinned
+    ? { lng: 11, lat: 44, confidence: 0.5, topCountries: [{ country: "IT", p: 0.5 }], clues: [] }
+    : null;
+  return { photo, atlas };
+}
+
+// Two photos in each band; Atlas's pin is right on some, wrong on others, and missing on one.
+const SEA: SeaMap = {
+  c1: { km: 2, atlasKm: 3.5 },
+  c2: { km: 0.4, atlasKm: 640 },
+  n1: { km: 42, atlasKm: 1.2 },
+  n2: { km: 70, atlasKm: 55 },
+  i1: { km: 250, atlasKm: 180 },
+  i2: { km: 160, atlasKm: null },
+  f1: { km: 1200, atlasKm: 900 },
+  f2: { km: 820, atlasKm: 30 },
+};
+const RECORDS = Object.keys(SEA).map((id) => record(id, SEA[id].atlasKm !== null));
+// random() = 0 deals from seed 0.
+const ORDER = dealSea(SEA, 0);
+const truthOf = (n: number) => seaBand(SEA[ORDER[n]].km);
+const wrongFor = (b: SeaBand): SeaBand => (b === "coast" ? "far" : "coast");
+const keyOf = (b: SeaBand) => String(SEA_BANDS.indexOf(b) + 1);
+
+beforeEach(() => localStorage.clear());
+afterEach(cleanup);
+
+async function setup(sea: SeaMap = SEA, seed = 0) {
+  const game = gameFor(RECORDS);
+  const loadRecords = vi.fn(game.loadRecords);
+  render(
+    <ToTheSea deck={game.deck} sea={sea} loadRecords={loadRecords} random={() => seed / 2 ** 32} />,
+  );
+  await waitFor(() => expect(button("inland")).toBeEnabled());
+  return { loadRecords };
+}
+
+const button = (band: SeaBand) => screen.getByTestId(`sea-${keyOf(band)}`);
+const photo = () => screen.getByTestId("sea-photo");
+const score = () => screen.getByText("Score").nextElementSibling;
+
+describe("ToTheSea", () => {
+  it("deals six photos, with four bands from the coast inland, showing nothing before a call", async () => {
+    expect(ORDER).toHaveLength(SEA_PHOTOS);
+    const { loadRecords } = await setup();
+    const group = screen.getByRole("group", { name: "How far from the sea" });
+    expect(
+      within(group)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual([
+      "On the coast under 10 km",
+      "Near the sea 10 to 100 km",
+      "Inland 100 to 500 km",
+      "Far inland over 500 km",
+    ]);
+    expect(photo()).toHaveAttribute("data-photo", ORDER[0]);
+    expect(screen.getByText("Photo 1 of 6")).toBeInTheDocument();
+    expect(screen.queryByText(/Place /)).toBeNull();
+    expect(screen.queryByText(/from the sea:/)).toBeNull();
+    // The photo on screen and the next one are all that's fetched.
+    expect(loadRecords.mock.calls.flat(2)).toEqual(ORDER.slice(0, 2));
+  });
+
+  it("reveals the distance on the band, with your call and Atlas's pin", async () => {
+    await setup();
+    const truth = truthOf(0);
+    const wrong = wrongFor(truth);
+    fireEvent.click(button(wrong));
+    const card = await screen.findByRole("region");
+    expect(within(card).getByRole("heading")).toHaveTextContent("Wrong");
+    expect(card).toHaveTextContent("from the sea:");
+    expect(card).toHaveTextContent(`Place ${ORDER[0]} · to the nearest coast`);
+    const band = within(card).getByTestId("sea-band");
+    expect(band.querySelector("[aria-current='location']")).toHaveAttribute("data-band", truth);
+    expect(band.querySelector(`[data-band='${wrong}']`)).toHaveTextContent("You");
+    const atlasKm = SEA[ORDER[0]].atlasKm;
+    if (atlasKm !== null) {
+      expect(band.querySelector(`[data-band='${seaBand(atlasKm)}']`)).toHaveTextContent("Atlas");
+      expect(card).toHaveTextContent("Atlas's pin is");
+    }
+    expect(score()).toHaveTextContent("0");
+    // The bands are gone until the next photo, and Enter moves on.
+    expect(screen.queryByRole("group", { name: "How far from the sea" })).toBeNull();
+    expect(within(card).getByRole("button", { name: "Next photo" })).toHaveFocus();
+  });
+
+  it("plays six photos by key, against Atlas, and keeps the best whole game", async () => {
+    await setup();
+    for (let n = 0; n < SEA_PHOTOS; n++) {
+      await waitFor(() => expect(photo()).toHaveAttribute("data-photo", ORDER[n]));
+      await waitFor(() => expect(button("inland")).toBeEnabled());
+      const pick = n < 4 ? truthOf(n) : wrongFor(truthOf(n));
+      fireEvent.keyDown(window, { key: keyOf(pick) });
+      const card = await screen.findByRole("region");
+      expect(within(card).getByRole("heading")).toHaveTextContent(n < 4 ? "Correct" : "Wrong");
+      // No best is kept until the game is whole.
+      if (n < SEA_PHOTOS - 1) expect(localStorage.getItem(BEST_SEA_KEY)).toBeNull();
+      fireEvent.click(
+        within(card).getByRole("button", {
+          name: n === SEA_PHOTOS - 1 ? "See the results" : "Next photo",
+        }),
+      );
+    }
+    expect(await screen.findByRole("heading", { level: 1, name: "4 of 6" })).toBeInTheDocument();
+    expect(screen.getAllByTestId("sea-row")).toHaveLength(SEA_PHOTOS);
+    expect(screen.getByText("That's your new best!")).toBeInTheDocument();
+    expect(localStorage.getItem(BEST_SEA_KEY)).toBe("4");
+    const pinned = ORDER.filter((id) => SEA[id].atlasKm !== null);
+    const atlasRight = pinned.filter((id) => seaBand(SEA[id].atlasKm!) === seaBand(SEA[id].km));
+    const verdict =
+      atlasRight.length > 4
+        ? `Atlas wins ${atlasRight.length} to 4.`
+        : atlasRight.length < 4
+          ? `You beat Atlas 4 to ${atlasRight.length}.`
+          : "You and Atlas tie on 4.";
+    expect(
+      screen.getByText(`${verdict} Atlas pinned ${pinned.length} of the 6 photos.`),
+    ).toBeInTheDocument();
+
+    // A worse game keeps the best.
+    fireEvent.click(screen.getByRole("button", { name: "Play again" }));
+    await waitFor(() => expect(button("inland")).toBeEnabled());
+    expect(screen.getByText("Best").nextElementSibling).toHaveTextContent("4");
+  });
+
+  it("says when Atlas never pinned the photo", async () => {
+    let seed = 0;
+    while (dealSea(SEA, seed)[0] !== "i2") seed++;
+    await setup(SEA, seed);
+    fireEvent.click(button("inland"));
+    const card = await screen.findByRole("region");
+    expect(card).toHaveTextContent("Correct");
+    expect(card).toHaveTextContent("160 km from the sea: inland.");
+    expect(card).toHaveTextContent("Atlas never pinned this photo: no point for it.");
+    expect(card).toHaveTextContent("Atlas this game: 0 of 0.");
+  });
+
+  it("gives the bands and distances in miles for a player who reads miles", async () => {
+    localStorage.setItem(UNITS_KEY, "mi");
+    let seed = 0;
+    while (dealSea(SEA, seed)[0] !== "f1") seed++;
+    await setup(SEA, seed);
+    expect(button("far")).toHaveTextContent("Far inland over 311 mi");
+    fireEvent.click(button("far"));
+    const card = await screen.findByRole("region");
+    expect(card).toHaveTextContent("746 mi from the sea: far inland.");
+    expect(card).toHaveTextContent("Atlas's pin is 559 mi from the sea, far inland, and got it.");
+  });
+
+  it("says so when there are too few photos to deal", async () => {
+    const game = gameFor(RECORDS);
+    render(<ToTheSea deck={game.deck} sea={{ c1: SEA.c1 }} loadRecords={game.loadRecords} />);
+    expect(await screen.findByText("No photos to play yet")).toBeInTheDocument();
+  });
+});

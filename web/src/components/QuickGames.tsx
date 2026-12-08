@@ -133,6 +133,11 @@ const BLURBS: Record<QuickMode, { name: string; blurb: string }> = {
     blurb:
       "One photo and three more: tap the one taken nearest to it. Eight rounds against Atlas's own pins.",
   },
+  "to-the-sea": {
+    name: "How far to the sea?",
+    blurb:
+      "One photo and four bands, from the coast to far inland: how far is it from the sea? Six photos against Atlas's own pins.",
+  },
   "photo-by-photo": {
     name: "Photo by photo",
     blurb:
@@ -307,6 +312,7 @@ export default function QuickGames({
           "same-country",
           "find-country",
           "next-door",
+          "to-the-sea",
           "name-country",
           "line-up",
           "close-up",

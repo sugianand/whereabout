@@ -1107,6 +1107,46 @@ would have found the neighbour. Still the static site with no accounts.
   phone plays a perfect game from the Stamps link and finds Good neighbour earned and the rounds
   counted; the Stamps e2e's seeded day now misses one round so it stays short of Good neighbour)
 
+## Milestone 38 — How far to the sea?: read the coast in a photo
+
+A game about one number every place has: how far it is from the sea. Salt-bleached harbours,
+river plains, high steppe and mountain valleys all say something about it, and the model never
+sees that number, only where it thinks the photo was taken. The truth is measured at build time to
+the nearest coastline of Natural Earth's 1:50m land (public domain), and Atlas plays from the same
+measure of its own pin. Still the static site with no accounts.
+
+- [x] Web: How far to the sea?: `/to-the-sea` deals six photos, each called as one of four bands
+  (on the coast under 10 km, near the sea 10 to 100 km, inland 100 to 500 km, far inland over
+  500 km, in the player's units) by tap or 1 to 4; the answer lights the spot's band with your
+  call and Atlas's pin on it and gives both distances; the end sets you against Atlas and keeps
+  the best of six, in the Games menu and the controls sheet
+  (`web/src/lib/seaDistance.ts`: `kmToSea` finds the nearest point on every coastline segment in
+  a flat projection centred on the point, measures it back with haversine, wraps the antimeridian
+  and skips segments whose latitude alone is further than the best so far.
+  `web/src/lib/game/toTheSea.ts`: `seaMap` keeps photos clear of every band edge by
+  `EDGE_MARGIN` (1.25×) either side, to a tenth of a km, with Atlas's pin measured the same way
+  (`bundledSea`, server-only, so the 0.5 MB of shapes never reach the browser); `dealSea` draws
+  each photo's band by a fair die over the bands with photos left, so "always the coast" scores
+  about a quarter though most catalog photos are coastal; a pure `seaReducer`; the best under
+  `whereabout:to-the-sea-best`, whole games only. Unit tests for the measure on made-up coasts,
+  the antimeridian and real coasts, the bands, edges and spans in km and miles, the map over the
+  real catalog, the deal's evenness, judging, the reducer, the words and junk bests; component
+  tests for the first screen, a wrong call's answer, a whole keyed game to a best, Atlas without a
+  pin, miles and an empty deck; e2e on desktop and phone opens it from the Games menu, plays six
+  photos by tap and key to a best shown in the Games menu, presses 1 to 4 from the controls sheet
+  and fits a 320px phone; axe on its first screen and the 360px Games menu check)
+- [ ] Web: today's How far to the sea?: the same six photos for everyone each UTC day, one try,
+  kept after every call so a reload resumes it, shared as a square per photo (right, a band off,
+  further off, and Atlas's), on Today with a Beat Atlas stamp
+- [ ] Web: challenge a friend to How far to the sea?: the same six photos from a link with the
+  sender's band on each, shown after yours on each answer, *Send yours back* and a head-to-head
+  picture
+- [ ] Web: your sense of the sea on Your map: over every call, how often you put each band right
+  beside Atlas, and whether you lean coastward or inland (the calls a band or more off, by side),
+  with a practice game dealt from the band you miss most
+- [ ] Web: How far to the sea? stamps: *Shoreline* for a whole game right, and *Tide reader* for
+  out-calling Atlas over at least 40 photos, in a group on Stamps with progress
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

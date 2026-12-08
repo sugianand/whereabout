@@ -9,6 +9,7 @@ import { BEST_SECOND_KEY } from "./secondOpinion";
 import { BEST_SAME_KEY } from "./sameCountry";
 import { BEST_FIND_KEY } from "./findCountry";
 import { BEST_NEXT_DOOR_KEY } from "./nextDoor";
+import { BEST_SEA_KEY } from "./toTheSea";
 import { BEST_NORTH_KEY } from "./furtherNorth";
 import { BEST_HOW_FAR_KEY } from "./howFar";
 import { BEST_LEFT_RIGHT_KEY } from "./leftRight";
@@ -60,6 +61,7 @@ describe("loadQuickBests", () => {
     localStorage.setItem(BEST_SAME_KEY, "6");
     localStorage.setItem(BEST_FIND_KEY, "5");
     localStorage.setItem(BEST_NEXT_DOOR_KEY, "6");
+    localStorage.setItem(BEST_SEA_KEY, "4");
     localStorage.setItem(BEST_NAME_KEY, "7");
     localStorage.setItem(BEST_LINE_KEY, "14");
     localStorage.setItem(BEST_CLOSE_KEY, "11");
@@ -89,6 +91,7 @@ describe("loadQuickBests", () => {
       "same-country": 6,
       "find-country": 5,
       "next-door": 6,
+      "to-the-sea": 4,
       "name-country": 7,
       "line-up": 14,
       "close-up": 11,
@@ -115,6 +118,7 @@ describe("loadQuickBests", () => {
     localStorage.setItem(BEST_SAME_KEY, "9");
     localStorage.setItem(BEST_FIND_KEY, "9");
     localStorage.setItem(BEST_NEXT_DOOR_KEY, "9");
+    localStorage.setItem(BEST_SEA_KEY, "7");
     localStorage.setItem(BEST_SPOT_KEY, "9000");
     localStorage.setItem(BEST_TRUST_KEY, "11");
     const bests = loadQuickBests();
@@ -138,6 +142,8 @@ describe("loadQuickBests", () => {
     // Only eight rounds can be played.
     expect(bests["find-country"]).toBeNull();
     expect(bests["next-door"]).toBeNull();
+    // Only six photos can be called.
+    expect(bests["to-the-sea"]).toBeNull();
     // More than five photos can score.
     expect(bests["spot-the-clue"]).toBeNull();
     // Only ten photos can be called.
@@ -187,6 +193,7 @@ describe("bestLine", () => {
     "same-country": 6,
     "find-country": 5,
     "next-door": 6,
+    "to-the-sea": 4,
     "name-country": 7,
     "line-up": 14,
     "close-up": 11,
@@ -218,6 +225,7 @@ describe("bestLine", () => {
     expect(bestLine("same-country", bests)).toBe("Best: 6 of 8 called right");
     expect(bestLine("find-country", bests)).toBe("Best: 5 of 8 found");
     expect(bestLine("next-door", bests)).toBe("Best: 6 of 8 right");
+    expect(bestLine("to-the-sea", bests)).toBe("Best: 4 of 6 right");
     expect(bestLine("name-country", bests)).toBe("Best: 7 in a row");
     expect(bestLine("line-up", bests)).toBe("Best: 14 of 20 in place");
     expect(bestLine("close-up", bests)).toBe("Best: 11 of 15 points");

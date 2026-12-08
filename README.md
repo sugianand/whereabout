@@ -388,6 +388,14 @@ Stamps has a Next door group: *Good neighbour* for all eight neighbours found in
 or today's, and *Surveyor* for more finds than Atlas over the rounds it played, once at least 40
 rounds are counted in Your sense of distance; a challenge counts toward the rounds but not Good
 neighbour.
+**How far to the sea?** (at `/to-the-sea`, in the Games menu) shows a photo and four bands: on the
+coast (under 10 km), near the sea (10 to 100 km), inland (100 to 500 km) and far inland (over
+500 km), in your units; tap one or press 1 to 4. The distance is measured when the site is built,
+to the nearest coastline of Natural Earth's 1:50m land (public domain, via `world-atlas`), and
+photos within a quarter of a band's edge are left out so no call hangs on a few kilometres of
+coastline. Each photo's band is drawn by a fair die, so always calling the coast scores about a
+quarter although most catalog photos are coastal. Atlas plays from the same measure of its own pin.
+Six photos a game, with the best kept in your browser for the Games menu.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

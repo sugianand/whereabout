@@ -4,8 +4,13 @@
  * JSON files never reach a client bundle (see ./deck.ts).
  */
 
+import { mesh } from "topojson-client";
+import type { GeometryCollection, Topology } from "topojson-specification";
+import land50m from "world-atlas/land-50m.json";
+
 import atlasData from "@/data/atlas.json";
 import catalog from "@/data/photos.json";
+import { kmToSea, type Coastline } from "@/lib/seaDistance";
 
 import { continentMap } from "./clueMix";
 import { buildDeck, gameRecords } from "./deck";
@@ -21,6 +26,7 @@ import { sameCountries } from "./sameCountry";
 import { secondIds } from "./secondOpinion";
 import { spotIds } from "./spotClue";
 import { thinkIds } from "./thinkAtlas";
+import { seaMap } from "./toTheSea";
 import { trustIds } from "./trustAtlas";
 import type { AtlasData, CatalogPhoto } from "./types";
 import { climateMap } from "./whichClimate";
@@ -138,3 +144,25 @@ export const bundledSameCountries = sameCountries(bundledRecords);
  * where each photo was taken, and Atlas's pin, arrive with its record.
  */
 export const bundledNextDoorSets = nextDoorSets(bundledRecords);
+
+/**
+ * Every coastline of Natural Earth's 1:50m land, for measuring how far photos are from the sea.
+ * Server-only like the rest of this file, so the 0.5 MB of shapes never reach the browser.
+ */
+const coasts = (() => {
+  const topology = land50m as unknown as Topology;
+  return mesh(topology, topology.objects.land as GeometryCollection)
+    .coordinates as unknown as Coastline[];
+})();
+
+/**
+ * The photos How far to the sea? can deal, each with its distance to the sea and Atlas's pin's
+ * (`seaMap`), measured here at build time; photos too near a band's edge are left out.
+ */
+export const bundledSea = seaMap(
+  bundledRecords.map((r) => ({
+    id: r.photo.id,
+    km: kmToSea(r.photo, coasts),
+    atlasKm: r.atlas ? kmToSea(r.atlas, coasts) : null,
+  })),
+);

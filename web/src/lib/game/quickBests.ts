@@ -32,6 +32,7 @@ import { MATCH_MAX, loadBestMatch } from "./matchUp";
 import { PBP_MAX, loadBestPbp } from "./photoByPhoto";
 import { FIND_ROUNDS, loadBestFind } from "./findCountry";
 import { NEXT_DOOR_ROUNDS, loadBestNextDoor } from "./nextDoor";
+import { SEA_PHOTOS, loadBestSea } from "./toTheSea";
 import { LUCK_MAX, loadBestLuck } from "./pushLuck";
 import { regionSlug } from "./regions";
 import { SAME_PAIRS, loadBestSame } from "./sameCountry";
@@ -66,6 +67,7 @@ export const QUICK_MODES = [
   "same-country",
   "find-country",
   "next-door",
+  "to-the-sea",
   "name-country",
   "line-up",
   "close-up",
@@ -125,6 +127,8 @@ export interface QuickBests {
   "find-country": number | null;
   /** The most right taps in a whole Next door game. */
   "next-door": number | null;
+  /** The most bands called right in a whole How far to the sea? game. */
+  "to-the-sea": number | null;
   /** The longest run of countries named. */
   "name-country": number | null;
   /** The most photos put in place in a whole game. */
@@ -163,6 +167,7 @@ export const NO_BESTS: QuickBests = {
   "same-country": null,
   "find-country": null,
   "next-door": null,
+  "to-the-sea": null,
   "name-country": null,
   "line-up": null,
   "close-up": null,
@@ -214,6 +219,7 @@ export function loadQuickBests(): QuickBests {
     "same-country": positive(loadBestSame()),
     "find-country": positive(loadBestFind()),
     "next-door": positive(loadBestNextDoor()),
+    "to-the-sea": positive(loadBestSea()),
     "name-country": positive(loadBestName()),
     "line-up": positive(loadBestLine()),
     "close-up": positive(loadBestClose()),
@@ -289,6 +295,10 @@ export function bestLine(mode: QuickMode, bests: QuickBests): string | null {
     case "next-door": {
       const n = bests[mode];
       return n === null ? null : `Best: ${n} of ${NEXT_DOOR_ROUNDS} right`;
+    }
+    case "to-the-sea": {
+      const n = bests[mode];
+      return n === null ? null : `Best: ${n} of ${SEA_PHOTOS} right`;
     }
     case "trust-atlas": {
       const n = bests[mode];
