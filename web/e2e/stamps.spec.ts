@@ -184,8 +184,9 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
           atlas: [0.6, 0, 0, 0],
         })),
       });
-      // And Next door from 2026-12-08 on: eight rounds, Seville found next to Lisbon in each,
-      // level with Atlas.
+      // And Next door from 2026-12-08 on: eight rounds with Seville nearest to Lisbon, the last
+      // one tapped on Stockholm so the day falls short of Good neighbour; Atlas finds Seville in
+      // each.
       keep("whereabout:next-door-daily", {
         taps: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({
           anchor: `n${i}`,
@@ -196,7 +197,7 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
             { lng: 18.07, lat: 59.33 },
             { lng: 19.94, lat: 50.06 },
           ],
-          pick: 0,
+          pick: i === 7 ? 1 : 0,
           atlas: [
             { lng: -9.14, lat: 38.72 },
             { lng: -5.98, lat: 37.39 },

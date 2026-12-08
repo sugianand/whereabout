@@ -60,6 +60,9 @@
  * - Find the country (`lib/game/findCountry.ts`): Pathfinder for all `FIND_ROUNDS` countries found
  *   in one whole game, free or today's, and more finds than Atlas over the rounds it played, once
  *   at least `FIND_STAMP_ROUNDS` rounds are counted in who you mistake for whom on Your map.
+ * - Next door (`lib/game/nextDoor.ts`): Good neighbour for all `NEXT_DOOR_ROUNDS` neighbours found
+ *   in one whole game, free or today's, and more finds than Atlas over the rounds it played, once
+ *   at least `NEXT_DOOR_STAMP_ROUNDS` rounds are counted in your sense of distance on Your map.
  *
  * The days every game keeps are the last `ARCHIVE_DAYS`, and the map's history is capped, so a
  * stamp could otherwise fade once its proof is gone. Each stamp is therefore written down under
@@ -135,6 +138,9 @@ import { bordersTotal, loadBorders, type BorderTally } from "@/lib/game/sameBord
 import { FIND_ROUNDS, findScore, loadBestFind } from "@/lib/game/findCountry";
 import { findDayDone, findDayResults, loadFindDays } from "@/lib/game/findDaily";
 import { findLogTotals, loadFindRounds, type FindTally } from "@/lib/game/findMixUps";
+import { NEXT_DOOR_ROUNDS, loadBestNextDoor, nextDoorScore } from "@/lib/game/nextDoor";
+import { loadNextDoorDays, nextDoorDayDone, nextDoorDayResults } from "@/lib/game/nextDoorDaily";
+import { loadNextDoorRounds, nextDoorTotals, type NextDoorTally } from "@/lib/game/nextDoorSense";
 import {
   emptyFooledRead,
   fooledReadLeader,
@@ -284,6 +290,12 @@ export const FIND_STAMP_ROUNDS = 40;
 export const FIND_STAMP_IDS = ["find-pathfinder", "find-scout"] as const;
 export type FindStampId = (typeof FIND_STAMP_IDS)[number];
 
+/** Next door rounds counted before finding more neighbours than Atlas earns a stamp. */
+export const NEXT_DOOR_STAMP_ROUNDS = 40;
+
+export const NEXT_DOOR_STAMP_IDS = ["next-door-good-neighbour", "next-door-surveyor"] as const;
+export type NextDoorStampId = (typeof NEXT_DOOR_STAMP_IDS)[number];
+
 export type StampId =
   | BadgeId
   | ContinentStampId
@@ -306,7 +318,8 @@ export type StampId =
   | LuckStampId
   | SecondStampId
   | SameStampId
-  | FindStampId;
+  | FindStampId
+  | NextDoorStampId;
 
 export type StampGroup =
   | "badges"
@@ -327,7 +340,8 @@ export type StampGroup =
   | "luck"
   | "second"
   | "same"
-  | "find";
+  | "find"
+  | "next-door";
 
 export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "badges", title: "Badges" },
@@ -349,6 +363,7 @@ export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "second", title: "Second opinion" },
   { id: "same", title: "Same country?" },
   { id: "find", title: "Find the country" },
+  { id: "next-door", title: "Next door" },
 ];
 
 /** How far along an unearned stamp is: `have` of `need`, counted in `unit`. */
@@ -418,6 +433,16 @@ export interface StampSources {
   same?: SameSources;
   /** What Find the country keeps (`loadFindSources`); none played if not given. */
   find?: FindSources;
+  /** What Next door keeps (`loadNextDoorSources`); none played if not given. */
+  nextDoor?: NextDoorSources;
+}
+
+/** What Next door keeps, for its stamps. */
+export interface NextDoorSources {
+  /** The most neighbours found in one whole game, free or today's. */
+  mostFound: number;
+  /** Every round tapped, as your sense of distance on Your map counts them. */
+  rounds: NextDoorTally;
 }
 
 /** What Find the country keeps, for its stamps. */
@@ -596,6 +621,7 @@ export const STAMP_IDS: readonly StampId[] = [
   ...SECOND_STAMP_IDS,
   ...SAME_STAMP_IDS,
   ...FIND_STAMP_IDS,
+  ...NEXT_DOOR_STAMP_IDS,
 ];
 
 const KNOWN: ReadonlySet<string> = new Set(STAMP_IDS);
@@ -1547,6 +1573,56 @@ function findStamps({ find }: StampSources): Stamp[] {
   ];
 }
 
+/**
+ * Next door's stamps. Good neighbour counts the most neighbours found in one whole game. Surveyor
+ * sets your finds against Atlas's over the rounds it played (it sits out a round where it didn't
+ * pin all four photos), once enough rounds are counted; level is not ahead.
+ */
+function nextDoorStamps({ nextDoor }: StampSources): Stamp[] {
+  const most = Math.min(nextDoor?.mostFound ?? 0, NEXT_DOOR_ROUNDS);
+  const rounds = nextDoor?.rounds.rounds ?? 0;
+  const you = nextDoor?.rounds.foundWhereAtlas ?? 0;
+  const atlas = nextDoor?.rounds.atlasFound ?? 0;
+  const atlasPlayed = nextDoor?.rounds.atlasPlayed ?? 0;
+  const enough = rounds >= NEXT_DOOR_STAMP_ROUNDS;
+  const ahead = enough && you > atlas;
+  const n = (v: number) => v.toLocaleString("en-US");
+  const counts = `on the ${n(atlasPlayed)} Atlas played, you found ${n(you)}, Atlas ${n(atlas)}`;
+  let note: string | null = null;
+  if (ahead) note = `Over ${n(rounds)} rounds, ${counts}`;
+  else if (enough) {
+    note = `Over ${n(rounds)} rounds, ${counts}. Your map shows your sense of distance.`;
+  } else if (atlasPlayed > 0) note = `So far, ${counts}`;
+  return [
+    {
+      id: "next-door-good-neighbour",
+      group: "next-door",
+      name: "Good neighbour",
+      how: `Find all ${NEXT_DOOR_ROUNDS} neighbours in one whole Next door game`,
+      icon: "🏘️",
+      earned: most >= NEXT_DOOR_ROUNDS,
+      progress: {
+        have: most,
+        need: NEXT_DOOR_ROUNDS,
+        unit: ["neighbour found", "neighbours found"],
+      },
+      note: null,
+    },
+    {
+      id: "next-door-surveyor",
+      group: "next-door",
+      name: "Surveyor",
+      how: `Find more neighbours than Atlas over at least ${NEXT_DOOR_STAMP_ROUNDS} Next door rounds, set against the rounds it played`,
+      icon: "📐",
+      earned: ahead,
+      progress: enough
+        ? null
+        : { have: rounds, need: NEXT_DOOR_STAMP_ROUNDS, unit: ["round played", "rounds played"] },
+      note,
+    },
+  ];
+}
+
 /** Every stamp as the browser's records stand, before what was kept is added in. */
 export function readStamps(sources: StampSources): Stamp[] {
   return [
@@ -1569,6 +1645,7 @@ export function readStamps(sources: StampSources): Stamp[] {
     ...secondStamps(sources),
     ...sameStamps(sources),
     ...findStamps(sources),
+    ...nextDoorStamps(sources),
   ];
 }
 
@@ -1732,6 +1809,22 @@ export function loadFindSources(): FindSources {
   return {
     mostFound: Math.max(loadBestFind(), ...days),
     rounds: findLogTotals(loadFindRounds()),
+  };
+}
+
+/**
+ * What Next door keeps in this browser, for `StampSources.nextDoor`: the most neighbours found in
+ * a whole free game (its best) or a whole day's game, judged again from the places it keeps, and
+ * every round as your sense of distance counts them. A friend's challenge counts toward the
+ * rounds but not Good neighbour, as it never counts toward the best either.
+ */
+export function loadNextDoorSources(): NextDoorSources {
+  const days = Object.values(loadNextDoorDays())
+    .filter((d) => nextDoorDayDone(d))
+    .map((d) => nextDoorScore(nextDoorDayResults(d.taps)));
+  return {
+    mostFound: Math.max(loadBestNextDoor(), ...days),
+    rounds: nextDoorTotals(loadNextDoorRounds()),
   };
 }
 

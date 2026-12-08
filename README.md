@@ -384,6 +384,10 @@ how far the neighbour was taken from the first photo (whole kilometres), which o
 which of the others came from another continent, and both taps (the newest 400 rounds). It shows
 how often you and Atlas found the neighbour when it was under 300 km away, 300 to 1,000 km, and
 further, and how often a photo from another continent drew a tap. Never a photo or a place is kept.
+Stamps has a Next door group: *Good neighbour* for all eight neighbours found in a whole game, free
+or today's, and *Surveyor* for more finds than Atlas over the rounds it played, once at least 40
+rounds are counted in Your sense of distance; a challenge counts toward the rounds but not Good
+neighbour.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

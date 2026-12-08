@@ -1095,8 +1095,17 @@ would have found the neighbour. Still the static site with no accounts.
   totals and every line; component tests for the section, junk storage and miles, and NextDoor
   keeps a round once; e2e on desktop and phone plays two rounds, finds them banded on Your map,
   survives a reload and fits the page; axe on the new section)
-- [ ] Web: Next door stamps: one for a perfect game of eight, and one for out-finding Atlas over at
+- [x] Web: Next door stamps: one for a perfect game of eight, and one for out-finding Atlas over at
   least 40 rounds, in a group on Stamps with progress
+  (`web/src/lib/stamps.ts`: *Good neighbour* takes the most neighbours found of the free game's
+  best (`whereabout:next-door-best`, whole games only) or a whole day's game judged again from its
+  kept places with `nextDoorDayResults`, so a forged verdict can't earn it. *Surveyor* reads Your
+  sense of distance's totals over at least `NEXT_DOOR_STAMP_ROUNDS` (40) rounds and sets your
+  finds against Atlas's on the rounds it played (`foundWhereAtlas` against `atlasFound`), level
+  not ahead. A friend's challenge counts toward the rounds only. No new storage. Unit tests for
+  both stamps, forged counts and the loader; a component test for the group; e2e on desktop and
+  phone plays a perfect game from the Stamps link and finds Good neighbour earned and the rounds
+  counted; the Stamps e2e's seeded day now misses one round so it stays short of Good neighbour)
 
 ## Beyond
 

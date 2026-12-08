@@ -54,6 +54,9 @@ import { EMPTY_BORDERS, recordSameBorders, type BorderTally } from "@/lib/game/s
 import { BEST_FIND_KEY, judgeFindWeights } from "@/lib/game/findCountry";
 import { rememberFindDay, type FindDayTap } from "@/lib/game/findDaily";
 import { findLogTotals, keepFindRound, type FindTally } from "@/lib/game/findMixUps";
+import { BEST_NEXT_DOOR_KEY, type NextDoorResult } from "@/lib/game/nextDoor";
+import { rememberNextDoorDay, type NextDoorDayTap } from "@/lib/game/nextDoorDaily";
+import { keepNextDoorRound, nextDoorTotals, type NextDoorTally } from "@/lib/game/nextDoorSense";
 import {
   EMPTY_TALLY as EMPTY_OVERRULE,
   recordSecondOverrule,
@@ -104,6 +107,7 @@ import {
   loadSecondSources,
   loadSameSources,
   loadFindSources,
+  loadNextDoorSources,
   loadKeptStamps,
   longestFullRun,
   nextStamp,
@@ -214,6 +218,8 @@ describe("readStamps", () => {
       "same-border-guard",
       "find-pathfinder",
       "find-scout",
+      "next-door-good-neighbour",
+      "next-door-surveyor",
     ]);
     expect(stamps.every((s) => !s.earned)).toBe(true);
     // Every id read is one the store accepts.
@@ -1973,6 +1979,136 @@ describe("loadFindSources", () => {
       keepFindRound("FR", COUNTRIES, result);
     }
     expect(loadFindSources().rounds).toEqual({
+      rounds: 2,
+      found: 1,
+      atlasPlayed: 2,
+      atlasFound: 2,
+      foundWhereAtlas: 1,
+    });
+  });
+});
+
+describe("Next door stamps", () => {
+  /** `rounds` rounds, Atlas playing `played` of them; finds on those rounds, yours and its. */
+  const tally = (rounds: number, played: number, you: number, atlas: number): NextDoorTally => ({
+    rounds,
+    found: you,
+    atlasPlayed: played,
+    atlasFound: atlas,
+    foundWhereAtlas: you,
+  });
+  const door = (mostFound: number, rounds: NextDoorTally = nextDoorTotals([])) =>
+    sources({ nextDoor: { mostFound, rounds } });
+
+  it("lists both under Next door, none earned in a fresh browser", () => {
+    const stamps = readStamps(sources()).filter((s) => s.group === "next-door");
+    expect(stamps.map((s) => s.id)).toEqual(["next-door-good-neighbour", "next-door-surveyor"]);
+    expect(stamps.every((s) => !s.earned)).toBe(true);
+    expect(byId(stamps, "next-door-good-neighbour").progress).toEqual({
+      have: 0,
+      need: 8,
+      unit: ["neighbour found", "neighbours found"],
+    });
+    expect(byId(stamps, "next-door-good-neighbour").how).toBe(
+      "Find all 8 neighbours in one whole Next door game",
+    );
+    expect(byId(stamps, "next-door-surveyor").progress).toEqual({
+      have: 0,
+      need: 40,
+      unit: ["round played", "rounds played"],
+    });
+    expect(byId(stamps, "next-door-surveyor").note).toBeNull();
+  });
+
+  it("earns Good neighbour only for all eight found", () => {
+    const short = byId(readStamps(door(7)), "next-door-good-neighbour");
+    expect(short.earned).toBe(false);
+    expect(toGo(short.progress!)).toBe("1 neighbour found to go");
+    const earned = byId(readStamps(door(8)), "next-door-good-neighbour");
+    expect(earned.earned).toBe(true);
+    expect(earned.progress?.have).toBe(8);
+    // A forged count past a game's rounds reads as a whole game, never more.
+    expect(byId(readStamps(door(30)), "next-door-good-neighbour").progress?.have).toBe(8);
+  });
+
+  it("waits for 40 rounds before Surveyor, noting both sides so far", () => {
+    const stamp = byId(readStamps(door(0, tally(39, 30, 25, 20))), "next-door-surveyor");
+    expect(stamp.earned).toBe(false);
+    expect(toGo(stamp.progress!)).toBe("1 round played to go");
+    expect(stamp.note).toBe("So far, on the 30 Atlas played, you found 25, Atlas 20");
+    // No note while Atlas has sat every round out: there is nothing to set you against.
+    expect(byId(readStamps(door(0, tally(3, 0, 2, 0))), "next-door-surveyor").note).toBeNull();
+  });
+
+  it("earns Surveyor once you out-find Atlas over 40 rounds, not when level or behind", () => {
+    const ahead = byId(readStamps(door(0, tally(40, 36, 30, 29))), "next-door-surveyor");
+    expect(ahead.earned).toBe(true);
+    expect(ahead.progress).toBeNull();
+    expect(ahead.note).toBe("Over 40 rounds, on the 36 Atlas played, you found 30, Atlas 29");
+    const level = byId(readStamps(door(0, tally(44, 36, 29, 29))), "next-door-surveyor");
+    expect(level.earned).toBe(false);
+    expect(level.note).toBe(
+      "Over 44 rounds, on the 36 Atlas played, you found 29, Atlas 29. Your map shows your sense of distance.",
+    );
+    expect(byId(readStamps(door(0, tally(40, 36, 20, 29))), "next-door-surveyor").earned).toBe(
+      false,
+    );
+  });
+
+  it("sets you against Atlas only on the rounds it played, not every round you found", () => {
+    // 40 found of 50, but only 10 of the 20 Atlas played, where it found 15.
+    const rounds = { ...tally(50, 20, 10, 15), found: 40 };
+    expect(byId(readStamps(door(0, rounds)), "next-door-surveyor").earned).toBe(false);
+  });
+});
+
+describe("loadNextDoorSources", () => {
+  beforeEach(() => localStorage.clear());
+
+  const AT = { lng: 2.35, lat: 48.85 };
+  // The first of the three is about 110 km away, the others about 560 and 1,110 km.
+  const PLACES = [1, 5, 10].map((d) => ({ lng: 2.35, lat: 48.85 - d }));
+  /** A round with the first of the three nearest; Atlas pinned all four where they were taken. */
+  const tap = (i: number, pick: number): NextDoorDayTap => ({
+    anchor: `a${i}`,
+    ids: [0, 1, 2].map((j) => `r${i}-${j}`),
+    at: AT,
+    places: PLACES,
+    pick,
+    atlas: [AT, ...PLACES],
+  });
+  const allFound = Array.from({ length: 8 }, (_, i) => tap(i, 0));
+
+  it("is empty in a fresh browser", () => {
+    expect(loadNextDoorSources()).toEqual({ mostFound: 0, rounds: nextDoorTotals([]) });
+  });
+
+  it("takes the most of the free best and whole days, judged again, never a half-done day", () => {
+    localStorage.setItem(BEST_NEXT_DOOR_KEY, "6");
+    expect(loadNextDoorSources().mostFound).toBe(6);
+    // A half-done day of finds counts nothing yet.
+    rememberNextDoorDay(TODAY, allFound.slice(0, 7));
+    expect(loadNextDoorSources().mostFound).toBe(6);
+    // A whole day with one round missed is seven, not eight.
+    rememberNextDoorDay("2026-11-08", [...allFound.slice(0, 7), tap(7, 2)]);
+    expect(loadNextDoorSources().mostFound).toBe(7);
+    rememberNextDoorDay("2026-11-09", allFound);
+    expect(loadNextDoorSources().mostFound).toBe(8);
+  });
+
+  it("adds every round from your sense of distance", () => {
+    for (const pick of [0, 1]) {
+      const result: NextDoorResult = {
+        answer: 0,
+        pick,
+        correct: pick === 0,
+        km: [111, 556, 1112],
+        atlas: { index: 0, km: 3 },
+        atlasCorrect: true,
+      };
+      keepNextDoorRound("FR", ["FR", "ES", "IT"], result);
+    }
+    expect(loadNextDoorSources().rounds).toEqual({
       rounds: 2,
       found: 1,
       atlasPlayed: 2,

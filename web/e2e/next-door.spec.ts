@@ -379,3 +379,57 @@ test("each round counts once on Your map's sense of distance, banded by how far 
     page.viewportSize()!.width,
   );
 });
+
+test("a perfect game from Stamps earns Good neighbour, and its rounds count toward Surveyor", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+
+  await page.goto("./stamps");
+  await expect(page.getByRole("heading", { name: "Next door", level: 2 })).toBeVisible();
+  await expect(page.getByTestId("stamp-next-door-good-neighbour")).toHaveAttribute(
+    "data-earned",
+    "false",
+  );
+  await expect(page.getByTestId("stamp-next-door-good-neighbour-progress")).toHaveText(
+    "0 of 8 neighbours found",
+  );
+  await expect(page.getByTestId("stamp-next-door-surveyor-progress")).toHaveText(
+    "0 of 40 rounds played",
+  );
+
+  await page
+    .getByTestId("stamps-next-door-intro")
+    .getByRole("link", { name: "Next door", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/next-door\/?$/);
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  for (let i = 0; i < ROUNDS; i++) {
+    await expect(page.getByText(`Next door: round ${i + 1} of ${ROUNDS}`)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Photo 1" })).toBeEnabled();
+    await page.keyboard.press(String(await answerOnScreen(page)));
+    await expect(card.getByRole("heading")).toHaveText("Next door");
+    await page.keyboard.press("Enter");
+  }
+  await expect(
+    page.getByRole("heading", { name: `${ROUNDS} of ${ROUNDS} rounds right` }),
+  ).toBeVisible();
+
+  await page.goto("./stamps");
+  await expect(page.getByTestId("stamp-next-door-good-neighbour")).toHaveAttribute(
+    "data-earned",
+    "true",
+  );
+  await expect(page.getByTestId("stamp-next-door-surveyor-progress")).toHaveText(
+    `${ROUNDS} of 40 rounds played`,
+  );
+  await expect(page.getByTestId("stamp-next-door-surveyor")).toContainText(
+    /So far, on the \d+ Atlas played, you found \d+, Atlas \d+/,
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+  expect(errors).toEqual([]);
+});
