@@ -332,3 +332,50 @@ test("a broken Next door challenge says so and deals a fresh game", async ({ pag
   await expect(page.getByTestId("next-door-challenge")).toHaveCount(0);
   await expect(page).toHaveURL(/\/next-door\/?$/);
 });
+
+test("each round counts once on Your map's sense of distance, banded by how far the neighbour was", async ({
+  page,
+}) => {
+  await page.goto("./next-door");
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  // Round 1 tapped right, round 2 tapped wrong; note how far each round's neighbour was.
+  const bands: string[] = [];
+  for (const wrong of [false, true]) {
+    await expect(page.getByRole("button", { name: "Photo 1" })).toBeEnabled();
+    const answer = await answerOnScreen(page);
+    const anchor = PLACE.get(
+      (await page.getByTestId("next-door-anchor").getAttribute("data-photo"))!,
+    )!;
+    const near = PLACE.get(
+      (await page.getByTestId(`next-door-photo-${answer}`).getAttribute("data-photo"))!,
+    )!;
+    const d = Math.round(km(anchor, near));
+    bands.push(d < 300 ? "near" : d < 1000 ? "middle" : "far");
+    await page.keyboard.press(String(wrong ? (answer === 1 ? 2 : 1) : answer));
+    await expect(card.getByRole("heading")).toHaveText(wrong ? "Further off" : "Next door");
+    await page.keyboard.press("Enter");
+  }
+
+  await page.goto("./map");
+  const section = page.getByTestId("next-door-sense");
+  await expect(section.getByRole("heading", { name: "Your sense of distance" })).toBeVisible();
+  await expect(page.getByTestId("next-door-sense-line")).toContainText(
+    "Over 2 rounds you found the neighbour 1 time (50%)",
+  );
+  const shown = await page
+    .getByTestId("next-door-band")
+    .evaluateAll((els) =>
+      els.map((e) => [e.getAttribute("data-band"), Number(e.getAttribute("data-rounds"))]),
+    );
+  const expected = ["near", "middle", "far"]
+    .map((b): [string, number] => [b, bands.filter((x) => x === b).length])
+    .filter(([, n]) => n > 0);
+  expect(shown).toEqual(expected);
+  // A reload counts nothing again, and the section fits the page.
+  await page.reload();
+  await expect(page.getByTestId("next-door-sense-line")).toContainText("Over 2 rounds");
+  await section.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+});

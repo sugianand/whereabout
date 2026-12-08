@@ -306,6 +306,17 @@ for (const colorScheme of ["dark", "light"] as const) {
       await expectAccessible(page, "who you mistake for whom");
     });
 
+    // Your sense of distance on Your map after one Next door round.
+    test("your sense of distance passes axe after a Next door round", async ({ page }) => {
+      await page.goto("./next-door");
+      await expect(page.getByRole("button", { name: "Photo 1" })).toBeEnabled();
+      await page.keyboard.press("1");
+      await expect(page.getByTestId("next-door-atlas")).toBeVisible();
+      await page.goto("./map");
+      await expect(page.getByTestId("next-door-sense-line")).toBeVisible();
+      await expectAccessible(page, "your sense of distance");
+    });
+
     // Push your luck's names screen, then its answer over the globe after a banked continent.
     test("push your luck passes axe on its names, its answer and When to stop", async ({
       page,

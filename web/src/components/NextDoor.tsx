@@ -11,6 +11,7 @@ import {
   atlasNextDoorScore,
   dealNextDoor,
   initialNextDoor,
+  judgeNextDoor,
   loadBestNextDoor,
   nextDoorReducer,
   nextDoorScore,
@@ -40,6 +41,7 @@ import {
   rememberNextDoorDay,
   type NextDoorDayTap,
 } from "@/lib/game/nextDoorDaily";
+import { keepNextDoorRound } from "@/lib/game/nextDoorSense";
 import { formatDistance } from "@/lib/geo";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 import { sendShare, type ShareOutcome } from "@/lib/share";
@@ -266,6 +268,22 @@ export default function NextDoor({
         atlasAnchor: anchor!.atlas,
         atlas: shown.map((r) => r!.atlas),
       } as const;
+      // Every round counts once toward your sense of distance on Your map, in any game.
+      const judged = judgeNextDoor(
+        state.rounds[state.index],
+        index,
+        action.anchor,
+        action.places,
+        action.atlasAnchor,
+        action.atlas,
+      );
+      if (judged) {
+        keepNextDoorRound(
+          anchor!.photo.country,
+          shown.map((r) => r!.photo.country),
+          judged,
+        );
+      }
       // Today's taps are kept the moment each is made, so a reload can't take one back.
       if (day) {
         const tap = nextDoorTap(state.rounds[state.index], index, anchor!, shown as GameRecord[]);

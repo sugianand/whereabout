@@ -14,6 +14,7 @@ import {
   dailyNextDoorRounds,
   loadNextDoorDay,
 } from "@/lib/game/nextDoorDaily";
+import { loadNextDoorRounds } from "@/lib/game/nextDoorSense";
 import { formatDistance, haversineKm } from "@/lib/geo";
 import { UNITS_KEY } from "@/lib/units";
 import { bundledGame } from "@/test/deck";
@@ -86,6 +87,24 @@ describe("NextDoor", () => {
     );
     expect(screen.getByText("Right").nextElementSibling).toHaveTextContent("0");
     expect(within(card).getByRole("button", { name: "Next round" })).toHaveFocus();
+  });
+
+  it("keeps each tapped round once for your sense of distance on Your map", async () => {
+    await setup();
+    const { km, answer, atlas } = onScreen();
+    const wrong = answer === 1 ? 2 : 1;
+    fireEvent.click(photoButton(wrong));
+    await screen.findByRole("region");
+    // A second click on the answered round counts nothing more.
+    fireEvent.click(photoButton(answer));
+    expect(loadNextDoorRounds()).toEqual([
+      expect.objectContaining({
+        near: Math.round(km[answer - 1]),
+        answer: answer - 1,
+        pick: wrong - 1,
+        atlas: atlas === null ? null : atlas - 1,
+      }),
+    ]);
   });
 
   it("gives distances in miles when the player picked them", async () => {

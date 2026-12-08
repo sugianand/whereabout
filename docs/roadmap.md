@@ -1081,9 +1081,20 @@ would have found the neighbour. Still the static site with no accounts.
   the outcome words, the message and the head-to-head; component tests for a whole challenge to
   *Send yours back*, two broken links and a free game's link; e2e on desktop and phone plays a
   game, opens its link in a second 320px browser, plays it to the reply, and a broken link)
-- [ ] Web: your sense of distance on Your map: over every Next door round, how often you found the
+- [x] Web: your sense of distance on Your map: over every Next door round, how often you found the
   neighbour by how far away it was (under 300 km, 300 to 1,000 km, further), beside Atlas, and
   how often a decoy from another continent fooled you
+  (`web/src/lib/game/nextDoorSense.ts`: every round is kept once as it is tapped, in a free game,
+  a challenge or today's, as the neighbour's distance in whole km, its position, which other
+  photos came from another continent than the first (by `continentOf`, an unknown continent never
+  counts) and both taps, the newest 400 kept under `whereabout:next-door-rounds`; `nextDoorBands`
+  tallies each band by the neighbour's own distance, `awayDecoys` counts the rounds with a photo
+  from elsewhere and the taps it drew, and `nextDoorVerdict` sets you beside Atlas over the rounds
+  it played, with `foundWhereAtlas` ready for the stamps. Band names follow the player's units.
+  Unit tests for the log over the real deal (no photo id stored), junk, the cap, the bands, the
+  totals and every line; component tests for the section, junk storage and miles, and NextDoor
+  keeps a round once; e2e on desktop and phone plays two rounds, finds them banded on Your map,
+  survives a reload and fits the page; axe on the new section)
 - [ ] Web: Next door stamps: one for a perfect game of eight, and one for out-finding Atlas over at
   least 40 rounds, in a group on Stamps with progress
 

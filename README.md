@@ -379,6 +379,11 @@ your tap in a round was right is read from the friend's own judged round once th
 theirs, and your running tally grows round by round beside theirs. The end shows both rows of taps,
 says who won and offers *Send yours back* and a head-to-head picture. A challenge never counts as a
 best.
+Your map's *Your sense of distance* keeps every Next door round, in any of these games, once, as
+how far the neighbour was taken from the first photo (whole kilometres), which of the three it was,
+which of the others came from another continent, and both taps (the newest 400 rounds). It shows
+how often you and Atlas found the neighbour when it was under 300 km away, 300 to 1,000 km, and
+further, and how often a photo from another continent drew a tap. Never a photo or a place is kept.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down
