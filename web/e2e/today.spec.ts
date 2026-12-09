@@ -290,6 +290,11 @@ test("full days count up on a calendar that fits the screen", async ({ page }) =
           ],
         })),
       });
+      // And How far to the sea? from 2026-12-10 on: six coastal photos called right, level with
+      // Atlas's pins.
+      keep("whereabout:to-the-sea-daily", {
+        calls: [0, 1, 2, 3, 4, 5].map((i) => ({ id: `s${i}`, picked: "coast", km: 3, atlasKm: 4 })),
+      });
     },
     { full: [before(1), before(2)], partly: before(3) },
   );

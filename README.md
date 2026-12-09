@@ -396,6 +396,14 @@ photos within a quarter of a band's edge are left out so no call hangs on a few 
 coastline. Each photo's band is drawn by a fair die, so always calling the coast scores about a
 quarter although most catalog photos are coastal. Atlas plays from the same measure of its own pin.
 Six photos a game, with the best kept in your browser for the Games menu.
+**Today's game** (at `/to-the-sea/daily`, on Today from 2026-12-10) deals everyone the same six
+photos on the same UTC day by the same fair die, one try a day. Each call is kept the moment it is
+made, with the two distances it was judged on, so a reload picks up at the next photo and can't take
+a call back; whether you and Atlas were right is judged again from those rather than read from
+storage, and a kept day resumes only while its photos are the day's in order and every kept distance
+is the page's own. Today sets your right calls against Atlas's for a *Beat Atlas* stamp when Atlas
+pinned every photo, and the share line is your score, a square a photo for you and a row for Atlas
+(🟩 right, 🟨 a band off, 🟥 further off, ⬜ no pin), naming no place or distance.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

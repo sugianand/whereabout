@@ -118,3 +118,102 @@ test("on a 320px phone the photo, the four bands and the answer card fit", async
   await expect(card.getByRole("button", { name: "Next photo" })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("today's How far to the sea? deals the day once, keeps each call through a reload, and shares squares", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const today = new Date().toISOString().slice(0, 10);
+  const photoOnScreen = async () => {
+    const photo = page.getByTestId("sea-photo");
+    await expect(photo).toHaveAttribute("data-photo", /.+/);
+    return photo.getAttribute("data-photo");
+  };
+
+  // The free game links to today's.
+  await page.goto("./to-the-sea");
+  await expect(bandButton(page, "coast")).toBeEnabled();
+  await page.getByRole("link", { name: "Today's game" }).click();
+  await expect(page).toHaveURL(/\/to-the-sea\/daily\/?$/, { timeout: 20_000 });
+  await expect(page.getByText("Today's How far to the sea?", { exact: true })).toBeVisible();
+  await expect(bandButton(page, "coast")).toBeEnabled();
+  const first = await photoOnScreen();
+
+  // Everyone on one day gets the same photos: a fresh player is dealt the same first one.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(bandButton(page, "coast")).toBeEnabled();
+  expect(await photoOnScreen()).toBe(first);
+
+  // Photo 1 called right by key; once called, a reload can't take it back.
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  const truth = await bandOnScreen(page);
+  await page.keyboard.press(String(SEA_BANDS.indexOf(truth) + 1));
+  await expect(card.getByRole("heading")).toHaveText("Correct");
+  await page.reload();
+  await expect(page.getByText("Photo 2 of 6", { exact: true })).toBeVisible();
+  await expect(page.getByText("Best", { exact: true })).toHaveCount(0);
+
+  // The rest: photo 2 wrong, the others right.
+  for (let n = 2; n <= 6; n++) {
+    await expect(page.getByText(`Photo ${n} of 6`, { exact: true })).toBeVisible();
+    const band = await bandOnScreen(page);
+    const pick = n === 2 ? wrongFor(band) : band;
+    await expect(bandButton(page, pick)).toBeEnabled();
+    await bandButton(page, pick).click();
+    await expect(card.getByRole("heading")).toHaveText(n === 2 ? "Wrong" : "Correct");
+    await card.getByRole("button", { name: n === 6 ? "See the results" : "Next photo" }).click();
+  }
+
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText("5 of 6 right");
+  await page.reload();
+  await expect(heading).toHaveText("5 of 6 right");
+  await expect(page.getByText(/The next game is dealt in/)).toBeVisible();
+  await expect(page.getByTestId("sea-row")).toHaveCount(6);
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (t: string) => void ((window as unknown as { sent: string }).sent = t),
+      },
+      configurable: true,
+    });
+  });
+  await page.getByRole("button", { name: "Share today's game" }).click();
+  await expect(page.getByText("Result copied. Paste it anywhere.")).toBeVisible();
+  const sent = await page.evaluate(() => (window as unknown as { sent: string }).sent);
+  // Photo 2 was called a band or more off: yellow or red, the rest green.
+  expect(sent).toMatch(
+    new RegExp(
+      `^Whereabout · How far to the sea\\? · ${today}\\n🌊 5 of 6\\n🟩[🟨🟥]🟩🟩🟩🟩\\n`,
+      "u",
+    ),
+  );
+  expect(sent).toMatch(/\/whereabout\/to-the-sea\/daily\/?$/);
+  expect(await page.evaluate(() => localStorage.getItem("whereabout:to-the-sea-best"))).toBe(null);
+
+  // The result fits a 320px phone.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(page.getByRole("button", { name: "Share today's game" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  expect(errors).toEqual([]);
+});
+
+test("today's How far to the sea? fits a 320px phone, its link to free games on screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("./to-the-sea/daily");
+  await expect(bandButton(page, "far")).toBeEnabled();
+  await expect(page.getByRole("link", { name: "Free games" })).toBeInViewport();
+  for (const band of SEA_BANDS) {
+    const box = (await bandButton(page, band).boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(321);
+    expect(box.y + box.height).toBeLessThanOrEqual(569);
+  }
+  expect((await page.getByTestId("sea-photo").boundingBox())!.height).toBeGreaterThan(150);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

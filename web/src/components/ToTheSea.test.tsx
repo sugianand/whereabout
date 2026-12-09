@@ -13,6 +13,7 @@ import {
 } from "@/lib/game/toTheSea";
 import type { CatalogPhoto } from "@/lib/game/types";
 import { UNITS_KEY } from "@/lib/units";
+import { SEA_DAILY_KEY, dailySeaOrder, loadSeaDay, seaCall } from "@/lib/game/seaDaily";
 import { gameFor } from "@/test/deck";
 
 import ToTheSea from "./ToTheSea";
@@ -85,6 +86,10 @@ describe("ToTheSea", () => {
     ]);
     expect(photo()).toHaveAttribute("data-photo", ORDER[0]);
     expect(screen.getByText("Photo 1 of 6")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Today's game" })).toHaveAttribute(
+      "href",
+      "/to-the-sea/daily",
+    );
     expect(screen.queryByText(/Place /)).toBeNull();
     expect(screen.queryByText(/from the sea:/)).toBeNull();
     // The photo on screen and the next one are all that's fetched.
@@ -181,5 +186,86 @@ describe("ToTheSea", () => {
     const game = gameFor(RECORDS);
     render(<ToTheSea deck={game.deck} sea={{ c1: SEA.c1 }} loadRecords={game.loadRecords} />);
     expect(await screen.findByText("No photos to play yet")).toBeInTheDocument();
+  });
+});
+
+describe("today's ToTheSea", () => {
+  const DAY = "2026-12-10";
+  const now = () => new Date(`${DAY}T15:00:00Z`);
+  const DAY_ORDER = dailySeaOrder(SEA, DAY);
+  const dayTruth = (n: number) => seaBand(SEA[DAY_ORDER[n]].km);
+
+  async function setupDaily() {
+    const game = gameFor(RECORDS);
+    const loadRecords = vi.fn(game.loadRecords);
+    render(
+      <ToTheSea
+        deck={game.deck}
+        sea={SEA}
+        loadRecords={loadRecords}
+        daily
+        now={now}
+        random={() => 0}
+      />,
+    );
+    return { loadRecords };
+  }
+
+  it("deals the day's photos, keeps each call as it's made, and picks up after a reload", async () => {
+    await setupDaily();
+    await waitFor(() => expect(button("inland")).toBeEnabled());
+    expect(photo()).toHaveAttribute("data-photo", DAY_ORDER[0]);
+    expect(screen.getByText("Today's How far to the sea?")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Free games" })).toHaveAttribute("href", "/to-the-sea");
+    expect(screen.queryByText("Best")).toBeNull();
+    fireEvent.click(button(wrongFor(dayTruth(0))));
+    expect(loadSeaDay(DAY)).toEqual({
+      calls: [seaCall(DAY_ORDER[0], wrongFor(dayTruth(0)), SEA[DAY_ORDER[0]])],
+    });
+    cleanup();
+
+    // Back again: the first call stands and play goes on at the second photo.
+    await setupDaily();
+    await waitFor(() => expect(button("inland")).toBeEnabled());
+    expect(photo()).toHaveAttribute("data-photo", DAY_ORDER[1]);
+    expect(screen.getByText("Photo 2 of 6")).toBeInTheDocument();
+    expect(score()).toHaveTextContent("0");
+    for (let n = 1; n < SEA_PHOTOS; n++) {
+      await waitFor(() => expect(photo()).toHaveAttribute("data-photo", DAY_ORDER[n]));
+      await waitFor(() => expect(button("inland")).toBeEnabled());
+      fireEvent.keyDown(window, { key: keyOf(dayTruth(n)) });
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: n === SEA_PHOTOS - 1 ? "See the results" : "Next photo",
+        }),
+      );
+    }
+    expect(
+      await screen.findByRole("heading", { level: 1, name: `${SEA_PHOTOS - 1} of 6 right` }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/How far to the sea\? · today's game · 2026-12-10/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Share today's game" })).toHaveFocus();
+    expect(screen.getAllByTestId("sea-row")).toHaveLength(SEA_PHOTOS);
+    expect(localStorage.getItem(BEST_SEA_KEY)).toBe(null);
+    cleanup();
+
+    // A finished day shows its result, naming its places once their records are in.
+    await setupDaily();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: `${SEA_PHOTOS - 1} of 6 right` }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText(`Place ${DAY_ORDER[0]}`)).toBeInTheDocument();
+  });
+
+  it("starts the day afresh when a kept distance isn't the page's", async () => {
+    const id = DAY_ORDER[0];
+    const forged = { ...seaCall(id, "far", SEA[id]), km: 900 };
+    localStorage.setItem(SEA_DAILY_KEY, JSON.stringify({ [DAY]: { calls: [forged] } }));
+    await setupDaily();
+    await waitFor(() => expect(button("inland")).toBeEnabled());
+    expect(photo()).toHaveAttribute("data-photo", id);
+    expect(screen.getByText("Photo 1 of 6")).toBeInTheDocument();
   });
 });

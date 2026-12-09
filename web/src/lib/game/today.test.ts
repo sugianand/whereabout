@@ -23,6 +23,7 @@ import { rememberSecondDay } from "./secondDaily";
 import { rememberSameDay, type SameDayCall } from "./sameDaily";
 import { rememberFindDay, type FindDayTap } from "./findDaily";
 import { rememberNextDoorDay, type NextDoorDayTap } from "./nextDoorDaily";
+import { rememberSeaDay, type SeaDayCall } from "./seaDaily";
 import { secondRound } from "./secondOpinion";
 import type { PbpResult } from "./photoByPhoto";
 import { hotAtlas, hotPin, hotRound } from "./hotCold";
@@ -470,6 +471,17 @@ const NEXT_DOOR_GAME: NextDoorDayTap[] = Array.from({ length: 8 }, (_, i) => ({
   ],
 }));
 
+/**
+ * A whole How far to the sea? day: six coastal photos called right, and Atlas's pin on the coast
+ * for all but the last, which it put far inland.
+ */
+const SEA_GAME: SeaDayCall[] = Array.from({ length: 6 }, (_, i) => ({
+  id: `s${i}`,
+  picked: "coast",
+  km: 3,
+  atlasKm: i === 5 ? 800 : 4,
+}));
+
 /** Finish one game joined later on `day`, as it writes its own store. */
 const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   "line-up": (day) => rememberLineDay(day, { results: Array<RowResult>(5).fill(ROW) }),
@@ -498,6 +510,7 @@ const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   "same-country": (day) => rememberSameDay(day, SAME_GAME),
   "find-country": (day) => rememberFindDay(day, FIND_GAME),
   "next-door": (day) => rememberNextDoorDay(day, NEXT_DOOR_GAME),
+  "to-the-sea": (day) => rememberSeaDay(day, SEA_GAME),
 };
 
 /** Every daily game finished on `day` but `except`, each as it writes its own store. */
@@ -1030,7 +1043,11 @@ describe("today's Same country? on Today", () => {
 
   it("reads the calls as they're made, and calls the game against Atlas's", () => {
     expect(todayGames("2026-12-04", IDS, AT).some((g) => g.id === "same-country")).toBe(false);
-    expect(game()).toMatchObject({ status: "new", line: "Not started", href: "/same-country/daily" });
+    expect(game()).toMatchObject({
+      status: "new",
+      line: "Not started",
+      href: "/same-country/daily",
+    });
     // A wrong call on the second pair.
     rememberSameDay(DAY_IN, [SAME_GAME[0], { ...SAME_GAME[1], call: true }]);
     expect(game()).toMatchObject({
@@ -1134,6 +1151,54 @@ describe("today's Next door on Today", () => {
 
   it("has a Beat Atlas game of its own", () => {
     expect(VERSUS_GAMES.some((g) => g.id === "next-door")).toBe(true);
+  });
+});
+
+describe("today's How far to the sea? on Today", () => {
+  const DAY_IN = "2026-12-10";
+  const AT = new Date(`${DAY_IN}T12:00:00Z`);
+  const game = () => todayGames(DAY_IN, IDS, AT).find((g) => g.id === "to-the-sea")!;
+
+  it("reads the calls as they're made, and sets the game against Atlas's", () => {
+    expect(todayGames("2026-12-09", IDS, AT).some((g) => g.id === "to-the-sea")).toBe(false);
+    expect(game()).toMatchObject({
+      status: "new",
+      line: "Not started",
+      href: "/to-the-sea/daily",
+    });
+    // A miss on the second photo.
+    rememberSeaDay(DAY_IN, [SEA_GAME[0], { ...SEA_GAME[1], picked: "inland" }]);
+    expect(game()).toMatchObject({
+      status: "going",
+      line: "2 of 6 photos, 1 right",
+      atlas: "2 of 2",
+      versus: null,
+    });
+    finishJoined["to-the-sea"]!(DAY_IN);
+    expect(game()).toMatchObject({
+      status: "done",
+      line: "6 of 6 right",
+      atlas: "5 of 6",
+      versus: { you: 6, atlas: 5, unit: "right", call: "you" },
+    });
+  });
+
+  it("judges the kept calls again, so a stored verdict can't lift the score", () => {
+    rememberSeaDay(
+      DAY_IN,
+      SEA_GAME.map((c) => ({ ...c, km: 900, correct: true }) as SeaDayCall),
+    );
+    expect(game()).toMatchObject({ status: "done", line: "0 of 6 right" });
+  });
+
+  it("sets no score against Atlas's when it didn't pin a photo", () => {
+    const [first, ...rest] = SEA_GAME;
+    rememberSeaDay(DAY_IN, [{ ...first, atlasKm: null }, ...rest]);
+    expect(game()).toMatchObject({ status: "done", atlas: "4 of 5", versus: null });
+  });
+
+  it("has a Beat Atlas game of its own", () => {
+    expect(VERSUS_GAMES.some((g) => g.id === "to-the-sea")).toBe(true);
   });
 });
 

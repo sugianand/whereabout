@@ -9,7 +9,8 @@
  * of Match up (./matchDaily.ts), the pins of Think like Atlas (./thinkDaily.ts) and the names of
  * Photo by photo (./pbpDaily.ts), the runs of Push your luck (./luckDaily.ts), the pins of
  * Second opinion (./secondDaily.ts), the calls of Same country? (./sameDaily.ts), the taps of
- * Find the country (./findDaily.ts) and the taps of Next door (./nextDoorDaily.ts). Which
+ * Find the country (./findDaily.ts), the taps of Next door (./nextDoorDaily.ts) and the calls of
+ * How far to the sea? (./seaDaily.ts). Which
  * fooled Atlas? is a streak game too (./fooledDaily.ts). What a game can't read back counts as
  * not started.
  *
@@ -63,6 +64,8 @@ import { FIND_ROUNDS, atlasFindScore, findScore } from "./findCountry";
 import { findDayResults, loadFindDay } from "./findDaily";
 import { NEXT_DOOR_ROUNDS, atlasNextDoorScore, nextDoorScore } from "./nextDoor";
 import { loadNextDoorDay, nextDoorDayResults } from "./nextDoorDaily";
+import { SEA_PHOTOS, seaTotals } from "./toTheSea";
+import { loadSeaDay, seaDayResults } from "./seaDaily";
 import { HOT_PHOTOS, PHOTO_POINTS, atlasTotal as hotAtlasTotal, hotTotal } from "./hotCold";
 import { loadHotDay } from "./hotDaily";
 import { PAIRS, PAIR_POINTS, atlasTotal, totalPoints } from "./howFar";
@@ -104,7 +107,8 @@ export type TodayGameId =
   | "second-opinion"
   | "same-country"
   | "find-country"
-  | "next-door";
+  | "next-door"
+  | "to-the-sea";
 
 /** One daily game: where it lives, whatever the browser holds. */
 export interface TodayGameInfo {
@@ -340,6 +344,15 @@ export const TODAY_GAMES: readonly TodayGameInfo[] = [
     blurb: "One photo and three more: tap the one taken nearest to it.",
     // The day after it ships, so no day already played gains a game to finish.
     since: "2026-12-08",
+  },
+  {
+    id: "to-the-sea",
+    name: "How far to the sea?",
+    href: "/to-the-sea/daily",
+    icon: "🌊",
+    blurb: "One photo and four bands: how far is it from the sea?",
+    // The UTC day after it ships, so no day already played gains a game to finish.
+    since: "2026-12-10",
   },
 ];
 
@@ -659,6 +672,8 @@ export function todayGames(
         return { ...info, ...findCountry(day) };
       case "next-door":
         return { ...info, ...nextDoor(day) };
+      case "to-the-sea":
+        return { ...info, ...toTheSea(day) };
     }
   });
 }
@@ -783,6 +798,25 @@ function nextDoor(day: string) {
   }
   const line = `${right} of ${NEXT_DOOR_ROUNDS} right`;
   const called = atlas.played === NEXT_DOOR_ROUNDS ? versus(right, atlas.right, "right") : null;
+  return { status: "done" as const, line, atlas: rival, versus: called };
+}
+
+/**
+ * Today's How far to the sea?, against the bands of Atlas's own pins: set side by side only when
+ * Atlas pinned every photo of the day.
+ */
+function toTheSea(day: string) {
+  const results = seaDayResults(loadSeaDay(day)?.calls ?? []);
+  if (results.length === 0)
+    return { status: "new" as const, line: NOT_STARTED, atlas: null, versus: null };
+  const { right, atlasRight, atlasPlayed } = seaTotals(results);
+  const rival = atlasPlayed > 0 ? `${atlasRight} of ${atlasPlayed}` : null;
+  if (results.length < SEA_PHOTOS) {
+    const line = `${results.length} of ${SEA_PHOTOS} photos, ${right} right`;
+    return { status: "going" as const, line, atlas: rival, versus: null };
+  }
+  const line = `${right} of ${SEA_PHOTOS} right`;
+  const called = atlasPlayed === SEA_PHOTOS ? versus(right, atlasRight, "right") : null;
   return { status: "done" as const, line, atlas: rival, versus: called };
 }
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { isShortcut } from "@/lib/controls";
+import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import {
   SEA_BANDS,
@@ -23,12 +24,23 @@ import {
   type SeaMap,
   type SeaResult,
 } from "@/lib/game/toTheSea";
+import {
+  dailySeaOrder,
+  loadSeaDay,
+  rememberSeaDay,
+  seaCall,
+  seaDailyShare,
+  seaDayResults,
+  seaResume,
+  type SeaDayCall,
+} from "@/lib/game/seaDaily";
 import { formatDistance } from "@/lib/geo";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 import type { Units } from "@/lib/units";
 import { useUnits } from "@/lib/useUnits";
 
 import ControlsHelp from "./ControlsHelp";
+import { DailyRunResult } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
 
 type ToTheSeaProps = {
@@ -39,6 +51,13 @@ type ToTheSeaProps = {
   loadRecords?: (ids: string[]) => Promise<GameRecord[]>;
   /** For tests: the randomness that picks each game's seed. */
   random?: () => number;
+  /**
+   * Today's game (src/lib/game/seaDaily.ts): the day's six photos, one try a day, picked back up
+   * after a reload at the first photo not yet called.
+   */
+  daily?: boolean;
+  /** For tests: the clock that picks today's game. */
+  now?: () => Date;
 };
 
 /** 1 to 4 name the bands in the order the buttons show them, from the coast inland. */
@@ -51,21 +70,41 @@ const KEY_BAND: Record<string, SeaBand> = Object.fromEntries(
  * inland. Call how far the spot is from the sea by tapping a band or pressing 1 to 4; the answer
  * lights the spot's own band, with your call and Atlas's pin on it. Six photos a game.
  */
-export default function ToTheSea({ deck, sea, loadRecords, random }: ToTheSeaProps) {
+export default function ToTheSea({
+  deck,
+  sea,
+  loadRecords,
+  random,
+  daily = false,
+  now,
+}: ToTheSeaProps) {
   const [state, dispatch] = useReducer(seaReducer, initialSea);
   const [best, setBest] = useState(0);
   const [bestBeforeGame, setBestBeforeGame] = useState(0);
   const [records, setRecords] = useState<ReadonlyMap<string, GameRecord>>(() => new Map());
   const [error, setError] = useState<string | null>(null);
   const units = useUnits();
+  // The day today's game was dealt for, kept when the clock passes midnight mid-game, and the
+  // calls kept for it so far.
+  const [day, setDay] = useState<string | null>(null);
+  const dayCalls = useRef<SeaDayCall[]>([]);
 
   const start = useCallback(() => {
+    if (daily) {
+      const today = runToday(now?.());
+      const order = dailySeaOrder(sea, today);
+      const kept = seaResume(order, loadSeaDay(today)?.calls, sea);
+      dayCalls.current = kept;
+      setDay(today);
+      dispatch({ type: "start", order, from: seaDayResults(kept) });
+      return;
+    }
     const stored = loadBestSea();
     setBest(stored);
     setBestBeforeGame(stored);
     const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
     dispatch({ type: "start", order: dealSea(sea, seed) });
-  }, [sea, random]);
+  }, [sea, random, daily, now]);
 
   // The game is dealt in the browser after hydration, never at build time.
   useEffect(() => {
@@ -81,9 +120,15 @@ export default function ToTheSea({ deck, sea, loadRecords, random }: ToTheSeaPro
   // The photo being called (or just answered) and the one after it.
   const playing = state.phase === "picking" || state.phase === "answered" ? state : null;
   const index = playing ? playing.results.length - (playing.phase === "answered" ? 1 : 0) : 0;
+  // A finished day read back after a reload wants every photo's record, to name its places.
   const wanted = useMemo(
-    () => (playing ? playing.order.slice(index, index + 2) : []),
-    [playing, index],
+    () =>
+      playing
+        ? playing.order.slice(index, index + 2)
+        : state.phase === "done" && daily
+          ? state.results.map((r) => r.id)
+          : [],
+    [playing, index, state, daily],
   );
   const missing = wanted.filter((id) => !records.has(id)).join(",");
 
@@ -121,6 +166,13 @@ export default function ToTheSea({ deck, sea, loadRecords, random }: ToTheSeaPro
       const entry = sea[record.photo.id];
       if (!entry) return;
       const action = { type: "picked", band, entry } as const;
+      // Today's calls are kept the moment each is made, so a reload can't take one back.
+      if (day) {
+        dayCalls.current = [...dayCalls.current, seaCall(record.photo.id, band, entry)];
+        rememberSeaDay(day, dayCalls.current);
+        dispatch(action);
+        return;
+      }
       const after = seaReducer(state, action);
       // Only a whole game counts as a best.
       if (after.phase === "answered" && after.results.length === after.order.length) {
@@ -128,7 +180,7 @@ export default function ToTheSea({ deck, sea, loadRecords, random }: ToTheSeaPro
       }
       dispatch(action);
     },
-    [state, record, sea],
+    [state, record, sea, day],
   );
 
   // 1 to 4 make the call from the keyboard.
@@ -143,6 +195,12 @@ export default function ToTheSea({ deck, sea, loadRecords, random }: ToTheSeaPro
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [ready, choose]);
+
+  if (state.phase === "done" && day && state.results.length > 0) {
+    return (
+      <DayResult day={day} results={state.results} records={records} units={units} now={now} />
+    );
+  }
 
   if (state.phase === "done") {
     return (
@@ -167,7 +225,7 @@ export default function ToTheSea({ deck, sea, loadRecords, random }: ToTheSeaPro
       className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "picking"}
     >
-      <h1 className="sr-only">{`Whereabout: How far to the sea?, photo ${index + 1} of ${SEA_PHOTOS}`}</h1>
+      <h1 className="sr-only">{`Whereabout: How far to the sea?${daily ? ", today" : ""}, photo ${index + 1} of ${SEA_PHOTOS}`}</h1>
 
       <header className="flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6">
         <div className="min-w-0">
@@ -177,10 +235,18 @@ export default function ToTheSea({ deck, sea, loadRecords, random }: ToTheSeaPro
           >
             Whereabout
           </Link>
-          <p className="mt-1 text-sm text-chalk-dim">How far to the sea? Call the distance.</p>
+          <p className="mt-1 text-sm text-chalk-dim">
+            {daily ? "Today's How far to the sea?" : "How far to the sea? Call the distance."}
+          </p>
           <p className="text-sm text-chalk-dim" aria-live="polite">
             {`Photo ${Math.min(index + 1, SEA_PHOTOS)} of ${SEA_PHOTOS}`}
           </p>
+          <Link
+            href={daily ? "/to-the-sea" : "/to-the-sea/daily"}
+            className="text-sm text-gold underline underline-offset-2 hover:brightness-110"
+          >
+            {daily ? "Free games" : "Today's game"}
+          </Link>
         </div>
         <div className="flex shrink-0 items-start gap-3">
           <GamesMenu screen="to-the-sea" streakHref="/streak" />
@@ -188,10 +254,12 @@ export default function ToTheSea({ deck, sea, loadRecords, random }: ToTheSeaPro
           <dl className="text-right">
             <dt className="text-sm text-chalk-dim">Score</dt>
             <dd className="font-sign tabular text-3xl font-bold leading-none">{totals.right}</dd>
-            <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
-              <dt>Best</dt>
-              <dd className="tabular">{best}</dd>
-            </div>
+            {!daily && (
+              <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
+                <dt>Best</dt>
+                <dd className="tabular">{best}</dd>
+              </div>
+            )}
           </dl>
         </div>
       </header>
@@ -429,22 +497,7 @@ function SeaSummary({
           <p className="mt-1 text-chalk-dim">
             {newBest ? "That's your new best!" : `Your best is ${best} of ${SEA_PHOTOS}.`}
           </p>
-          <ol className="mt-6 space-y-2" aria-label="Your calls">
-            {results.map((r, i) => (
-              <li
-                key={r.id}
-                className="rounded-xl border border-graticule/70 px-3 py-2 text-sm"
-                data-testid="sea-row"
-              >
-                <span className="block text-chalk">
-                  {records.get(r.id)?.photo.place ?? `Photo ${i + 1}`}
-                </span>
-                <span className="block text-chalk-dim">
-                  {`${format(r.km)} from the sea. You: ${SEA_NAME[r.picked]} ${r.correct ? "✓" : "✗"}. Atlas: ${r.atlas === null ? "no pin" : `${SEA_NAME[r.atlas]} ${r.atlas === r.truth ? "✓" : "✗"}`}`}
-                </span>
-              </li>
-            ))}
-          </ol>
+          <SeaRows results={results} records={records} format={format} />
         </>
       )}
       <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -463,5 +516,67 @@ function SeaSummary({
         </Link>
       </div>
     </main>
+  );
+}
+
+/** Each photo's call, in order: where it was, how far from the sea, your call and Atlas's. */
+function SeaRows({
+  results,
+  records,
+  format,
+}: {
+  results: readonly SeaResult[];
+  records: ReadonlyMap<string, GameRecord>;
+  format: (km: number) => string;
+}) {
+  return (
+    <ol className="mt-6 space-y-2" aria-label="Your calls">
+      {results.map((r, i) => (
+        <li
+          key={r.id}
+          className="rounded-xl border border-graticule/70 px-3 py-2 text-sm"
+          data-testid="sea-row"
+        >
+          <span className="block text-chalk">
+            {records.get(r.id)?.photo.place ?? `Photo ${i + 1}`}
+          </span>
+          <span className="block text-chalk-dim">
+            {`${format(r.km)} from the sea. You: ${SEA_NAME[r.picked]} ${r.correct ? "✓" : "✗"}. Atlas: ${r.atlas === null ? "no pin" : `${SEA_NAME[r.atlas]} ${r.atlas === r.truth ? "✓" : "✗"}`}`}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Today's How far to the sea? once its last photo is called, on this visit or an earlier one. */
+function DayResult({
+  day,
+  results,
+  records,
+  units,
+  now,
+}: {
+  day: string;
+  results: readonly SeaResult[];
+  records: ReadonlyMap<string, GameRecord>;
+  units: Units;
+  now?: () => Date;
+}) {
+  const { right, atlasRight, atlasPlayed } = seaTotals(results);
+  const format = (km: number) => formatDistance(km, units);
+  return (
+    <DailyRunResult
+      game="How far to the sea?"
+      day={day}
+      unit="game"
+      headline={`${right} of ${results.length} right`}
+      summary={`${seaVerdict(right, atlasRight)} Atlas pinned ${atlasPlayed} of the ${results.length} photos.`}
+      shareText={(href) => seaDailyShare(day, results, href)}
+      freeHref="/to-the-sea"
+      now={now}
+    >
+      <SeaRows results={results} records={records} format={format} />
+    </DailyRunResult>
   );
 }

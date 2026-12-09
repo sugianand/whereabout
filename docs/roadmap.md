@@ -1135,9 +1135,21 @@ measure of its own pin. Still the static site with no accounts.
   pin, miles and an empty deck; e2e on desktop and phone opens it from the Games menu, plays six
   photos by tap and key to a best shown in the Games menu, presses 1 to 4 from the controls sheet
   and fits a 320px phone; axe on its first screen and the 360px Games menu check)
-- [ ] Web: today's How far to the sea?: the same six photos for everyone each UTC day, one try,
+- [x] Web: today's How far to the sea?: the same six photos for everyone each UTC day, one try,
   kept after every call so a reload resumes it, shared as a square per photo (right, a band off,
   further off, and Atlas's), on Today with a Beat Atlas stamp
+  (`web/src/lib/game/seaDaily.ts`: `dailySeaOrder` is the free game's `dealSea` on a seed hashed
+  from the UTC day; each call is kept under `whereabout:to-the-sea-daily` as the photo, the band
+  and the two distances it was judged on, and judged again with `judgeSea` on every read, so a
+  stored verdict counts for nothing; `seaResume` takes the kept calls only while they are the
+  day's photos in order with the page's own distances, else the day starts afresh; `seaSquare`
+  marks 🟩 right, 🟨 a band off, 🟥 further off, ⬜ no pin. `/to-the-sea/daily` reuses the game
+  with `daily`, no best, links free and daily games both ways and ends in the shared day result.
+  Today lists it from 2026-12-10, against Atlas when it pinned all six, which adds a Beat Atlas
+  stamp. Unit tests for the deal, judging, resume against forged distances and order, the kept
+  shape and the share; Today tests; component tests for a resumed and finished day and a forged
+  one; e2e on desktop and phone plays the day with a reload mid-game, checks the share and fits a
+  320px phone; axe on its first screen)
 - [ ] Web: challenge a friend to How far to the sea?: the same six photos from a link with the
   sender's band on each, shown after yours on each answer, *Send yours back* and a head-to-head
   picture

@@ -206,6 +206,11 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
           ],
         })),
       });
+      // And How far to the sea? from 2026-12-10 on: six coastal photos called right, level with
+      // Atlas's pins.
+      keep("whereabout:to-the-sea-daily", {
+        calls: [0, 1, 2, 3, 4, 5].map((i) => ({ id: `s${i}`, picked: "coast", km: 3, atlasKm: 4 })),
+      });
     },
     { played: [pin("p1", "AU", 900), pin("p2", "NZ", 120), pin("p3", "PF", 3000)], day: yesterday },
   );
