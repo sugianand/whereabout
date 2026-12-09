@@ -34,14 +34,27 @@ import {
   seaResume,
   type SeaDayCall,
 } from "@/lib/game/seaDaily";
+import {
+  SEA_CHALLENGE_PARAM,
+  parseSeaChallenge,
+  seaChallengeLine,
+  seaChallengeScore,
+  seaChallengeText,
+  seaFriendCall,
+  seaFriendWords,
+  seaHeadToHead,
+  type SeaChallenge,
+} from "@/lib/game/seaChallenge";
 import { formatDistance } from "@/lib/geo";
 import { placeholderUrl, sources } from "@/lib/photoSources";
+import { sendShare, type ShareOutcome } from "@/lib/share";
 import type { Units } from "@/lib/units";
 import { useUnits } from "@/lib/useUnits";
 
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
+import { HeadToHeadButton } from "./HeadToHeadButton";
 
 type ToTheSeaProps = {
   deck: Deck;
@@ -64,6 +77,27 @@ type ToTheSeaProps = {
 const KEY_BAND: Record<string, SeaBand> = Object.fromEntries(
   SEA_BANDS.map((band, i) => [String(i + 1), band]),
 );
+
+/** Why a challenge link was set aside for a fresh game. */
+export const SEA_CHALLENGE_NOTICE = {
+  malformed: "That challenge link was cut short, so here's a fresh game instead.",
+  missing: "That challenge's photos aren't in the game any more, so here's a fresh game instead.",
+} as const;
+
+/** Take the challenge out of the address, so a reload deals a fresh game, not the old link. */
+function dropChallengeParam() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has(SEA_CHALLENGE_PARAM)) return;
+  url.searchParams.delete(SEA_CHALLENGE_PARAM);
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+const CHALLENGE_NOTE: Record<ShareOutcome, string> = {
+  shared: "Challenge sent.",
+  copied: "Challenge link copied. Whoever opens it plays these six photos, in the same order.",
+  cancelled: "",
+  failed: "Couldn't copy the link. Your browser blocked the clipboard.",
+};
 
 /**
  * How far to the sea? (src/lib/game/toTheSea.ts): one photo and four bands, from the coast to far
@@ -88,27 +122,47 @@ export default function ToTheSea({
   // calls kept for it so far.
   const [day, setDay] = useState<string | null>(null);
   const dayCalls = useRef<SeaDayCall[]>([]);
+  // A friend's challenge this game answers (src/lib/game/seaChallenge.ts): their six photos and
+  // their band on each, shown once you have made your own call.
+  const [challenge, setChallenge] = useState<SeaChallenge | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const start = useCallback(() => {
-    if (daily) {
-      const today = runToday(now?.());
-      const order = dailySeaOrder(sea, today);
-      const kept = seaResume(order, loadSeaDay(today)?.calls, sea);
-      dayCalls.current = kept;
-      setDay(today);
-      dispatch({ type: "start", order, from: seaDayResults(kept) });
-      return;
-    }
-    const stored = loadBestSea();
-    setBest(stored);
-    setBestBeforeGame(stored);
-    const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
-    dispatch({ type: "start", order: dealSea(sea, seed) });
-  }, [sea, random, daily, now]);
+  /** Deal a game; `fromLink` takes up a challenge the address carries, as the page opens. */
+  const start = useCallback(
+    (fromLink = false) => {
+      if (daily) {
+        const today = runToday(now?.());
+        const order = dailySeaOrder(sea, today);
+        const kept = seaResume(order, loadSeaDay(today)?.calls, sea);
+        dayCalls.current = kept;
+        setDay(today);
+        dispatch({ type: "start", order, from: seaDayResults(kept) });
+        return;
+      }
+      const stored = loadBestSea();
+      setBest(stored);
+      setBestBeforeGame(stored);
+      const value = fromLink
+        ? new URLSearchParams(window.location.search).get(SEA_CHALLENGE_PARAM)
+        : null;
+      const linked = value === null ? null : parseSeaChallenge(value, sea);
+      setNotice(linked && !linked.ok ? SEA_CHALLENGE_NOTICE[linked.reason] : null);
+      if (linked?.ok) {
+        setChallenge(linked.challenge);
+        dispatch({ type: "start", order: linked.challenge.ids });
+        return;
+      }
+      setChallenge(null);
+      dropChallengeParam();
+      const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
+      dispatch({ type: "start", order: dealSea(sea, seed) });
+    },
+    [sea, random, daily, now],
+  );
 
   // The game is dealt in the browser after hydration, never at build time.
   useEffect(() => {
-    const id = requestAnimationFrame(() => start());
+    const id = requestAnimationFrame(() => start(true));
     return () => cancelAnimationFrame(id);
   }, [start]);
 
@@ -174,13 +228,14 @@ export default function ToTheSea({
         return;
       }
       const after = seaReducer(state, action);
-      // Only a whole game counts as a best.
-      if (after.phase === "answered" && after.results.length === after.order.length) {
+      // Only a whole game counts as a best, and never a friend's challenge: its photos may have
+      // been seen before, so it is played for the friend only.
+      if (after.phase === "answered" && after.results.length === after.order.length && !challenge) {
         setBest(rememberSea(seaTotals(after.results).right, after.results.length));
       }
       dispatch(action);
     },
-    [state, record, sea, day],
+    [state, record, sea, day, challenge],
   );
 
   // 1 to 4 make the call from the keyboard.
@@ -208,9 +263,11 @@ export default function ToTheSea({
         results={state.results}
         records={records}
         best={best}
-        newBest={seaTotals(state.results).right > bestBeforeGame}
+        newBest={!challenge && seaTotals(state.results).right > bestBeforeGame}
         units={units}
-        onAgain={start}
+        sea={sea}
+        challenge={challenge}
+        onAgain={() => start()}
       />
     );
   }
@@ -236,7 +293,11 @@ export default function ToTheSea({
             Whereabout
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
-            {daily ? "Today's How far to the sea?" : "How far to the sea? Call the distance."}
+            {daily
+              ? "Today's How far to the sea?"
+              : challenge
+                ? `A friend's challenge: ${seaChallengeScore(challenge, sea)} of ${SEA_PHOTOS} to beat.`
+                : "How far to the sea? Call the distance."}
           </p>
           <p className="text-sm text-chalk-dim" aria-live="polite">
             {`Photo ${Math.min(index + 1, SEA_PHOTOS)} of ${SEA_PHOTOS}`}
@@ -292,6 +353,12 @@ export default function ToTheSea({
         </div>
       )}
 
+      {notice && state.phase === "picking" && results.length === 0 && (
+        <p role="status" className="px-4 pb-2 text-center text-sm text-chalk-dim">
+          {notice}
+        </p>
+      )}
+
       {error && (
         <p role="alert" className="absolute inset-x-4 bottom-4 text-center text-sm text-flare">
           {error}
@@ -305,6 +372,15 @@ export default function ToTheSea({
             result={answered}
             place={record.photo.place}
             atlasTally={[totals.atlasRight, totals.atlasPlayed]}
+            friend={
+              challenge
+                ? {
+                    call: seaFriendCall(challenge, results.length - 1, sea),
+                    right: seaChallengeScore(challenge, sea, results.length),
+                    played: results.length,
+                  }
+                : null
+            }
             units={units}
             onNext={() => dispatch({ type: "next" })}
             nextLabel={last ? "See the results" : "Next photo"}
@@ -367,7 +443,14 @@ function SeaPhoto({
  * The four bands in a row from the coast inland, the spot's own lit, with your call and Atlas's
  * marked under theirs in words, so it reads without colour.
  */
-export function SeaBandRow({ result }: { result: SeaResult }) {
+export function SeaBandRow({
+  result,
+  friend = null,
+}: {
+  result: SeaResult;
+  /** On a friend's challenge: the band they called this photo. */
+  friend?: SeaBand | null;
+}) {
   return (
     <ol
       aria-label="From the coast inland"
@@ -379,6 +462,7 @@ export function SeaBandRow({ result }: { result: SeaResult }) {
         const marks = [
           result.picked === band ? "You" : null,
           result.atlas === band ? "Atlas" : null,
+          friend === band ? "Friend" : null,
         ].filter((m): m is string => m !== null);
         return (
           <li
@@ -411,6 +495,7 @@ function SeaCard({
   result,
   place,
   atlasTally,
+  friend,
   units,
   onNext,
   nextLabel,
@@ -418,6 +503,12 @@ function SeaCard({
   result: SeaResult;
   place: string;
   atlasTally: readonly [number, number];
+  /** On a friend's challenge: their band on this photo and their score so far. */
+  friend: {
+    call: { band: SeaBand; correct: boolean } | null;
+    right: number;
+    played: number;
+  } | null;
   units: Units;
   onNext: () => void;
   nextLabel: string;
@@ -441,10 +532,15 @@ function SeaCard({
       </h2>
       <p className="mt-1 text-chalk">{seaTruthLine(result, format)}</p>
       <p className="text-sm text-chalk-dim">{`${place} · to the nearest coast`}</p>
-      <SeaBandRow result={result} />
+      <SeaBandRow result={result} friend={friend?.call?.band ?? null} />
       <p className="mt-2 text-sm text-chalk-dim">
         {`${seaAtlasLine(result, format)} Atlas this game: ${atlasRight} of ${played}.`}
       </p>
+      {friend?.call && (
+        <p className="text-sm text-chalk-dim" data-testid="sea-friend">
+          {`${seaFriendWords(friend.call)} Your friend so far: ${friend.right} of ${friend.played}.`}
+        </p>
+      )}
       <button
         ref={nextRef}
         type="button"
@@ -463,6 +559,8 @@ function SeaSummary({
   best,
   newBest,
   units,
+  sea,
+  challenge,
   onAgain,
 }: {
   results: readonly SeaResult[];
@@ -470,6 +568,9 @@ function SeaSummary({
   best: number;
   newBest: boolean;
   units: Units;
+  sea: SeaMap;
+  /** The friend's challenge this game answered, if it was one. */
+  challenge: SeaChallenge | null;
   onAgain: () => void;
 }) {
   const none = results.length === 0;
@@ -494,10 +595,22 @@ function SeaSummary({
           <p className="mt-4 text-lg text-chalk">
             {`${seaVerdict(right, atlasRight)} Atlas pinned ${atlasPlayed} of the ${results.length} photos.`}
           </p>
-          <p className="mt-1 text-chalk-dim">
-            {newBest ? "That's your new best!" : `Your best is ${best} of ${SEA_PHOTOS}.`}
-          </p>
-          <SeaRows results={results} records={records} format={format} />
+          {challenge ? (
+            <p className="mt-1 text-chalk" data-testid="sea-challenge-line">
+              {seaChallengeLine(results, challenge, sea)}
+            </p>
+          ) : (
+            <p className="mt-1 text-chalk-dim">
+              {newBest ? "That's your new best!" : `Your best is ${best} of ${SEA_PHOTOS}.`}
+            </p>
+          )}
+          <SeaRows
+            results={results}
+            records={records}
+            format={format}
+            friend={challenge}
+            sea={sea}
+          />
         </>
       )}
       <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -508,8 +621,11 @@ function SeaSummary({
             onClick={onAgain}
             className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
           >
-            Play again
+            {challenge ? "Play a fresh game" : "Play again"}
           </button>
+        )}
+        {results.length === SEA_PHOTOS && (
+          <ChallengeButton results={results} sea={sea} answering={challenge} />
         )}
         <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
           Back to the main game
@@ -519,15 +635,64 @@ function SeaSummary({
   );
 }
 
+/**
+ * Challenge a friend from a whole free game (src/lib/game/seaChallenge.ts): a link to the same
+ * six photos with your band on each. Answering a challenge, it sends one back, with the
+ * head-to-head picture beside it.
+ */
+function ChallengeButton({
+  results,
+  sea,
+  answering,
+}: {
+  results: readonly SeaResult[];
+  sea: SeaMap;
+  answering: SeaChallenge | null;
+}) {
+  const [sent, setSent] = useState("");
+  const text = () => seaChallengeText(results, window.location.href, sea, answering ?? undefined);
+  async function send() {
+    setSent(CHALLENGE_NOTE[await sendShare(text(), navigator)]);
+  }
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="flex flex-wrap gap-x-3 gap-y-2">
+        <button
+          type="button"
+          onClick={send}
+          className="rounded-full border-2 border-gold px-5 py-2.5 font-semibold text-gold transition hover:bg-gold/10"
+        >
+          {answering ? "Send yours back" : "Challenge a friend"}
+        </button>
+        {answering && (
+          <HeadToHeadButton
+            headToHead={seaHeadToHead(results, answering, sea, window.location.href)}
+            replyText={text}
+            onNote={setSent}
+          />
+        )}
+      </span>
+      <span role="status" className={sent ? "mt-1 text-xs text-chalk-dim" : "sr-only"}>
+        {sent}
+      </span>
+    </span>
+  );
+}
+
 /** Each photo's call, in order: where it was, how far from the sea, your call and Atlas's. */
 function SeaRows({
   results,
   records,
   format,
+  friend = null,
+  sea,
 }: {
   results: readonly SeaResult[];
   records: ReadonlyMap<string, GameRecord>;
   format: (km: number) => string;
+  /** On a friend's challenge: their calls, listed beside yours (judged against `sea`). */
+  friend?: SeaChallenge | null;
+  sea?: SeaMap;
 }) {
   return (
     <ol className="mt-6 space-y-2" aria-label="Your calls">
@@ -542,11 +707,18 @@ function SeaRows({
           </span>
           <span className="block text-chalk-dim">
             {`${format(r.km)} from the sea. You: ${SEA_NAME[r.picked]} ${r.correct ? "✓" : "✗"}. Atlas: ${r.atlas === null ? "no pin" : `${SEA_NAME[r.atlas]} ${r.atlas === r.truth ? "✓" : "✗"}`}`}
+            {friend && sea && friendRowPart(friend, i, sea)}
           </span>
         </li>
       ))}
     </ol>
   );
+}
+
+/** ". Friend: Inland ✓", the sender's call on a row of a challenge's end screen. */
+function friendRowPart(c: SeaChallenge, i: number, sea: SeaMap): string {
+  const call = seaFriendCall(c, i, sea);
+  return call ? `. Friend: ${SEA_NAME[call.band]} ${call.correct ? "✓" : "✗"}` : "";
 }
 
 /** Today's How far to the sea? once its last photo is called, on this visit or an earlier one. */

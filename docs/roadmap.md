@@ -1150,9 +1150,19 @@ measure of its own pin. Still the static site with no accounts.
   shape and the share; Today tests; component tests for a resumed and finished day and a forged
   one; e2e on desktop and phone plays the day with a reload mid-game, checks the share and fits a
   320px phone; axe on its first screen)
-- [ ] Web: challenge a friend to How far to the sea?: the same six photos from a link with the
+- [x] Web: challenge a friend to How far to the sea?: the same six photos from a link with the
   sender's band on each, shown after yours on each answer, *Send yours back* and a head-to-head
   picture
+  (`web/src/lib/game/seaChallenge.ts`: the link is the six ids and a digit a band, 1 coast to 4
+  far inland, e.g. `?challenge=<ids>_312441`; `parseSeaChallenge` takes it only as six different
+  own keys of the page's `SeaMap`, else a fresh game with a notice. The sender's score is never
+  carried: `seaFriendCall` judges each digit against the photo's own distance, and
+  `seaChallengeScore` counts it over the photos played so far. The answer card marks *Friend* on
+  the band row with their tally, the end lists both calls a row, and *Send yours back* and the
+  head-to-head picture (`seaHeadToHead`, band names and ticks only) come from the same module; a
+  challenge never sets a best. Unit tests for the link, the judging, the words and the picture;
+  component tests for a whole challenge, broken links and the free game's link; e2e on desktop and
+  phone sends a game, answers it, sends one back and saves the head to head)
 - [ ] Web: your sense of the sea on Your map: over every call, how often you put each band right
   beside Atlas, and whether you lean coastward or inland (the calls a band or more off, by side),
   with a practice game dealt from the band you miss most

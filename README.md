@@ -404,6 +404,13 @@ storage, and a kept day resumes only while its photos are the day's in order and
 is the page's own. Today sets your right calls against Atlas's for a *Beat Atlas* stamp when Atlas
 pinned every photo, and the share line is your score, a square a photo for you and a row for Atlas
 (🟩 right, 🟨 a band off, 🟥 further off, ⬜ no pin), naming no place or distance.
+After a whole free game, *Challenge a friend* sends a link to the same six photos in the same
+order, with your band on each as a digit, 1 on the coast to 4 far inland. The score to beat is not
+in the link: it is worked out from those digits against each photo's own distance in the page, so an
+edited link can't claim calls it didn't get right, and a link naming a photo the game no longer
+deals is set aside for a fresh game. Each answer then shows your friend's band on the row beside
+yours and Atlas's, with their tally so far; the end lists both calls on every photo, says who won
+and offers *Send yours back* and a head-to-head picture. A challenge never counts as a best.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

@@ -14,6 +14,7 @@ import {
 import type { CatalogPhoto } from "@/lib/game/types";
 import { UNITS_KEY } from "@/lib/units";
 import { SEA_DAILY_KEY, dailySeaOrder, loadSeaDay, seaCall } from "@/lib/game/seaDaily";
+import { stubCanvas } from "@/test/canvas";
 import { gameFor } from "@/test/deck";
 
 import ToTheSea from "./ToTheSea";
@@ -267,5 +268,133 @@ describe("today's ToTheSea", () => {
     await waitFor(() => expect(button("inland")).toBeEnabled());
     expect(photo()).toHaveAttribute("data-photo", id);
     expect(screen.getByText("Photo 1 of 6")).toBeInTheDocument();
+  });
+});
+
+describe("a friend's How far to the sea? challenge", () => {
+  // The friend's six, in their order, with c1, i1 and n2 called right and the rest wrong: 3 of 6.
+  const IDS = ["c1", "n1", "i1", "f1", "c2", "n2"];
+  const FRIEND = "c1.n1.i1.f1.c2.n2_113342";
+  const FRIEND_CALLS: SeaBand[] = ["coast", "coast", "inland", "inland", "far", "near"];
+
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  function clipboard() {
+    const box = { sent: "" };
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (t: string) => void (box.sent = t) },
+      configurable: true,
+    });
+    return box;
+  }
+
+  async function linked(value: string) {
+    window.history.replaceState(null, "", `/to-the-sea?challenge=${value}&x=1`);
+    return setup();
+  }
+
+  it("deals the friend's six, shows their band once yours is in, and answers", async () => {
+    await linked(FRIEND);
+    expect(screen.getByText("A friend's challenge: 3 of 6 to beat.")).toBeVisible();
+    const mine: SeaBand[] = [];
+    for (let n = 0; n < SEA_PHOTOS; n++) {
+      await waitFor(() => expect(photo()).toHaveAttribute("data-photo", IDS[n]));
+      await waitFor(() => expect(button("inland")).toBeEnabled());
+      // Nothing of the friend's call shows before yours.
+      expect(screen.queryByTestId("sea-friend")).toBeNull();
+      const truth = seaBand(SEA[IDS[n]].km);
+      // Right on the first four, wrong on the last two.
+      const pick = n < 4 ? truth : wrongFor(truth);
+      mine.push(pick);
+      fireEvent.click(button(pick));
+      const card = await screen.findByRole("region");
+      const theirs = FRIEND_CALLS[n];
+      const so = [true, false, true, false, false, true].slice(0, n + 1).filter(Boolean).length;
+      expect(within(card).getByTestId("sea-friend")).toHaveTextContent(
+        `Your friend called it ${theirs === "coast" ? "on the coast" : theirs === "near" ? "near the sea" : theirs === "far" ? "far inland" : "inland"}${theirs === truth ? ", and got it." : ": wrong."} Your friend so far: ${so} of ${n + 1}.`,
+      );
+      expect(
+        within(card).getByTestId("sea-band").querySelector(`[data-band='${theirs}']`),
+      ).toHaveTextContent("Friend");
+      fireEvent.click(
+        within(card).getByRole("button", {
+          name: n === SEA_PHOTOS - 1 ? "See the results" : "Next photo",
+        }),
+      );
+    }
+    expect(await screen.findByRole("heading", { level: 1, name: "4 of 6" })).toBeInTheDocument();
+    expect(screen.getByTestId("sea-challenge-line")).toHaveTextContent(
+      "You beat your friend's 3 of 6 by 1.",
+    );
+    expect(screen.getAllByTestId("sea-row")[1]).toHaveTextContent("Friend: On the coast ✗");
+    expect(screen.getAllByTestId("sea-row")[2]).toHaveTextContent("Friend: Inland ✓");
+    // A challenge's photos may have been seen, so it is played for the friend only.
+    expect(localStorage.getItem(BEST_SEA_KEY)).toBeNull();
+
+    const box = clipboard();
+    fireEvent.click(screen.getByRole("button", { name: "Send yours back" }));
+    await waitFor(() => expect(screen.getByText(/Challenge link copied/)).toBeInTheDocument());
+    expect(box.sent.split("\n")).toEqual([
+      "Whereabout · How far to the sea?: I called 4 of 6 right. Atlas got 4 of the 6 it pinned.",
+      "That beats your 3. Your turn to find the coast.",
+      `http://localhost:3000/to-the-sea?challenge=${IDS.join(".")}_${mine.map(keyOf).join("")}`,
+    ]);
+
+    // The head to head is drawn photo by photo, with no photo in it.
+    const drawn = stubCanvas();
+    fireEvent.click(screen.getByRole("button", { name: "Share head to head" }));
+    expect(
+      await screen.findByText("Head to head saved. Post it with the link, which is copied too."),
+    ).toBeInTheDocument();
+    expect(drawn.saved).toEqual(["whereabout-how-far-to-the-sea-head-to-head.png"]);
+    expect(drawn.words).toEqual(
+      expect.arrayContaining(["You won", "4 of 6", "3 of 6", "Photo 2", "✗ On the coast"]),
+    );
+    const all = drawn.words.join("\n");
+    for (const id of IDS) expect(all).not.toContain(id);
+    drawn.restore();
+
+    // A fresh game leaves the link behind.
+    fireEvent.click(screen.getByRole("button", { name: "Play a fresh game" }));
+    await waitFor(() =>
+      expect(screen.getByText("How far to the sea? Call the distance.")).toBeVisible(),
+    );
+    expect(window.location.search).toBe("?x=1");
+  });
+
+  it("says when a link is cut short or its photos have gone, and deals a fresh game", async () => {
+    await linked("c1.n1.i1_113");
+    expect(screen.getByText(/That challenge link was cut short/)).toBeVisible();
+    expect(screen.getByText("How far to the sea? Call the distance.")).toBeVisible();
+    expect(photo()).toHaveAttribute("data-photo", ORDER[0]);
+    expect(window.location.search).toBe("?x=1");
+    cleanup();
+    await linked("c1.n1.i1.f1.c2.gone_113342");
+    expect(screen.getByText(/That challenge's photos aren't in the game any more/)).toBeVisible();
+  });
+
+  it("offers a challenge from the end of a whole free game", async () => {
+    await setup();
+    for (let n = 0; n < SEA_PHOTOS; n++) {
+      await waitFor(() => expect(photo()).toHaveAttribute("data-photo", ORDER[n]));
+      await waitFor(() => expect(button("inland")).toBeEnabled());
+      fireEvent.click(button(truthOf(n)));
+      const card = await screen.findByRole("region");
+      expect(within(card).queryByTestId("sea-friend")).toBeNull();
+      fireEvent.click(
+        within(card).getByRole("button", {
+          name: n === SEA_PHOTOS - 1 ? "See the results" : "Next photo",
+        }),
+      );
+    }
+    await screen.findByRole("heading", { level: 1, name: "6 of 6" });
+    expect(screen.queryByRole("button", { name: "Share head to head" })).toBeNull();
+    const box = clipboard();
+    fireEvent.click(screen.getByRole("button", { name: "Challenge a friend" }));
+    await waitFor(() => expect(box.sent).not.toBe(""));
+    expect(box.sent.split("\n")[2]).toBe(
+      `http://localhost:3000/?challenge=${ORDER.join(".")}_${ORDER.map((_, n) => keyOf(truthOf(n))).join("")}`,
+    );
   });
 });
