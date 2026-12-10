@@ -885,10 +885,19 @@ test("any round of a finished game opens again from the summary, and back return
   await expect(page.getByRole("button", { name: "Guess here" })).toHaveCount(0);
   await expect(card.getByRole("button", { name: "Round 4 again" })).toBeFocused();
   if ((page.viewportSize()?.width ?? 1000) < 768) {
-    await page.waitForTimeout(800);
+    // The globe flies back to the round; on CI's software GL the flight can outlast a fixed
+    // pause, so wait for the gold pin to come to rest above the card.
+    await expect
+      .poll(
+        async () => {
+          const cardBox = (await card.boundingBox())!;
+          const pinBox = (await page.locator(".globe-pin--truth").boundingBox())!;
+          return cardBox.y - (pinBox.y + pinBox.height);
+        },
+        { message: "gold pin above the card", timeout: 10_000 },
+      )
+      .toBeGreaterThan(0);
     const cardBox = (await card.boundingBox())!;
-    const pinBox = (await page.locator(".globe-pin--truth").boundingBox())!;
-    expect(pinBox.y + pinBox.height, "gold pin above the card").toBeLessThan(cardBox.y);
     expect(cardBox.height, "card leaves most of the screen to the globe").toBeLessThan(
       page.viewportSize()!.height / 2,
     );
