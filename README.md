@@ -435,6 +435,13 @@ it was judged on, so a reload picks up at the next photo; whether you and Atlas 
 again from those, and a kept day resumes only while its photos and latitudes are the page's own.
 Today sets your right calls against Atlas's for a *Beat Atlas* stamp when Atlas pinned every photo,
 and the share line is your score and a square a photo for you and for Atlas, naming no place.
+After a whole free game, *Challenge a friend* sends a link to the same six photos in the same
+order, with your band on each as a digit, 1 for the tropics to 4 for the high latitudes. The score
+to beat is not in the link: it is worked out from those digits against each photo's own latitude in
+the page, so an edited link can't claim calls it didn't get right, and a link naming a photo the
+game no longer deals is set aside for a fresh game. Each answer then shows your friend's band on the
+row beside yours and Atlas's, with their tally so far; the end lists both calls on every photo, says
+who won and offers *Send yours back* and a head-to-head picture. A challenge never counts as a best.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

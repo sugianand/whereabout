@@ -18,6 +18,7 @@ import {
   loadEquatorDay,
 } from "@/lib/game/equatorDaily";
 import type { CatalogPhoto } from "@/lib/game/types";
+import { stubCanvas } from "@/test/canvas";
 import { gameFor } from "@/test/deck";
 
 import Equator from "./Equator";
@@ -190,5 +191,141 @@ describe("Equator", () => {
       expect(photo()).toHaveAttribute("data-photo", DAY_ORDER[0]);
       expect(screen.getByText("Photo 1 of 6")).toBeInTheDocument();
     });
+  });
+});
+
+describe("a friend's How far from the equator? challenge", () => {
+  // The friend's six, in their order, with t1, m1 and s2 called right and the rest wrong: 3 of 6.
+  const IDS = ["t1", "s1", "m1", "h1", "t2", "s2"];
+  const FRIEND = "t1.s1.m1.h1.t2.s2_113342";
+  const FRIEND_CALLS: LatBand[] = ["tropics", "tropics", "mid", "mid", "high", "subtropics"];
+  const WORDS: Record<LatBand, string> = {
+    tropics: "the tropics",
+    subtropics: "the subtropics",
+    mid: "the mid-latitudes",
+    high: "the high latitudes",
+  };
+
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  function clipboard() {
+    const box = { sent: "" };
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (t: string) => void (box.sent = t) },
+      configurable: true,
+    });
+    return box;
+  }
+
+  async function linked(value: string) {
+    window.history.replaceState(null, "", `/equator?challenge=${value}&x=1`);
+    return setup();
+  }
+
+  it("deals the friend's six, shows their band once yours is in, and answers", async () => {
+    await linked(FRIEND);
+    expect(await screen.findByText("A friend's challenge: 3 of 6 to beat.")).toBeVisible();
+    const mine: LatBand[] = [];
+    for (let n = 0; n < EQUATOR_PHOTOS; n++) {
+      await waitFor(() => expect(photo()).toHaveAttribute("data-photo", IDS[n]));
+      await waitFor(() => expect(button("mid")).toBeEnabled());
+      // Nothing of the friend's call shows before yours.
+      expect(screen.queryByTestId("lat-friend")).toBeNull();
+      const truth = latBand(MAP[IDS[n]].lat);
+      // Right on the first four, wrong on the last two.
+      const pick = n < 4 ? truth : wrongFor(truth);
+      mine.push(pick);
+      fireEvent.click(button(pick));
+      const card = await screen.findByRole("region");
+      const theirs = FRIEND_CALLS[n];
+      const so = [true, false, true, false, false, true].slice(0, n + 1).filter(Boolean).length;
+      expect(within(card).getByTestId("lat-friend")).toHaveTextContent(
+        `Your friend called it ${WORDS[theirs]}${theirs === truth ? ", and got it." : ": wrong."} Your friend so far: ${so} of ${n + 1}.`,
+      );
+      expect(
+        within(card).getByTestId("lat-band").querySelector(`[data-band='${theirs}']`),
+      ).toHaveTextContent("Friend");
+      fireEvent.click(
+        within(card).getByRole("button", {
+          name: n === EQUATOR_PHOTOS - 1 ? "See the results" : "Next photo",
+        }),
+      );
+    }
+    expect(await screen.findByRole("heading", { level: 1, name: "4 of 6" })).toBeInTheDocument();
+    expect(screen.getByTestId("lat-challenge-line")).toHaveTextContent(
+      "You beat your friend's 3 of 6 by 1.",
+    );
+    expect(screen.getAllByTestId("lat-row")[1]).toHaveTextContent("Friend: Tropics ✗");
+    expect(screen.getAllByTestId("lat-row")[2]).toHaveTextContent("Friend: Mid-latitudes ✓");
+    // A challenge's photos may have been seen, so it is played for the friend only.
+    expect(localStorage.getItem(BEST_EQUATOR_KEY)).toBeNull();
+
+    const box = clipboard();
+    fireEvent.click(screen.getByRole("button", { name: "Send yours back" }));
+    await waitFor(() => expect(screen.getByText(/Challenge link copied/)).toBeInTheDocument());
+    expect(box.sent.split("\n")).toEqual([
+      "Whereabout · How far from the equator?: I called 4 of 6 right. Atlas got 4 of the 5 it pinned.",
+      "That beats your 3. Your turn to read the sun.",
+      `http://localhost:3000/equator?challenge=${IDS.join(".")}_${mine.map(keyOf).join("")}`,
+    ]);
+
+    // The head to head is drawn photo by photo, with no photo in it.
+    const drawn = stubCanvas();
+    fireEvent.click(screen.getByRole("button", { name: "Share head to head" }));
+    expect(
+      await screen.findByText("Head to head saved. Post it with the link, which is copied too."),
+    ).toBeInTheDocument();
+    expect(drawn.saved).toEqual(["whereabout-how-far-from-the-equator-head-to-head.png"]);
+    expect(drawn.words).toEqual(
+      expect.arrayContaining(["You won", "4 of 6", "3 of 6", "Photo 2", "✗ Tropics"]),
+    );
+    const all = drawn.words.join("\n");
+    for (const id of IDS) expect(all).not.toContain(id);
+    drawn.restore();
+
+    // A fresh game leaves the link behind.
+    fireEvent.click(screen.getByRole("button", { name: "Play a fresh game" }));
+    await waitFor(() =>
+      expect(screen.getByText("How far from the equator? Call the latitude.")).toBeVisible(),
+    );
+    expect(window.location.search).toBe("?x=1");
+  });
+
+  it("says when a link is cut short or its photos have gone, and deals a fresh game", async () => {
+    await linked("t1.s1.m1_113");
+    expect(await screen.findByText(/That challenge link was cut short/)).toBeVisible();
+    expect(screen.getByText("How far from the equator? Call the latitude.")).toBeVisible();
+    await waitFor(() => expect(photo()).toHaveAttribute("data-photo", ORDER[0]));
+    expect(window.location.search).toBe("?x=1");
+    cleanup();
+    await linked("t1.s1.m1.h1.t2.gone_113342");
+    expect(
+      await screen.findByText(/That challenge's photos aren't in the game any more/),
+    ).toBeVisible();
+  });
+
+  it("offers a challenge from the end of a whole free game", async () => {
+    await setup();
+    for (let n = 0; n < EQUATOR_PHOTOS; n++) {
+      await waitFor(() => expect(photo()).toHaveAttribute("data-photo", ORDER[n]));
+      await waitFor(() => expect(button("mid")).toBeEnabled());
+      fireEvent.click(button(truthOf(n)));
+      const card = await screen.findByRole("region");
+      expect(within(card).queryByTestId("lat-friend")).toBeNull();
+      fireEvent.click(
+        within(card).getByRole("button", {
+          name: n === EQUATOR_PHOTOS - 1 ? "See the results" : "Next photo",
+        }),
+      );
+    }
+    await screen.findByRole("heading", { level: 1, name: "6 of 6" });
+    expect(screen.queryByRole("button", { name: "Share head to head" })).toBeNull();
+    const box = clipboard();
+    fireEvent.click(screen.getByRole("button", { name: "Challenge a friend" }));
+    await waitFor(() => expect(box.sent).not.toBe(""));
+    expect(box.sent.split("\n")[2]).toBe(
+      `http://localhost:3000/?challenge=${ORDER.join(".")}_${ORDER.map((_, n) => keyOf(truthOf(n))).join("")}`,
+    );
   });
 });

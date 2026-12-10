@@ -88,6 +88,112 @@ test("How far from the equator? opens from the Games menu, plays six photos agai
   expect(errors).toEqual([]);
 });
 
+test("a challenge link deals a friend the same six photos, with the sender's band shown after theirs", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (t: string) => void ((window as unknown as { sent: string }).sent = t),
+      },
+      configurable: true,
+    });
+  });
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  const sent = () => page.evaluate(() => (window as unknown as { sent: string }).sent);
+
+  // The sender calls the first two right and the other four wrong: 2 of 6.
+  await page.goto("./equator");
+  const game: string[] = [];
+  const senderCalls: LatBand[] = [];
+  for (let n = 0; n < 6; n++) {
+    const truth = await bandOnScreen(page);
+    game.push((await page.getByTestId("lat-photo").getAttribute("data-photo"))!);
+    const pick = n < 2 ? truth : wrongFor(truth);
+    senderCalls.push(pick);
+    await expect(bandButton(page, pick)).toBeEnabled();
+    await bandButton(page, pick).click();
+    await card.getByRole("button", { name: n === 5 ? "See the results" : "Next photo" }).click();
+  }
+  await expect(page.getByRole("heading", { level: 1, name: "2 of 6" })).toBeVisible();
+  await page.getByRole("button", { name: "Challenge a friend" }).click();
+  await expect(page.getByText(/^Challenge (sent|link copied)/)).toBeVisible();
+  const message = await sent();
+  expect(message).toContain("I called 2 of 6 right.");
+  const link = message.split("\n").at(-1)!;
+  expect(link).toMatch(
+    new RegExp(`/whereabout/equator/?\\?challenge=${game.join("\\.")}_[1-4]{6}$`),
+  );
+
+  // The friend, with nothing kept, gets the same six and calls them all right.
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(link);
+  await expect(page.getByText("A friend's challenge: 2 of 6 to beat.")).toBeVisible();
+  const { width, height } = page.viewportSize()!;
+  for (let n = 0; n < 6; n++) {
+    await expect(page.getByTestId("lat-photo")).toHaveAttribute("data-photo", game[n]);
+    const truth = await bandOnScreen(page);
+    await expect(page.getByTestId("lat-friend")).toHaveCount(0);
+    await expect(bandButton(page, truth)).toBeEnabled();
+    await bandButton(page, truth).click();
+    await expect(card.getByTestId("lat-friend")).toContainText(
+      `Your friend so far: ${Math.min(n + 1, 2)} of ${n + 1}.`,
+    );
+    await expect(
+      card.getByTestId("lat-band").locator(`[data-band='${senderCalls[n]}']`),
+    ).toContainText("Friend");
+    // The card, with the friend's line on it, still fits the screen.
+    const box = (await card.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(height + 1);
+    await card.getByRole("button", { name: n === 5 ? "See the results" : "Next photo" }).click();
+  }
+  await expect(page.getByRole("heading", { level: 1, name: "6 of 6" })).toBeVisible();
+  await expect(page.getByText("You beat your friend's 2 of 6 by 4.")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("whereabout:equator-best"))).toBe(null);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    width,
+  );
+
+  await page.getByRole("button", { name: "Send yours back" }).click();
+  await expect(page.getByText(/^Challenge (sent|link copied)/)).toBeVisible();
+  const reply = await sent();
+  expect(reply).toContain("That beats your 2. Your turn to read the sun.");
+
+  // Head to head: both games drawn as a 1080px picture, saved, with the reply link copied.
+  await page.evaluate(() => ((window as unknown as { sent: string }).sent = ""));
+  const picture = page.getByRole("button", { name: "Share head to head" });
+  const [download] = await Promise.all([page.waitForEvent("download"), picture.click()]);
+  expect(download.suggestedFilename()).toBe("whereabout-how-far-from-the-equator-head-to-head.png");
+  const png = readFileSync((await download.path())!);
+  expect(png.subarray(1, 4).toString()).toBe("PNG");
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1080]);
+  expect(await sent()).toBe(reply);
+  const kept = await page.evaluate(() => localStorage.getItem("whereabout:head-to-head"));
+  expect(JSON.parse(kept!)).toEqual([
+    expect.objectContaining({ game: "How far from the equator?", outcome: "won", you: "6 of 6" }),
+  ]);
+
+  // A fresh game drops the link.
+  await page.getByRole("button", { name: "Play a fresh game" }).click();
+  await expect(page.getByText("How far from the equator? Call the latitude.")).toBeVisible();
+  expect(new URL(page.url()).search).toBe("");
+  expect(errors).toEqual([]);
+});
+
+test("a broken How far from the equator? challenge says so and deals a fresh game", async ({
+  page,
+}) => {
+  await page.goto("./equator?challenge=wm001_123");
+  await expect(page.getByText(/That challenge link was cut short/)).toBeVisible();
+  await expect(page.getByText("How far from the equator? Call the latitude.")).toBeVisible();
+  await expect(bandButton(page, "mid")).toBeEnabled();
+});
+
 test("on a 320px phone the photo, the four bands and the answer card fit", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("./equator");

@@ -35,11 +35,24 @@ import {
   rememberEquatorDay,
   type EquatorDayCall,
 } from "@/lib/game/equatorDaily";
+import {
+  EQUATOR_CHALLENGE_PARAM,
+  equatorChallengeLine,
+  equatorChallengeScore,
+  equatorChallengeText,
+  equatorFriendCall,
+  equatorFriendWords,
+  equatorHeadToHead,
+  parseEquatorChallenge,
+  type EquatorChallenge,
+} from "@/lib/game/equatorChallenge";
 import { placeholderUrl, sources } from "@/lib/photoSources";
+import { sendShare, type ShareOutcome } from "@/lib/share";
 
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
+import { HeadToHeadButton } from "./HeadToHeadButton";
 
 type EquatorProps = {
   deck: Deck;
@@ -62,6 +75,27 @@ type EquatorProps = {
 const KEY_BAND: Record<string, LatBand> = Object.fromEntries(
   LAT_BANDS.map((band, i) => [String(i + 1), band]),
 );
+
+/** Why a challenge link was set aside for a fresh game. */
+export const EQUATOR_CHALLENGE_NOTICE = {
+  malformed: "That challenge link was cut short, so here's a fresh game instead.",
+  missing: "That challenge's photos aren't in the game any more, so here's a fresh game instead.",
+} as const;
+
+/** Take the challenge out of the address, so a reload deals a fresh game, not the old link. */
+function dropChallengeParam() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has(EQUATOR_CHALLENGE_PARAM)) return;
+  url.searchParams.delete(EQUATOR_CHALLENGE_PARAM);
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+const CHALLENGE_NOTE: Record<ShareOutcome, string> = {
+  shared: "Challenge sent.",
+  copied: "Challenge link copied. Whoever opens it plays these six photos, in the same order.",
+  cancelled: "",
+  failed: "Couldn't copy the link. Your browser blocked the clipboard.",
+};
 
 /**
  * How far from the equator? (src/lib/game/equator.ts): one photo and four bands of latitude, from
@@ -86,27 +120,47 @@ export default function Equator({
   // calls kept for it so far.
   const [day, setDay] = useState<string | null>(null);
   const dayCalls = useRef<EquatorDayCall[]>([]);
+  // A friend's challenge this game answers (src/lib/game/equatorChallenge.ts): their six photos
+  // and their band on each, shown once you have made your own call.
+  const [challenge, setChallenge] = useState<EquatorChallenge | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const start = useCallback(() => {
-    if (daily) {
-      const today = runToday(now?.());
-      const order = dailyEquatorOrder(equator, today);
-      const kept = equatorResume(order, loadEquatorDay(today)?.calls, equator);
-      dayCalls.current = kept;
-      setDay(today);
-      dispatch({ type: "start", order, from: equatorDayResults(kept) });
-      return;
-    }
-    const stored = loadBestEquator();
-    setBest(stored);
-    setBestBeforeGame(stored);
-    const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
-    dispatch({ type: "start", order: dealEquator(equator, seed) });
-  }, [equator, random, daily, now]);
+  /** Deal a game; `fromLink` takes up a challenge the address carries, as the page opens. */
+  const start = useCallback(
+    (fromLink = false) => {
+      if (daily) {
+        const today = runToday(now?.());
+        const order = dailyEquatorOrder(equator, today);
+        const kept = equatorResume(order, loadEquatorDay(today)?.calls, equator);
+        dayCalls.current = kept;
+        setDay(today);
+        dispatch({ type: "start", order, from: equatorDayResults(kept) });
+        return;
+      }
+      const stored = loadBestEquator();
+      setBest(stored);
+      setBestBeforeGame(stored);
+      const value = fromLink
+        ? new URLSearchParams(window.location.search).get(EQUATOR_CHALLENGE_PARAM)
+        : null;
+      const linked = value === null ? null : parseEquatorChallenge(value, equator);
+      setNotice(linked && !linked.ok ? EQUATOR_CHALLENGE_NOTICE[linked.reason] : null);
+      if (linked?.ok) {
+        setChallenge(linked.challenge);
+        dispatch({ type: "start", order: linked.challenge.ids });
+        return;
+      }
+      setChallenge(null);
+      dropChallengeParam();
+      const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
+      dispatch({ type: "start", order: dealEquator(equator, seed) });
+    },
+    [equator, random, daily, now],
+  );
 
   // The game is dealt in the browser after hydration, never at build time.
   useEffect(() => {
-    const id = requestAnimationFrame(() => start());
+    const id = requestAnimationFrame(() => start(true));
     return () => cancelAnimationFrame(id);
   }, [start]);
 
@@ -172,13 +226,14 @@ export default function Equator({
         return;
       }
       const after = equatorReducer(state, action);
-      // Only a whole game counts as a best.
-      if (after.phase === "answered" && after.results.length === after.order.length) {
+      // Only a whole game counts as a best, and never a friend's challenge: its photos may have
+      // been seen before, so it is played for the friend only.
+      if (after.phase === "answered" && after.results.length === after.order.length && !challenge) {
         setBest(rememberEquator(equatorTotals(after.results).right, after.results.length));
       }
       dispatch(action);
     },
-    [state, record, equator, day],
+    [state, record, equator, day, challenge],
   );
 
   // 1 to 4 make the call from the keyboard.
@@ -204,8 +259,10 @@ export default function Equator({
         results={state.results}
         records={records}
         best={best}
-        newBest={equatorTotals(state.results).right > bestBeforeGame}
-        onAgain={start}
+        newBest={!challenge && equatorTotals(state.results).right > bestBeforeGame}
+        equator={equator}
+        challenge={challenge}
+        onAgain={() => start()}
       />
     );
   }
@@ -233,7 +290,9 @@ export default function Equator({
           <p className="mt-1 text-sm text-chalk-dim">
             {daily
               ? "Today's How far from the equator?"
-              : "How far from the equator? Call the latitude."}
+              : challenge
+                ? `A friend's challenge: ${equatorChallengeScore(challenge, equator)} of ${EQUATOR_PHOTOS} to beat.`
+                : "How far from the equator? Call the latitude."}
           </p>
           <p className="text-sm text-chalk-dim" aria-live="polite">
             {`Photo ${Math.min(index + 1, EQUATOR_PHOTOS)} of ${EQUATOR_PHOTOS}`}
@@ -289,6 +348,12 @@ export default function Equator({
         </div>
       )}
 
+      {notice && state.phase === "picking" && results.length === 0 && (
+        <p role="status" className="px-4 pb-2 text-center text-sm text-chalk-dim">
+          {notice}
+        </p>
+      )}
+
       {error && (
         <p role="alert" className="absolute inset-x-4 bottom-4 text-center text-sm text-flare">
           {error}
@@ -302,6 +367,15 @@ export default function Equator({
             result={answered}
             place={record.photo.place}
             atlasTally={[totals.atlasRight, totals.atlasPlayed]}
+            friend={
+              challenge
+                ? {
+                    call: equatorFriendCall(challenge, results.length - 1, equator),
+                    right: equatorChallengeScore(challenge, equator, results.length),
+                    played: results.length,
+                  }
+                : null
+            }
             onNext={() => dispatch({ type: "next" })}
             nextLabel={last ? "See the results" : "Next photo"}
           />
@@ -363,7 +437,14 @@ function EquatorPhoto({
  * The four bands in a row from the equator outward, the spot's own lit, with your call and
  * Atlas's marked under theirs in words, so it reads without colour.
  */
-export function LatBandRow({ result }: { result: EquatorResult }) {
+export function LatBandRow({
+  result,
+  friend = null,
+}: {
+  result: EquatorResult;
+  /** On a friend's challenge: the band they called this photo. */
+  friend?: LatBand | null;
+}) {
   return (
     <ol
       aria-label="From the equator outward"
@@ -375,6 +456,7 @@ export function LatBandRow({ result }: { result: EquatorResult }) {
         const marks = [
           result.picked === band ? "You" : null,
           result.atlas === band ? "Atlas" : null,
+          friend === band ? "Friend" : null,
         ].filter((m): m is string => m !== null);
         return (
           <li
@@ -407,12 +489,19 @@ function EquatorCard({
   result,
   place,
   atlasTally,
+  friend,
   onNext,
   nextLabel,
 }: {
   result: EquatorResult;
   place: string;
   atlasTally: readonly [number, number];
+  /** On a friend's challenge: their band on this photo and their score so far. */
+  friend: {
+    call: { band: LatBand; correct: boolean } | null;
+    right: number;
+    played: number;
+  } | null;
   onNext: () => void;
   nextLabel: string;
 }) {
@@ -434,10 +523,15 @@ function EquatorCard({
       </h2>
       <p className="mt-1 text-chalk">{equatorTruthLine(result)}</p>
       <p className="text-sm text-chalk-dim">{place}</p>
-      <LatBandRow result={result} />
+      <LatBandRow result={result} friend={friend?.call?.band ?? null} />
       <p className="mt-2 text-sm text-chalk-dim">
         {`${equatorAtlasLine(result)} Atlas this game: ${atlasRight} of ${played}.`}
       </p>
+      {friend?.call && (
+        <p className="text-sm text-chalk-dim" data-testid="lat-friend">
+          {`${equatorFriendWords(friend.call)} Your friend so far: ${friend.right} of ${friend.played}.`}
+        </p>
+      )}
       <button
         ref={nextRef}
         type="button"
@@ -455,12 +549,17 @@ function EquatorSummary({
   records,
   best,
   newBest,
+  equator,
+  challenge,
   onAgain,
 }: {
   results: readonly EquatorResult[];
   records: ReadonlyMap<string, GameRecord>;
   best: number;
   newBest: boolean;
+  equator: EquatorMap;
+  /** The friend's challenge this game answered, if it was one. */
+  challenge: EquatorChallenge | null;
   onAgain: () => void;
 }) {
   const none = results.length === 0;
@@ -484,10 +583,16 @@ function EquatorSummary({
           <p className="mt-4 text-lg text-chalk">
             {`${equatorVerdict(right, atlasRight)} Atlas pinned ${atlasPlayed} of the ${results.length} photos.`}
           </p>
-          <p className="mt-1 text-chalk-dim">
-            {newBest ? "That's your new best!" : `Your best is ${best} of ${EQUATOR_PHOTOS}.`}
-          </p>
-          <EquatorRows results={results} records={records} />
+          {challenge ? (
+            <p className="mt-1 text-chalk" data-testid="lat-challenge-line">
+              {equatorChallengeLine(results, challenge, equator)}
+            </p>
+          ) : (
+            <p className="mt-1 text-chalk-dim">
+              {newBest ? "That's your new best!" : `Your best is ${best} of ${EQUATOR_PHOTOS}.`}
+            </p>
+          )}
+          <EquatorRows results={results} records={records} friend={challenge} equator={equator} />
         </>
       )}
       <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -498,8 +603,11 @@ function EquatorSummary({
             onClick={onAgain}
             className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
           >
-            Play again
+            {challenge ? "Play a fresh game" : "Play again"}
           </button>
+        )}
+        {results.length === EQUATOR_PHOTOS && (
+          <ChallengeButton results={results} equator={equator} answering={challenge} />
         )}
         <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
           Back to the main game
@@ -509,13 +617,63 @@ function EquatorSummary({
   );
 }
 
+/**
+ * Challenge a friend from a whole free game (src/lib/game/equatorChallenge.ts): a link to the same
+ * six photos with your band on each. Answering a challenge, it sends one back, with the
+ * head-to-head picture beside it.
+ */
+function ChallengeButton({
+  results,
+  equator,
+  answering,
+}: {
+  results: readonly EquatorResult[];
+  equator: EquatorMap;
+  answering: EquatorChallenge | null;
+}) {
+  const [sent, setSent] = useState("");
+  const text = () =>
+    equatorChallengeText(results, window.location.href, equator, answering ?? undefined);
+  async function send() {
+    setSent(CHALLENGE_NOTE[await sendShare(text(), navigator)]);
+  }
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="flex flex-wrap gap-x-3 gap-y-2">
+        <button
+          type="button"
+          onClick={send}
+          className="rounded-full border-2 border-gold px-5 py-2.5 font-semibold text-gold transition hover:bg-gold/10"
+        >
+          {answering ? "Send yours back" : "Challenge a friend"}
+        </button>
+        {answering && (
+          <HeadToHeadButton
+            headToHead={equatorHeadToHead(results, answering, equator, window.location.href)}
+            replyText={text}
+            onNote={setSent}
+          />
+        )}
+      </span>
+      <span role="status" className={sent ? "mt-1 text-xs text-chalk-dim" : "sr-only"}>
+        {sent}
+      </span>
+    </span>
+  );
+}
+
 /** Each photo's call, in order: where it was, its latitude, your call and Atlas's. */
 function EquatorRows({
   results,
   records,
+  friend = null,
+  equator,
 }: {
   results: readonly EquatorResult[];
   records: ReadonlyMap<string, GameRecord>;
+  /** On a friend's challenge: their calls, listed beside yours (judged against `equator`). */
+  friend?: EquatorChallenge | null;
+  equator?: EquatorMap;
 }) {
   return (
     <ol className="mt-6 space-y-2" aria-label="Your calls">
@@ -530,11 +688,18 @@ function EquatorRows({
           </span>
           <span className="block text-chalk-dim">
             {`${formatLat(r.lat)}. You: ${LAT_NAME[r.picked]} ${r.correct ? "✓" : "✗"}. Atlas: ${r.atlas === null ? "no pin" : `${LAT_NAME[r.atlas]} ${r.atlas === r.truth ? "✓" : "✗"}`}`}
+            {friend && equator && friendRowPart(friend, i, equator)}
           </span>
         </li>
       ))}
     </ol>
   );
+}
+
+/** ". Friend: Tropics ✓", the sender's call on a row of a challenge's end screen. */
+function friendRowPart(c: EquatorChallenge, i: number, equator: EquatorMap): string {
+  const call = equatorFriendCall(c, i, equator);
+  return call ? `. Friend: ${LAT_NAME[call.band]} ${call.correct ? "✓" : "✗"}` : "";
 }
 
 /** Today's How far from the equator? once its last photo is called, on this visit or an earlier one. */

@@ -1220,9 +1220,19 @@ bands. Still the static site with no accounts.
   Atlas* stamp when Atlas pinned all six. Unit tests for the deal, storage, resume and share; a
   component test for the day, its resume and a forged day; e2e plays a day through a reload and
   shares it, and checks a 320 px phone)
-- [ ] Web: challenge a friend to How far from the equator?: the same six photos from a link
+- [x] Web: challenge a friend to How far from the equator?: the same six photos from a link
   carrying each band called, the friend's band shown after theirs, *Send yours back* and a
   head-to-head picture
+  (`web/src/lib/game/equatorChallenge.ts`: the link is the six ids and a digit a band, 1 tropics
+  to 4 high latitudes, e.g. `?challenge=<ids>_312441`; `parseEquatorChallenge` takes it only as
+  six different own keys of the page's `EquatorMap`, else a fresh game with a notice. The sender's
+  score is never carried: `equatorFriendCall` judges each digit against the photo's own latitude,
+  and `equatorChallengeScore` counts it over the photos played so far. The answer card marks
+  *Friend* on the band row with their tally, the end lists both calls a row, and *Send yours back*
+  and the head-to-head picture (`equatorHeadToHead`, band names and ticks only) come from the same
+  module; a challenge never sets a best. Unit tests for the link, the judging, the words and the
+  picture; component tests for a whole challenge, broken links and the free game's link; e2e on
+  desktop and phone sends a game, answers it, sends one back and saves the head to head)
 - [ ] Web: your sense of latitude on Your map: over every call, how often you put each band right
   beside Atlas on the same photos, and whether your misses lean toward the equator or the poles
 - [ ] Web: How far from the equator? stamps: one for a whole game right, and one for reading
