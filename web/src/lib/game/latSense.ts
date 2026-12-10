@@ -11,7 +11,16 @@
  * play.
  */
 
-import { LAT_BANDS, type EquatorResult, type LatBand } from "./equator";
+import { seededShuffle } from "./daily";
+import {
+  EQUATOR_PHOTOS,
+  LAT_BANDS,
+  LAT_NAME,
+  latBand,
+  type EquatorMap,
+  type EquatorResult,
+  type LatBand,
+} from "./equator";
 
 export const LAT_CALLS_KEY = "whereabout:latitude-calls";
 
@@ -186,4 +195,75 @@ export function latLeanLine(l: LatLean): string | null {
   if (l.equatorward > l.poleward) return `${head}: you lean toward the equator.`;
   if (l.poleward > l.equatorward) return `${head}: you lean toward the poles.`;
   return `${head}: no lean either way.`;
+}
+
+/** The photos a practice game takes from each of its two bands. */
+export const LAT_PRACTICE_PER_BAND = EQUATOR_PHOTOS / 2;
+
+/** A practice game's two bands: the one you miss most, and the one you most often call it instead. */
+export interface LatPractice {
+  missed: LatBand;
+  instead: LatBand;
+}
+
+/**
+ * The band to practise, or null before any miss: the band whose photos you miss most (ties to the
+ * one you get right least often, then nearer the equator), and the band you most often call it
+ * instead (ties to the nearer band, then nearer the equator).
+ */
+export function latPractice(log: readonly LatCallLog[]): LatPractice | null {
+  const misses = log.filter((c) => c.pick !== c.truth);
+  if (misses.length === 0) return null;
+  const rate = (b: number) => {
+    const of = log.filter((c) => c.truth === b);
+    return of.filter((c) => c.pick === b).length / of.length;
+  };
+  const missedBy = (b: number) => misses.filter((c) => c.truth === b).length;
+  const missed = LAT_BANDS.map((_, i) => i)
+    .filter((b) => missedBy(b) > 0)
+    .sort((a, b) => missedBy(b) - missedBy(a) || rate(a) - rate(b) || a - b)[0];
+  const calledFor = (b: number) => misses.filter((c) => c.truth === missed && c.pick === b).length;
+  const instead = LAT_BANDS.map((_, i) => i)
+    .filter((b) => calledFor(b) > 0)
+    .sort(
+      (a, b) => calledFor(b) - calledFor(a) || Math.abs(a - missed) - Math.abs(b - missed) || a - b,
+    )[0];
+  return { missed: LAT_BANDS[missed], instead: LAT_BANDS[instead] };
+}
+
+/** How many of the deck's photos sit in each band, for whether a practice game can be dealt. */
+export function latBandCounts(map: EquatorMap): Record<LatBand, number> {
+  const counts = Object.fromEntries(LAT_BANDS.map((b) => [b, 0])) as Record<LatBand, number>;
+  for (const { lat } of Object.values(map)) counts[latBand(lat)] += 1;
+  return counts;
+}
+
+/** True when the deck has enough photos in both of a practice's bands to deal it. */
+export function canPractiseLat(counts: Record<LatBand, number>, p: LatPractice): boolean {
+  return counts[p.missed] >= LAT_PRACTICE_PER_BAND && counts[p.instead] >= LAT_PRACTICE_PER_BAND;
+}
+
+/**
+ * A practice game for `seed`: three photos from each of the two bands, shuffled together, so the
+ * call is between the band you miss and the one you take it for. Pure in the seed. Empty when
+ * either band has too few photos.
+ */
+export function dealLatPractice(map: EquatorMap, p: LatPractice, seed: number): string[] {
+  const ids = Object.keys(map).sort();
+  const pile = (band: LatBand, salt: number) =>
+    seededShuffle(
+      ids.filter((id) => latBand(map[id].lat) === band),
+      (seed + salt) >>> 0,
+    ).slice(0, LAT_PRACTICE_PER_BAND);
+  const [a, b] = [pile(p.missed, 0), pile(p.instead, 0x9e3779b9)];
+  if (a.length < LAT_PRACTICE_PER_BAND || b.length < LAT_PRACTICE_PER_BAND) return [];
+  return seededShuffle([...a, ...b], (seed ^ 0x85ebca6b) >>> 0);
+}
+
+/** A band in a sentence: "the tropics", "the mid-latitudes". */
+export const latBandWords = (band: LatBand) => `the ${LAT_NAME[band].toLowerCase()}`;
+
+/** "Six photos, three from the high latitudes and three from the mid-latitudes: …" */
+export function latPracticeLine(p: LatPractice): string {
+  return `Six photos, three from ${latBandWords(p.missed)} and three from ${latBandWords(p.instead)}: the band you miss most and the one you call it instead.`;
 }

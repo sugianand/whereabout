@@ -47,7 +47,14 @@ import {
   parseEquatorChallenge,
   type EquatorChallenge,
 } from "@/lib/game/equatorChallenge";
-import { keepLatCall } from "@/lib/game/latSense";
+import {
+  dealLatPractice,
+  keepLatCall,
+  latBandWords,
+  latPractice,
+  loadLatCalls,
+  type LatPractice,
+} from "@/lib/game/latSense";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 import { sendShare, type ShareOutcome } from "@/lib/share";
 
@@ -69,6 +76,11 @@ type EquatorProps = {
    * up after a reload at the first photo not yet called.
    */
   daily?: boolean;
+  /**
+   * A practice game (src/lib/game/latSense.ts): three photos from the band you miss most and three
+   * from the one you call it instead, dealt from the calls this browser keeps. Never a best.
+   */
+  practice?: boolean;
   /** For tests: the clock that picks today's game. */
   now?: () => Date;
 };
@@ -111,6 +123,7 @@ export default function Equator({
   loadRecords,
   random,
   daily = false,
+  practice = false,
   now,
 }: EquatorProps) {
   const [state, dispatch] = useReducer(equatorReducer, initialEquator);
@@ -126,6 +139,8 @@ export default function Equator({
   // and their band on each, shown once you have made your own call.
   const [challenge, setChallenge] = useState<EquatorChallenge | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // A practice game's two bands, as it was dealt.
+  const [practising, setPractising] = useState<LatPractice | null>(null);
 
   /** Deal a game; `fromLink` takes up a challenge the address carries, as the page opens. */
   const start = useCallback(
@@ -137,6 +152,14 @@ export default function Equator({
         dayCalls.current = kept;
         setDay(today);
         dispatch({ type: "start", order, from: equatorDayResults(kept) });
+        return;
+      }
+      if (practice) {
+        // Dealt from what this browser keeps now, so a game after a practice one follows it.
+        const bands = latPractice(loadLatCalls());
+        const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
+        setPractising(bands);
+        dispatch({ type: "start", order: bands ? dealLatPractice(equator, bands, seed) : [] });
         return;
       }
       const stored = loadBestEquator();
@@ -157,7 +180,7 @@ export default function Equator({
       const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
       dispatch({ type: "start", order: dealEquator(equator, seed) });
     },
-    [equator, random, daily, now],
+    [equator, random, daily, practice, now],
   );
 
   // The game is dealt in the browser after hydration, never at build time.
@@ -232,12 +255,17 @@ export default function Equator({
       const after = equatorReducer(state, action);
       // Only a whole game counts as a best, and never a friend's challenge: its photos may have
       // been seen before, so it is played for the friend only.
-      if (after.phase === "answered" && after.results.length === after.order.length && !challenge) {
+      if (
+        after.phase === "answered" &&
+        after.results.length === after.order.length &&
+        !challenge &&
+        !practice
+      ) {
         setBest(rememberEquator(equatorTotals(after.results).right, after.results.length));
       }
       dispatch(action);
     },
-    [state, record, equator, day, challenge],
+    [state, record, equator, day, challenge, practice],
   );
 
   // 1 to 4 make the call from the keyboard.
@@ -263,9 +291,10 @@ export default function Equator({
         results={state.results}
         records={records}
         best={best}
-        newBest={!challenge && equatorTotals(state.results).right > bestBeforeGame}
+        newBest={!challenge && !practice && equatorTotals(state.results).right > bestBeforeGame}
         equator={equator}
         challenge={challenge}
+        practice={practice ? practising : undefined}
         onAgain={() => start()}
       />
     );
@@ -281,7 +310,7 @@ export default function Equator({
       className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "picking"}
     >
-      <h1 className="sr-only">{`Whereabout: How far from the equator?${daily ? ", today" : ""}, photo ${index + 1} of ${EQUATOR_PHOTOS}`}</h1>
+      <h1 className="sr-only">{`Whereabout: How far from the equator?${daily ? ", today" : practice ? ", practice" : ""}, photo ${index + 1} of ${EQUATOR_PHOTOS}`}</h1>
 
       <header className="flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6">
         <div className="min-w-0">
@@ -296,16 +325,18 @@ export default function Equator({
               ? "Today's How far from the equator?"
               : challenge
                 ? `A friend's challenge: ${equatorChallengeScore(challenge, equator)} of ${EQUATOR_PHOTOS} to beat.`
-                : "How far from the equator? Call the latitude."}
+                : practising
+                  ? `Practice: ${latBandWords(practising.missed)} or ${latBandWords(practising.instead)}?`
+                  : "How far from the equator? Call the latitude."}
           </p>
           <p className="text-sm text-chalk-dim" aria-live="polite">
             {`Photo ${Math.min(index + 1, EQUATOR_PHOTOS)} of ${EQUATOR_PHOTOS}`}
           </p>
           <Link
-            href={daily ? "/equator" : "/equator/daily"}
+            href={daily || practice ? "/equator" : "/equator/daily"}
             className="text-sm text-gold underline underline-offset-2 hover:brightness-110"
           >
-            {daily ? "Free games" : "Today's game"}
+            {daily || practice ? "Free games" : "Today's game"}
           </Link>
         </div>
         <div className="flex shrink-0 items-start gap-3">
@@ -314,7 +345,7 @@ export default function Equator({
           <dl className="text-right">
             <dt className="text-sm text-chalk-dim">Score</dt>
             <dd className="font-sign tabular text-3xl font-bold leading-none">{totals.right}</dd>
-            {!daily && (
+            {!daily && !practice && (
               <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
                 <dt>Best</dt>
                 <dd className="tabular">{best}</dd>
@@ -555,6 +586,7 @@ function EquatorSummary({
   newBest,
   equator,
   challenge,
+  practice,
   onAgain,
 }: {
   results: readonly EquatorResult[];
@@ -564,6 +596,8 @@ function EquatorSummary({
   equator: EquatorMap;
   /** The friend's challenge this game answered, if it was one. */
   challenge: EquatorChallenge | null;
+  /** A practice game's two bands, or null when there was nothing to practise; unset otherwise. */
+  practice?: LatPractice | null;
   onAgain: () => void;
 }) {
   const none = results.length === 0;
@@ -574,13 +608,23 @@ function EquatorSummary({
   }, []);
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-6 py-16">
-      <p className="text-sm text-gold">How far from the equator?</p>
+      <p className="text-sm text-gold">
+        {practice ? "How far from the equator?, practice" : "How far from the equator?"}
+      </p>
       <h1 className="mt-2 font-sign text-5xl font-extrabold leading-none tracking-tight">
-        {none ? "No photos to play yet" : `${right} of ${results.length}`}
+        {none
+          ? practice === null
+            ? "Nothing to practise yet"
+            : "No photos to play yet"
+          : `${right} of ${results.length}`}
       </h1>
       {none ? (
         <p className="mt-4 text-lg text-chalk-dim">
-          How far from the equator? needs photos from at least two bands of latitude to deal a game.
+          {practice === null
+            ? "A practice game is dealt from the band you miss most. Miss a call in How far from the equator? first."
+            : practice
+              ? `There aren't enough photos from ${latBandWords(practice.missed)} and ${latBandWords(practice.instead)} to deal a practice game.`
+              : "How far from the equator? needs photos from at least two bands of latitude to deal a game."}
         </p>
       ) : (
         <>
@@ -590,6 +634,10 @@ function EquatorSummary({
           {challenge ? (
             <p className="mt-1 text-chalk" data-testid="lat-challenge-line">
               {equatorChallengeLine(results, challenge, equator)}
+            </p>
+          ) : practice ? (
+            <p className="mt-1 text-chalk-dim">
+              {`A practice game of photos from ${latBandWords(practice.missed)} and ${latBandWords(practice.instead)}: it never counts as a best.`}
             </p>
           ) : (
             <p className="mt-1 text-chalk-dim">
@@ -610,8 +658,16 @@ function EquatorSummary({
             {challenge ? "Play a fresh game" : "Play again"}
           </button>
         )}
-        {results.length === EQUATOR_PHOTOS && (
+        {results.length === EQUATOR_PHOTOS && practice === undefined && (
           <ChallengeButton results={results} equator={equator} answering={challenge} />
+        )}
+        {none && practice !== undefined && (
+          <Link
+            href="/equator"
+            className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+          >
+            Play How far from the equator?
+          </Link>
         )}
         <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
           Back to the main game

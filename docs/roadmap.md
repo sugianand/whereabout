@@ -1253,6 +1253,30 @@ bands. Still the static site with no accounts.
   and finds Sun reader earned and the calls counted; the Stamps e2e's seeded day now misses one
   call so it stays short of Sun reader)
 
+## Milestone 40 — Practise the bands, and North or south?
+
+How far from the equator? gets the practice game the sea already has, its answer draws how far
+off a call was, and a quick streak game asks the plainest latitude question of all: which side of
+the equator. Still the static site with no accounts.
+
+- [x] Web: a practice game of How far from the equator? dealt from the band you miss most, linked
+  from Your sense of latitude
+  (`latPractice` picks the band you miss most, ties to the worse rate, then toward the equator, and
+  the band you most often call it instead, ties to the nearer; `dealLatPractice` deals three from
+  each, shuffled together, at `/equator/practice`, offered on Your map only when the deck has three
+  in both. A practice game keeps no best and offers no challenge, and says so when there is
+  nothing to practise. Unit tests for the pick, the ties and the deal; component tests for the
+  link and a whole practice game; e2e on desktop and phone follows the link from Your map and plays
+  it; axe on its screen)
+- [ ] Web: How far from the equator?'s answer draws a pole-to-pole strip with the band edges, the
+  photo's latitude and Atlas's pin's on it, so how far off a call was reads at a glance on a phone
+- [ ] Web: North or south?: one photo at a time, call the hemisphere it was taken in, a run ending
+  at the first miss with the best streak kept in the browser, Atlas's call from its own pin
+- [ ] Web: today's North or south?: the same photos for everyone each UTC day, one try, kept
+  through a reload, a share line of squares spoiling no place, on Today
+- [ ] Web: North or south? on Your map and Stamps: how often you and Atlas call each hemisphere,
+  and a stamp for a long streak
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

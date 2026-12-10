@@ -86,6 +86,7 @@ const FIRST_SCREENS = [
   "./to-the-sea/daily",
   "./equator/daily",
   "./to-the-sea/practice",
+  "./equator/practice",
   "./name-country",
   "./line-up",
   "./close-up",

@@ -446,6 +446,10 @@ Your map's *Your sense of latitude* keeps every How far from the equator? call, 
 games, once, as three band numbers: the photo's own band, yours and the one Atlas's pin lay in (the
 newest 400 calls). It shows how often you and Atlas put each band right, and whether your misses
 lean toward the equator or toward the poles. Never a photo, a place or a latitude is kept.
+Once you have missed a call, *Practise the band you miss* (at `/equator/practice`) deals six photos,
+three from the band of latitude you miss most and three from the band you most often call it
+instead, shuffled together; it is offered only when the deck has three photos in each, and never
+counts as a best.
 Stamps has a How far from the equator? group: *Sun reader* for all six photos called right in a
 whole game, free or today's, and *Navigator* for more right than Atlas over the photos it pinned,
 once at least 40 calls are counted in Your sense of latitude; a challenge counts toward the calls but

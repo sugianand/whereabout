@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { LAT_NAME, latSpan } from "@/lib/game/equator";
+import { LAT_NAME, latSpan, type LatBand } from "@/lib/game/equator";
 import {
+  canPractiseLat,
   latBandLine,
   latLean,
   latLeanLine,
+  latPractice,
+  latPracticeLine,
   latSenseBands,
   latSenseLine,
   latSenseTotals,
@@ -28,7 +31,7 @@ const width = (n: number, of: number) => `${of === 0 ? 0 : Math.round((n / of) *
  * (`lib/game/latSense.ts`). Read after mount, so the static page never guesses at it; nothing
  * shows until a call has been made.
  */
-export default function LatSense() {
+export default function LatSense({ counts }: { counts: Record<LatBand, number> }) {
   const [log, setLog] = useState<LatCallLog[] | null>(null);
 
   useEffect(() => {
@@ -41,6 +44,7 @@ export default function LatSense() {
   const totals = latSenseTotals(log);
   const verdict = latSenseVerdict(totals);
   const lean = latLeanLine(latLean(log));
+  const practice = latPractice(log);
 
   return (
     <section className="mt-12" aria-labelledby="lat-sense-heading" data-testid="lat-sense">
@@ -104,7 +108,21 @@ export default function LatSense() {
           {lean}
         </p>
       )}
-      <div className="mt-4 flex flex-wrap gap-3">
+      <div className="mt-4 flex flex-wrap items-start gap-3">
+        {practice && canPractiseLat(counts, practice) && (
+          <span className="flex max-w-md flex-col gap-1">
+            <Link
+              href="/equator/practice"
+              className="self-start rounded-full bg-gold px-4 py-2 font-semibold text-ocean-deep transition hover:brightness-110"
+              aria-describedby="lat-practice-line"
+            >
+              Practise the band you miss
+            </Link>
+            <span id="lat-practice-line" className="text-sm text-chalk-dim">
+              {latPracticeLine(practice)}
+            </span>
+          </span>
+        )}
         <Link href="/equator" className={LINK}>
           Play How far from the equator?
         </Link>

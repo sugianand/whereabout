@@ -240,6 +240,51 @@ test("each call counts once on Your map's sense of latitude, by the photo's band
   );
 });
 
+test("Your map's practice link deals three photos from the band you miss most and three from the one you call it", async ({
+  page,
+}) => {
+  // The high latitudes, twice called the mid-latitudes.
+  await page.addInitScript(() => {
+    if (localStorage.getItem("whereabout:latitude-calls")) return;
+    localStorage.setItem(
+      "whereabout:latitude-calls",
+      JSON.stringify([
+        { truth: 3, pick: 2, atlas: 3 },
+        { truth: 3, pick: 2, atlas: null },
+      ]),
+    );
+  });
+  await page.goto("./map");
+  await expect(page.getByTestId("lat-sense-lean")).toContainText("you lean toward the equator.");
+  await page
+    .getByTestId("lat-sense")
+    .getByRole("link", { name: "Practise the band you miss" })
+    .click();
+  await expect(page.getByText("Practice: the high latitudes or the mid-latitudes?")).toBeVisible();
+  const { width } = page.viewportSize()!;
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  const seen: LatBand[] = [];
+  for (let n = 0; n < 6; n++) {
+    await expect(page.getByText(`Photo ${n + 1} of 6`, { exact: true })).toBeVisible();
+    const truth = await bandOnScreen(page);
+    seen.push(truth);
+    await expect(bandButton(page, truth)).toBeEnabled();
+    await bandButton(page, truth).click();
+    await expect(card.getByRole("heading")).toHaveText("Correct");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    await card.getByRole("button", { name: n === 5 ? "See the results" : "Next photo" }).click();
+  }
+  expect(seen.filter((b) => b === "high")).toHaveLength(3);
+  expect(seen.filter((b) => b === "mid")).toHaveLength(3);
+  await expect(page.getByRole("heading", { level: 1, name: "6 of 6" })).toBeVisible();
+  await expect(page.getByText(/it never counts as a best\.$/)).toBeVisible();
+  // A practice game sets no best for free games.
+  await page.goto("./equator");
+  await expect(page.getByText("Best").locator("xpath=following-sibling::dd")).toHaveText("0");
+});
+
 test("on a 320px phone the photo, the four bands and the answer card fit", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("./equator");

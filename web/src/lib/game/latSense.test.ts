@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { judgeEquator } from "./equator";
+import { judgeEquator, latBand, type EquatorMap } from "./equator";
 import {
+  LAT_PRACTICE_PER_BAND,
+  canPractiseLat,
+  dealLatPractice,
+  latBandCounts,
+  latPractice,
+  latPracticeLine,
   LAT_CALLS_KEY,
   MAX_LAT_LOG,
   keepLatCall,
@@ -122,5 +128,72 @@ describe("reading the calls", () => {
     expect(latSenseVerdict(none)).toBeNull();
     expect(latBandLine(none)).toBe("You 1 of 1 (100%); Atlas sat it out.");
     expect(latBandLine(t)).toBe("You 2 of 5 (40%), Atlas 3 of 4 (75%).");
+  });
+});
+
+describe("the practice game", () => {
+  it("picks the band you miss most and the band you most often call it instead", () => {
+    expect(latPractice([])).toBeNull();
+    expect(latPractice([call(1, 1, null), call(2, 2, 2)])).toBeNull();
+    // The high latitudes are missed twice, most often taken for the mid-latitudes.
+    expect(
+      latPractice([call(3, 2, null), call(3, 2, null), call(3, 0, null), call(0, 1, null)]),
+    ).toEqual({ missed: "high", instead: "mid" });
+  });
+
+  it("breaks ties by the worse rate, then the nearer band, then toward the equator", () => {
+    // One miss each, but the tropics are right half the time and the mid-latitudes never.
+    expect(latPractice([call(0, 1, null), call(0, 0, null), call(2, 3, null)])).toEqual({
+      missed: "mid",
+      instead: "high",
+    });
+    // The subtropics called the high latitudes once and the tropics once: the nearer band wins.
+    expect(latPractice([call(1, 3, null), call(1, 0, null)])).toEqual({
+      missed: "subtropics",
+      instead: "tropics",
+    });
+    // The mid-latitudes called high once and subtropical once: both a band off, so equatorward.
+    expect(latPractice([call(2, 3, null), call(2, 1, null)])).toEqual({
+      missed: "mid",
+      instead: "subtropics",
+    });
+  });
+
+  const MAP: EquatorMap = Object.fromEntries([
+    ...[1, -5, 10, 20].map((lat) => [`t${lat}`, { lat, atlasLat: null }]),
+    ...[27, -30, 33].map((lat) => [`s${lat}`, { lat, atlasLat: 40 }]),
+    ...[45, -50].map((lat) => [`m${lat}`, { lat, atlasLat: null }]),
+  ]);
+
+  it("counts each band's photos, north and south alike, and can deal only with three in both", () => {
+    const counts = latBandCounts(MAP);
+    expect(counts).toEqual({ tropics: 4, subtropics: 3, mid: 2, high: 0 });
+    expect(canPractiseLat(counts, { missed: "tropics", instead: "subtropics" })).toBe(true);
+    expect(canPractiseLat(counts, { missed: "subtropics", instead: "mid" })).toBe(false);
+  });
+
+  it("deals three from each band, shuffled together, the same for the same seed", () => {
+    const p = { missed: "subtropics", instead: "tropics" } as const;
+    for (const seed of [0, 1, 77, 2 ** 31]) {
+      const order = dealLatPractice(MAP, p, seed);
+      expect(order).toHaveLength(2 * LAT_PRACTICE_PER_BAND);
+      expect(new Set(order).size).toBe(order.length);
+      const bands = order.map((id) => latBand(MAP[id].lat));
+      expect(bands.filter((b) => b === "subtropics")).toHaveLength(LAT_PRACTICE_PER_BAND);
+      expect(bands.filter((b) => b === "tropics")).toHaveLength(LAT_PRACTICE_PER_BAND);
+      expect(dealLatPractice(MAP, p, seed)).toEqual(order);
+    }
+    // Not always the missed band first.
+    const firsts = new Set(
+      Array.from({ length: 20 }, (_, seed) => latBand(MAP[dealLatPractice(MAP, p, seed)[0]].lat)),
+    );
+    expect(firsts).toEqual(new Set(["subtropics", "tropics"]));
+    expect(dealLatPractice(MAP, { missed: "mid", instead: "subtropics" }, 0)).toEqual([]);
+  });
+
+  it("words the practice link", () => {
+    expect(latPracticeLine({ missed: "high", instead: "mid" })).toBe(
+      "Six photos, three from the high latitudes and three from the mid-latitudes: the band you miss most and the one you call it instead.",
+    );
   });
 });

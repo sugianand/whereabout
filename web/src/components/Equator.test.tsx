@@ -17,7 +17,7 @@ import {
   equatorCall,
   loadEquatorDay,
 } from "@/lib/game/equatorDaily";
-import { loadLatCalls } from "@/lib/game/latSense";
+import { LAT_CALLS_KEY, loadLatCalls } from "@/lib/game/latSense";
 import type { CatalogPhoto } from "@/lib/game/types";
 import { stubCanvas } from "@/test/canvas";
 import { gameFor } from "@/test/deck";
@@ -348,5 +348,81 @@ describe("a friend's How far from the equator? challenge", () => {
     expect(box.sent.split("\n")[2]).toBe(
       `http://localhost:3000/?challenge=${ORDER.join(".")}_${ORDER.map((_, n) => keyOf(truthOf(n))).join("")}`,
     );
+  });
+});
+
+describe("Equator practice", () => {
+  // Two photos a band isn't enough for a practice game, so this deck has three in the tropics and
+  // three in the subtropics.
+  const PRACTICE_MAP: EquatorMap = {
+    ...MAP,
+    t3: { lat: 12, atlasLat: 14 },
+    s3: { lat: -27, atlasLat: 2 },
+  };
+  const PRACTICE_RECORDS = [...RECORDS, record("t3", true), record("s3", true)];
+
+  function practise() {
+    const game = gameFor(PRACTICE_RECORDS);
+    render(
+      <Equator
+        deck={game.deck}
+        equator={PRACTICE_MAP}
+        loadRecords={game.loadRecords}
+        random={() => 0}
+        practice
+      />,
+    );
+  }
+
+  it("says there's nothing to practise before a miss, with a way to play", async () => {
+    practise();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Nothing to practise yet" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Play How far from the equator?" })).toHaveAttribute(
+      "href",
+      "/equator",
+    );
+  });
+
+  it("deals three from the band you miss and three from the one you call it, and keeps no best", async () => {
+    // The subtropics, twice called the tropics.
+    localStorage.setItem(
+      LAT_CALLS_KEY,
+      JSON.stringify([
+        { truth: 1, pick: 0, atlas: null },
+        { truth: 1, pick: 0, atlas: 1 },
+      ]),
+    );
+    practise();
+    await waitFor(() => expect(button("tropics")).toBeEnabled());
+    expect(screen.getByText("Practice: the subtropics or the tropics?")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Free games" })).toHaveAttribute("href", "/equator");
+    expect(screen.queryByText("Best")).toBeNull();
+    const seen: LatBand[] = [];
+    for (let n = 0; n < EQUATOR_PHOTOS; n++) {
+      await waitFor(() => expect(button("tropics")).toBeEnabled());
+      const id = photo().getAttribute("data-photo")!;
+      const truth = latBand(PRACTICE_MAP[id].lat);
+      seen.push(truth);
+      fireEvent.click(button(truth));
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: n === EQUATOR_PHOTOS - 1 ? "See the results" : "Next photo",
+        }),
+      );
+    }
+    expect(seen.filter((b) => b === "subtropics")).toHaveLength(3);
+    expect(seen.filter((b) => b === "tropics")).toHaveLength(3);
+    expect(await screen.findByRole("heading", { level: 1, name: "6 of 6" })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "A practice game of photos from the subtropics and the tropics: it never counts as a best.",
+      ),
+    ).toBeInTheDocument();
+    expect(localStorage.getItem(BEST_EQUATOR_KEY)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Challenge a friend" })).toBeNull();
+    // Its calls still count toward your sense of latitude.
+    expect(loadLatCalls()).toHaveLength(2 + EQUATOR_PHOTOS);
   });
 });

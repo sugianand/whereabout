@@ -27,12 +27,14 @@ import {
   bundledGroundCovers,
   bundledPhotoCountries,
   bundledSea,
+  bundledEquator,
 } from "@/lib/game/bundled";
 import { photosByClimate } from "@/lib/game/climateMixUps";
 import { photosByCover } from "@/lib/game/groundMixUps";
 import { photosByCountry } from "@/lib/game/nameMixUps";
 import { streakRegions } from "@/lib/game/regions";
 import { seaBandCounts } from "@/lib/game/seaSense";
+import { latBandCounts } from "@/lib/game/latSense";
 
 // The continents a Country Streak can be dealt on, for the mix-ups' practice links.
 const streakable = ((r) => CONTINENTS.filter((c) => r[c]))(
@@ -42,7 +44,7 @@ const streakable = ((r) => CONTINENTS.filter((c) => r[c]))(
 export const metadata: Metadata = {
   title: "Your map — Whereabout",
   description:
-    "Every photo you've played in Whereabout on one globe, coloured by how close your pin landed, with the countries you've seen and how you stand against Atlas in the quick games, how often you read the road and the climate right, the climates and ground you misread, the countries you mix up, how often your Bullseye rings hold against Atlas's, how well you read where Atlas looks in Spot the clue, how well you call Atlas's answers in Trust Atlas? beside its own sureness, how well you read which photo fooled Atlas by how far apart its misses were, how true your Hedge your bets chips run beside Atlas's own odds, the countries you mix up in Match up beside Atlas's pins, how near your pins land to Atlas's guesses in Think like Atlas, how early you call a country in Photo by photo beside Atlas's pooled calls, when going on paid in Push your luck beside Atlas, when moving Atlas's pin paid in Second opinion beside keeping it, how often you and Atlas tell neighbouring countries apart in Same country?, the countries you and Atlas mistake for one another in Find the country, how often you and Atlas find the nearest photo in Next door by how far away it was, how often you and Atlas call how far a photo is from the sea, with a practice game of the band you miss most, and every friend's challenge you've answered. Kept only in your browser.",
+    "Every photo you've played in Whereabout on one globe, coloured by how close your pin landed, with the countries you've seen and how you stand against Atlas in the quick games, how often you read the road and the climate right, the climates and ground you misread, the countries you mix up, how often your Bullseye rings hold against Atlas's, how well you read where Atlas looks in Spot the clue, how well you call Atlas's answers in Trust Atlas? beside its own sureness, how well you read which photo fooled Atlas by how far apart its misses were, how true your Hedge your bets chips run beside Atlas's own odds, the countries you mix up in Match up beside Atlas's pins, how near your pins land to Atlas's guesses in Think like Atlas, how early you call a country in Photo by photo beside Atlas's pooled calls, when going on paid in Push your luck beside Atlas, when moving Atlas's pin paid in Second opinion beside keeping it, how often you and Atlas tell neighbouring countries apart in Same country?, the countries you and Atlas mistake for one another in Find the country, how often you and Atlas find the nearest photo in Next door by how far away it was, how often you and Atlas call how far a photo is from the sea, with a practice game of the band you miss most, how often you and Atlas call how far from the equator a photo was taken, with its own practice game, and every friend's challenge you've answered. Kept only in your browser.",
 };
 
 export default function YourMapPage() {
@@ -85,7 +87,7 @@ export default function YourMapPage() {
       <FindMixUps />
       <NextDoorSense />
       <SeaSense counts={seaBandCounts(bundledSea)} />
-      <LatSense />
+      <LatSense counts={latBandCounts(bundledEquator)} />
       <HeadToHeadLog />
     </main>
   );
