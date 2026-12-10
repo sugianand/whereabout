@@ -113,13 +113,15 @@ test.describe("on a device set to light", () => {
     await expect(page.locator(".globe-pin")).toHaveCount(1);
     await pickColours(page, "Dark");
     await expect(globe).toHaveAttribute("data-light", "night");
-    expect(await globeBrightness(page)).toBeLessThan(0.3);
+    // The attribute flips as the switch is made; the map repaints its style a frame or more later,
+    // so the canvas is read until it has.
+    await expect.poll(() => globeBrightness(page)).toBeLessThan(0.3);
     await expect(page.locator(".globe-pin")).toHaveCount(1);
     await expect(page.getByText(/^Your pin: /)).toBeVisible();
 
     await pickColours(page, "Auto");
     await expect(globe).toHaveAttribute("data-light", "day");
-    expect(await globeBrightness(page)).toBeGreaterThan(0.55);
+    await expect.poll(() => globeBrightness(page)).toBeGreaterThan(0.55);
   });
 
   test("the site follows it, a dark pick holds, and words on a photo keep night chalk", async ({
