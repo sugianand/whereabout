@@ -60,6 +60,9 @@ import { keepNextDoorRound, nextDoorTotals, type NextDoorTally } from "@/lib/gam
 import { BEST_SEA_KEY, judgeSea } from "@/lib/game/toTheSea";
 import { rememberSeaDay, type SeaDayCall } from "@/lib/game/seaDaily";
 import { keepSeaCall, seaSenseTotals, type SeaTally } from "@/lib/game/seaSense";
+import { BEST_EQUATOR_KEY, judgeEquator } from "@/lib/game/equator";
+import { rememberEquatorDay, type EquatorDayCall } from "@/lib/game/equatorDaily";
+import { keepLatCall, latSenseTotals, type LatTally } from "@/lib/game/latSense";
 import {
   EMPTY_TALLY as EMPTY_OVERRULE,
   recordSecondOverrule,
@@ -112,6 +115,7 @@ import {
   loadFindSources,
   loadNextDoorSources,
   loadSeaSources,
+  loadEquatorSources,
   loadKeptStamps,
   longestFullRun,
   nextStamp,
@@ -228,6 +232,8 @@ describe("readStamps", () => {
       "next-door-surveyor",
       "sea-shoreline",
       "sea-tide-reader",
+      "equator-sun-reader",
+      "equator-navigator",
     ]);
     expect(stamps.every((s) => !s.earned)).toBe(true);
     // Every id read is one the store accepts.
@@ -2232,6 +2238,132 @@ describe("loadSeaSources", () => {
     keepSeaCall(judgeSea("s1", "far", { km: 5, atlasKm: 3 }));
     keepSeaCall(judgeSea("s2", "inland", { km: 200, atlasKm: null }));
     expect(loadSeaSources().calls).toEqual({
+      calls: 3,
+      right: 2,
+      atlasPlayed: 2,
+      atlasRight: 2,
+      rightWhereAtlas: 1,
+    });
+  });
+});
+
+describe("How far from the equator? stamps", () => {
+  /** `calls` calls, Atlas pinning `played` of them; right on those, yours and its. */
+  const tally = (calls: number, played: number, you: number, atlas: number): LatTally => ({
+    calls,
+    right: you,
+    atlasPlayed: played,
+    atlasRight: atlas,
+    rightWhereAtlas: you,
+  });
+  const equator = (mostRight: number, calls: LatTally = latSenseTotals([])) =>
+    sources({ equator: { mostRight, calls } });
+
+  it("lists both under How far from the equator?, none earned in a fresh browser", () => {
+    const stamps = readStamps(sources()).filter((s) => s.group === "equator");
+    expect(stamps.map((s) => s.id)).toEqual(["equator-sun-reader", "equator-navigator"]);
+    expect(stamps.every((s) => !s.earned)).toBe(true);
+    expect(byId(stamps, "equator-sun-reader").progress).toEqual({
+      have: 0,
+      need: 6,
+      unit: ["photo right", "photos right"],
+    });
+    expect(byId(stamps, "equator-sun-reader").how).toBe(
+      "Call all 6 photos right in one whole How far from the equator? game",
+    );
+    expect(byId(stamps, "equator-navigator").progress).toEqual({
+      have: 0,
+      need: 40,
+      unit: ["photo called", "photos called"],
+    });
+    expect(byId(stamps, "equator-navigator").note).toBeNull();
+  });
+
+  it("earns Sun reader only for all six right", () => {
+    const short = byId(readStamps(equator(5)), "equator-sun-reader");
+    expect(short.earned).toBe(false);
+    expect(toGo(short.progress!)).toBe("1 photo right to go");
+    const earned = byId(readStamps(equator(6)), "equator-sun-reader");
+    expect(earned.earned).toBe(true);
+    expect(earned.progress?.have).toBe(6);
+    // A forged count past a game's photos reads as a whole game, never more.
+    expect(byId(readStamps(equator(30)), "equator-sun-reader").progress?.have).toBe(6);
+  });
+
+  it("waits for 40 calls before Navigator, noting both sides so far", () => {
+    const stamp = byId(readStamps(equator(0, tally(39, 30, 18, 15))), "equator-navigator");
+    expect(stamp.earned).toBe(false);
+    expect(toGo(stamp.progress!)).toBe("1 photo called to go");
+    expect(stamp.note).toBe("So far, on the 30 Atlas pinned, you put 18 right, Atlas 15");
+    // No note while Atlas has pinned none of them: there is nothing to set you against.
+    expect(byId(readStamps(equator(0, tally(3, 0, 2, 0))), "equator-navigator").note).toBeNull();
+  });
+
+  it("earns Navigator once you out-call Atlas over 40 photos, not when level or behind", () => {
+    const ahead = byId(readStamps(equator(0, tally(40, 36, 22, 21))), "equator-navigator");
+    expect(ahead.earned).toBe(true);
+    expect(ahead.progress).toBeNull();
+    expect(ahead.note).toBe("Over 40 photos, on the 36 Atlas pinned, you put 22 right, Atlas 21");
+    const level = byId(readStamps(equator(0, tally(44, 36, 21, 21))), "equator-navigator");
+    expect(level.earned).toBe(false);
+    expect(level.note).toBe(
+      "Over 44 photos, on the 36 Atlas pinned, you put 21 right, Atlas 21. Your map shows your sense of latitude.",
+    );
+    expect(byId(readStamps(equator(0, tally(40, 36, 10, 21))), "equator-navigator").earned).toBe(
+      false,
+    );
+  });
+
+  it("sets you against Atlas only on the photos it pinned, not every call you got right", () => {
+    // 30 right of 50, but only 10 of the 20 Atlas pinned, where it put 15 right.
+    const calls = { ...tally(50, 20, 10, 15), right: 30 };
+    expect(byId(readStamps(equator(0, calls)), "equator-navigator").earned).toBe(false);
+  });
+});
+
+describe("loadEquatorSources", () => {
+  beforeEach(() => localStorage.clear());
+
+  /** A photo at 10°N (the tropics), called `picked`; Atlas's pin at 12°N. */
+  const call = (i: number, picked: EquatorDayCall["picked"]): EquatorDayCall => ({
+    id: `e${i}`,
+    picked,
+    lat: 10,
+    atlasLat: 12,
+  });
+  const allRight = Array.from({ length: 6 }, (_, i) => call(i, "tropics"));
+
+  it("is empty in a fresh browser", () => {
+    expect(loadEquatorSources()).toEqual({ mostRight: 0, calls: latSenseTotals([]) });
+  });
+
+  it("takes the most of the free best and whole days, judged again, never a half-done day", () => {
+    localStorage.setItem(BEST_EQUATOR_KEY, "4");
+    expect(loadEquatorSources().mostRight).toBe(4);
+    // A half-done day of right calls counts nothing yet.
+    rememberEquatorDay(TODAY, allRight.slice(0, 5));
+    expect(loadEquatorSources().mostRight).toBe(4);
+    // A whole day with one call wrong is five, not six.
+    rememberEquatorDay("2026-11-08", [...allRight.slice(0, 5), call(5, "high")]);
+    expect(loadEquatorSources().mostRight).toBe(5);
+    rememberEquatorDay("2026-11-09", allRight);
+    expect(loadEquatorSources().mostRight).toBe(6);
+  });
+
+  it("judges a kept day again from its latitudes, not the band it says was right", () => {
+    // Six calls of the tropics on photos kept at 45°: the mid-latitudes, so none right.
+    rememberEquatorDay(
+      "2026-11-09",
+      allRight.map((c) => ({ ...c, lat: 45 })),
+    );
+    expect(loadEquatorSources().mostRight).toBe(0);
+  });
+
+  it("adds every call from your sense of latitude", () => {
+    keepLatCall(judgeEquator("e0", "tropics", { lat: 10, atlasLat: 12 }));
+    keepLatCall(judgeEquator("e1", "high", { lat: 10, atlasLat: 12 }));
+    keepLatCall(judgeEquator("e2", "mid", { lat: 45, atlasLat: null }));
+    expect(loadEquatorSources().calls).toEqual({
       calls: 3,
       right: 2,
       atlasPlayed: 2,

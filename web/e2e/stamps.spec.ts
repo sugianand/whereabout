@@ -216,12 +216,12 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
           atlasKm: 4,
         })),
       });
-      // And How far from the equator? from 2026-12-11 on: six tropical photos called right, level
-      // with Atlas's pins.
+      // And How far from the equator? from 2026-12-11 on: six tropical photos, the last called
+      // high latitudes so the day falls short of Sun reader; Atlas's pins in the tropics each time.
       keep("whereabout:equator-daily", {
         calls: [0, 1, 2, 3, 4, 5].map((i) => ({
           id: `e${i}`,
-          picked: "tropics",
+          picked: i === 5 ? "high" : "tropics",
           lat: 8,
           atlasLat: 5,
         })),

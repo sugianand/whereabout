@@ -66,6 +66,9 @@
  * - How far to the sea? (`lib/game/toTheSea.ts`): Shoreline for all `SEA_PHOTOS` photos called right
  *   in one whole game, free or today's, and more right than Atlas over the photos it pinned, once at
  *   least `SEA_STAMP_CALLS` calls are counted in your sense of the sea on Your map.
+ * - How far from the equator? (`lib/game/equator.ts`): Sun reader for all `EQUATOR_PHOTOS` photos
+ *   called right in one whole game, free or today's, and more right than Atlas over the photos it
+ *   pinned, once at least `EQUATOR_STAMP_CALLS` calls are counted in your sense of latitude.
  *
  * The days every game keeps are the last `ARCHIVE_DAYS`, and the map's history is capped, so a
  * stamp could otherwise fade once its proof is gone. Each stamp is therefore written down under
@@ -147,6 +150,9 @@ import { loadNextDoorRounds, nextDoorTotals, type NextDoorTally } from "@/lib/ga
 import { SEA_PHOTOS, loadBestSea, seaTotals } from "@/lib/game/toTheSea";
 import { loadSeaDays, seaDayDone, seaDayResults } from "@/lib/game/seaDaily";
 import { loadSeaCalls, seaSenseTotals, type SeaTally } from "@/lib/game/seaSense";
+import { EQUATOR_PHOTOS, equatorTotals, loadBestEquator } from "@/lib/game/equator";
+import { equatorDayDone, equatorDayResults, loadEquatorDays } from "@/lib/game/equatorDaily";
+import { latSenseTotals, loadLatCalls, type LatTally } from "@/lib/game/latSense";
 import {
   emptyFooledRead,
   fooledReadLeader,
@@ -308,6 +314,12 @@ export const SEA_STAMP_CALLS = 40;
 export const SEA_STAMP_IDS = ["sea-shoreline", "sea-tide-reader"] as const;
 export type SeaStampId = (typeof SEA_STAMP_IDS)[number];
 
+/** How far from the equator? calls counted before putting more right than Atlas earns a stamp. */
+export const EQUATOR_STAMP_CALLS = 40;
+
+export const EQUATOR_STAMP_IDS = ["equator-sun-reader", "equator-navigator"] as const;
+export type EquatorStampId = (typeof EQUATOR_STAMP_IDS)[number];
+
 export type StampId =
   | BadgeId
   | ContinentStampId
@@ -332,7 +344,8 @@ export type StampId =
   | SameStampId
   | FindStampId
   | NextDoorStampId
-  | SeaStampId;
+  | SeaStampId
+  | EquatorStampId;
 
 export type StampGroup =
   | "badges"
@@ -355,7 +368,8 @@ export type StampGroup =
   | "same"
   | "find"
   | "next-door"
-  | "sea";
+  | "sea"
+  | "equator";
 
 export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "badges", title: "Badges" },
@@ -379,6 +393,7 @@ export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "find", title: "Find the country" },
   { id: "next-door", title: "Next door" },
   { id: "sea", title: "How far to the sea?" },
+  { id: "equator", title: "How far from the equator?" },
 ];
 
 /** How far along an unearned stamp is: `have` of `need`, counted in `unit`. */
@@ -452,6 +467,16 @@ export interface StampSources {
   nextDoor?: NextDoorSources;
   /** What How far to the sea? keeps (`loadSeaSources`); none played if not given. */
   sea?: SeaSources;
+  /** What How far from the equator? keeps (`loadEquatorSources`); none played if not given. */
+  equator?: EquatorSources;
+}
+
+/** What How far from the equator? keeps, for its stamps. */
+export interface EquatorSources {
+  /** The most photos called right in one whole game, free or today's. */
+  mostRight: number;
+  /** Every call, as your sense of latitude on Your map counts them. */
+  calls: LatTally;
 }
 
 /** What How far to the sea? keeps, for its stamps. */
@@ -648,6 +673,7 @@ export const STAMP_IDS: readonly StampId[] = [
   ...FIND_STAMP_IDS,
   ...NEXT_DOOR_STAMP_IDS,
   ...SEA_STAMP_IDS,
+  ...EQUATOR_STAMP_IDS,
 ];
 
 const KNOWN: ReadonlySet<string> = new Set(STAMP_IDS);
@@ -1695,6 +1721,52 @@ function seaStamps({ sea }: StampSources): Stamp[] {
   ];
 }
 
+/**
+ * How far from the equator?'s stamps. Sun reader counts the most photos called right in one whole
+ * game. Navigator sets your right calls against Atlas's over the photos it pinned (it sits out a
+ * photo it never pinned), once enough calls are counted; level is not ahead.
+ */
+function equatorStamps({ equator }: StampSources): Stamp[] {
+  const most = Math.min(equator?.mostRight ?? 0, EQUATOR_PHOTOS);
+  const calls = equator?.calls.calls ?? 0;
+  const you = equator?.calls.rightWhereAtlas ?? 0;
+  const atlas = equator?.calls.atlasRight ?? 0;
+  const atlasPlayed = equator?.calls.atlasPlayed ?? 0;
+  const enough = calls >= EQUATOR_STAMP_CALLS;
+  const ahead = enough && you > atlas;
+  const n = (v: number) => v.toLocaleString("en-US");
+  const counts = `on the ${n(atlasPlayed)} Atlas pinned, you put ${n(you)} right, Atlas ${n(atlas)}`;
+  let note: string | null = null;
+  if (ahead) note = `Over ${n(calls)} photos, ${counts}`;
+  else if (enough) {
+    note = `Over ${n(calls)} photos, ${counts}. Your map shows your sense of latitude.`;
+  } else if (atlasPlayed > 0) note = `So far, ${counts}`;
+  return [
+    {
+      id: "equator-sun-reader",
+      group: "equator",
+      name: "Sun reader",
+      how: `Call all ${EQUATOR_PHOTOS} photos right in one whole How far from the equator? game`,
+      icon: "🌅",
+      earned: most >= EQUATOR_PHOTOS,
+      progress: { have: most, need: EQUATOR_PHOTOS, unit: ["photo right", "photos right"] },
+      note: null,
+    },
+    {
+      id: "equator-navigator",
+      group: "equator",
+      name: "Navigator",
+      how: `Call more photos right than Atlas over at least ${EQUATOR_STAMP_CALLS} How far from the equator? photos, set against the ones it pinned`,
+      icon: "⛵",
+      earned: ahead,
+      progress: enough
+        ? null
+        : { have: calls, need: EQUATOR_STAMP_CALLS, unit: ["photo called", "photos called"] },
+      note,
+    },
+  ];
+}
+
 /** Every stamp as the browser's records stand, before what was kept is added in. */
 export function readStamps(sources: StampSources): Stamp[] {
   return [
@@ -1719,6 +1791,7 @@ export function readStamps(sources: StampSources): Stamp[] {
     ...findStamps(sources),
     ...nextDoorStamps(sources),
     ...seaStamps(sources),
+    ...equatorStamps(sources),
   ];
 }
 
@@ -1914,6 +1987,22 @@ export function loadSeaSources(): SeaSources {
   return {
     mostRight: Math.max(loadBestSea(), ...days),
     calls: seaSenseTotals(loadSeaCalls()),
+  };
+}
+
+/**
+ * What How far from the equator? keeps in this browser, for `StampSources.equator`: the most photos
+ * called right in a whole free game (its best) or a whole day's game, judged again from the
+ * latitudes it keeps, and every call as your sense of latitude counts them. A friend's challenge
+ * counts toward the calls but not Sun reader, as it never counts toward the best either.
+ */
+export function loadEquatorSources(): EquatorSources {
+  const days = Object.values(loadEquatorDays())
+    .filter((d) => equatorDayDone(d))
+    .map((d) => equatorTotals(equatorDayResults(d.calls)).right);
+  return {
+    mostRight: Math.max(loadBestEquator(), ...days),
+    calls: latSenseTotals(loadLatCalls()),
   };
 }
 

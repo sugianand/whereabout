@@ -1241,8 +1241,17 @@ bands. Still the static site with no accounts.
   and says which way the misses lean. Unit tests for the log, the tallies and the words; component
   tests for the section and for keeping each call once; e2e on desktop and phone plays two calls,
   checks the bands and the lean through a reload and the page width; axe on the section)
-- [ ] Web: How far from the equator? stamps: one for a whole game right, and one for reading
-  latitude better than Atlas over at least 40 photos, in a group on Stamps with progress
+- [x] Web: How far from the equator? stamps: *Sun reader* for a whole game right, and *Navigator*
+  for reading latitude better than Atlas over at least 40 photos, in a group on Stamps with progress
+  (`web/src/lib/stamps.ts`: *Sun reader* takes the most right of the free game's best
+  (`whereabout:equator-best`, whole games only) or a whole day's game judged again from its kept
+  latitudes with `equatorDayResults`, so a forged verdict can't earn it. *Navigator* reads Your
+  sense of latitude's totals over at least `EQUATOR_STAMP_CALLS` (40) calls and sets your right
+  calls against Atlas's on the photos it pinned, level not ahead. A friend's challenge counts toward
+  the calls only. No new storage. Unit tests for both stamps, forged counts and the loader; a
+  component test for the group; e2e on desktop and phone plays a perfect game from the Stamps link
+  and finds Sun reader earned and the calls counted; the Stamps e2e's seeded day now misses one
+  call so it stays short of Sun reader)
 
 ## Beyond
 
