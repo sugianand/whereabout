@@ -422,6 +422,19 @@ Stamps has a How far to the sea? group: *Shoreline* for all six photos called ri
 game, free or today's, and *Tide reader* for more right than Atlas over the photos it pinned, once
 at least 40 calls are counted in Your sense of the sea; a challenge or a practice game counts toward
 the calls but not Shoreline.
+**How far from the equator?** (at `/equator`, in the Games menu) shows a photo and four bands of
+latitude, north or south alike: the tropics (under 23.4°), the subtropics (23.4° to 35°), the
+mid-latitudes (35° to 55°) and the high latitudes (over 55°); tap one or press 1 to 4. The truth is
+the catalog's own latitude and Atlas plays from its pin's; photos within 1° of a band's edge are
+left out. Each photo's band is drawn by a fair die, so always calling the mid-latitudes scores about
+a quarter although most catalog photos are there. Six photos a game, with the best kept in your
+browser for the Games menu.
+**Today's game** (at `/equator/daily`, on Today from 2026-12-11) deals everyone the same six photos
+on the same UTC day, one try a day. Each call is kept the moment it is made with the two latitudes
+it was judged on, so a reload picks up at the next photo; whether you and Atlas were right is judged
+again from those, and a kept day resumes only while its photos and latitudes are the page's own.
+Today sets your right calls against Atlas's for a *Beat Atlas* stamp when Atlas pinned every photo,
+and the share line is your score and a square a photo for you and for Atlas, naming no place.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

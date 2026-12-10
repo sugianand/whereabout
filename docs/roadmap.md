@@ -1210,9 +1210,16 @@ bands. Still the static site with no accounts.
   mid-latitudes. Unit tests for the bands, the edges, the deal's evenness, the reducer and the
   words; a component test plays a whole game; e2e on desktop and phone plays six photos from the
   Games menu and checks a 320 px phone, with the game in the Games menu, help and axe suites)
-- [ ] Web: today's How far from the equator?: the same six photos for everyone each UTC day, one
+- [x] Web: today's How far from the equator?: the same six photos for everyone each UTC day, one
   try, each call kept as it is made so a reload picks up at the next photo, a share line of
-  squares spoiling no place, on Today (`/equator/daily`)
+  squares spoiling no place, on Today from 2026-12-11 (`/equator/daily`;
+  `web/src/lib/game/equatorDaily.ts`: `dailyEquatorOrder` is the free game's fair-die deal on a
+  seed hashed from the UTC date; a call is kept as the photo, the band and the two latitudes it was
+  judged on, judged again by `judgeEquator` rather than read back, and `equatorResume` resumes a
+  kept day only while its photos and latitudes are the page's own. Today lists it with a *Beat
+  Atlas* stamp when Atlas pinned all six. Unit tests for the deal, storage, resume and share; a
+  component test for the day, its resume and a forged day; e2e plays a day through a reload and
+  shares it, and checks a 320 px phone)
 - [ ] Web: challenge a friend to How far from the equator?: the same six photos from a link
   carrying each band called, the friend's band shown after theirs, *Send yours back* and a
   head-to-head picture

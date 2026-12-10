@@ -24,6 +24,7 @@ import { rememberSameDay, type SameDayCall } from "./sameDaily";
 import { rememberFindDay, type FindDayTap } from "./findDaily";
 import { rememberNextDoorDay, type NextDoorDayTap } from "./nextDoorDaily";
 import { rememberSeaDay, type SeaDayCall } from "./seaDaily";
+import { rememberEquatorDay, type EquatorDayCall } from "./equatorDaily";
 import { secondRound } from "./secondOpinion";
 import type { PbpResult } from "./photoByPhoto";
 import { hotAtlas, hotPin, hotRound } from "./hotCold";
@@ -482,6 +483,17 @@ const SEA_GAME: SeaDayCall[] = Array.from({ length: 6 }, (_, i) => ({
   atlasKm: i === 5 ? 800 : 4,
 }));
 
+/**
+ * A whole How far from the equator? day: six tropical photos called right, and Atlas's pin in the
+ * tropics for all but the last, which it put in the high latitudes.
+ */
+const EQUATOR_GAME: EquatorDayCall[] = Array.from({ length: 6 }, (_, i) => ({
+  id: `e${i}`,
+  picked: "tropics",
+  lat: i % 2 ? -8 : 8,
+  atlasLat: i === 5 ? 62 : 5,
+}));
+
 /** Finish one game joined later on `day`, as it writes its own store. */
 const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   "line-up": (day) => rememberLineDay(day, { results: Array<RowResult>(5).fill(ROW) }),
@@ -511,6 +523,7 @@ const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   "find-country": (day) => rememberFindDay(day, FIND_GAME),
   "next-door": (day) => rememberNextDoorDay(day, NEXT_DOOR_GAME),
   "to-the-sea": (day) => rememberSeaDay(day, SEA_GAME),
+  equator: (day) => rememberEquatorDay(day, EQUATOR_GAME),
 };
 
 /** Every daily game finished on `day` but `except`, each as it writes its own store. */
@@ -1199,6 +1212,50 @@ describe("today's How far to the sea? on Today", () => {
 
   it("has a Beat Atlas game of its own", () => {
     expect(VERSUS_GAMES.some((g) => g.id === "to-the-sea")).toBe(true);
+  });
+});
+
+describe("today's How far from the equator? on Today", () => {
+  const DAY_IN = "2026-12-11";
+  const AT = new Date(`${DAY_IN}T12:00:00Z`);
+  const game = () => todayGames(DAY_IN, IDS, AT).find((g) => g.id === "equator")!;
+
+  it("reads the calls as they're made, and sets the game against Atlas's", () => {
+    expect(todayGames("2026-12-10", IDS, AT).some((g) => g.id === "equator")).toBe(false);
+    expect(game()).toMatchObject({ status: "new", line: "Not started", href: "/equator/daily" });
+    // A miss on the second photo.
+    rememberEquatorDay(DAY_IN, [EQUATOR_GAME[0], { ...EQUATOR_GAME[1], picked: "mid" }]);
+    expect(game()).toMatchObject({
+      status: "going",
+      line: "2 of 6 photos, 1 right",
+      atlas: "2 of 2",
+      versus: null,
+    });
+    finishJoined.equator!(DAY_IN);
+    expect(game()).toMatchObject({
+      status: "done",
+      line: "6 of 6 right",
+      atlas: "5 of 6",
+      versus: { you: 6, atlas: 5, unit: "right", call: "you" },
+    });
+  });
+
+  it("judges the kept calls again, so a stored verdict can't lift the score", () => {
+    rememberEquatorDay(
+      DAY_IN,
+      EQUATOR_GAME.map((c) => ({ ...c, lat: 70, correct: true }) as EquatorDayCall),
+    );
+    expect(game()).toMatchObject({ status: "done", line: "0 of 6 right" });
+  });
+
+  it("sets no score against Atlas's when it didn't pin a photo", () => {
+    const [first, ...rest] = EQUATOR_GAME;
+    rememberEquatorDay(DAY_IN, [{ ...first, atlasLat: null }, ...rest]);
+    expect(game()).toMatchObject({ status: "done", atlas: "4 of 5", versus: null });
+  });
+
+  it("has a Beat Atlas game of its own", () => {
+    expect(VERSUS_GAMES.some((g) => g.id === "equator")).toBe(true);
   });
 });
 

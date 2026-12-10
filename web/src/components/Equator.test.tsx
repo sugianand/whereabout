@@ -11,6 +11,12 @@ import {
   type EquatorMap,
   type LatBand,
 } from "@/lib/game/equator";
+import {
+  EQUATOR_DAILY_KEY,
+  dailyEquatorOrder,
+  equatorCall,
+  loadEquatorDay,
+} from "@/lib/game/equatorDaily";
 import type { CatalogPhoto } from "@/lib/game/types";
 import { gameFor } from "@/test/deck";
 
@@ -129,5 +135,60 @@ describe("Equator", () => {
       await screen.findByRole("heading", { level: 1, name: "No photos to play yet" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Play again" })).toBeNull();
+  });
+
+  describe("today's game", () => {
+    const DAY = "2026-12-11";
+    const now = () => new Date(`${DAY}T12:00:00Z`);
+    const DAY_ORDER = dailyEquatorOrder(MAP, DAY);
+
+    async function setupDaily() {
+      const game = gameFor(RECORDS);
+      render(
+        <Equator deck={game.deck} equator={MAP} loadRecords={game.loadRecords} daily now={now} />,
+      );
+      await waitFor(() => expect(button("mid")).toBeEnabled());
+    }
+
+    it("deals the day's photos, keeps each call as it is made, and never touches the best", async () => {
+      await setupDaily();
+      expect(screen.getByText("Today's How far from the equator?")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Free games" })).toHaveAttribute("href", "/equator");
+      expect(screen.queryByText("Best")).toBeNull();
+      expect(photo()).toHaveAttribute("data-photo", DAY_ORDER[0]);
+      fireEvent.click(button(latBand(MAP[DAY_ORDER[0]].lat)));
+      expect(loadEquatorDay(DAY)?.calls).toEqual([
+        equatorCall(DAY_ORDER[0], latBand(MAP[DAY_ORDER[0]].lat), MAP[DAY_ORDER[0]]),
+      ]);
+      expect(localStorage.getItem(BEST_EQUATOR_KEY)).toBeNull();
+    });
+
+    it("picks up at the next photo after a reload, and shows a finished day's result", async () => {
+      const calls = DAY_ORDER.slice(0, 2).map((id) => equatorCall(id, "high", MAP[id]));
+      localStorage.setItem(EQUATOR_DAILY_KEY, JSON.stringify({ [DAY]: { calls } }));
+      await setupDaily();
+      expect(photo()).toHaveAttribute("data-photo", DAY_ORDER[2]);
+      expect(screen.getByText("Photo 3 of 6")).toBeInTheDocument();
+      cleanup();
+
+      const all = DAY_ORDER.map((id) => equatorCall(id, latBand(MAP[id].lat), MAP[id]));
+      localStorage.setItem(EQUATOR_DAILY_KEY, JSON.stringify({ [DAY]: { calls: all } }));
+      const game = gameFor(RECORDS);
+      render(
+        <Equator deck={game.deck} equator={MAP} loadRecords={game.loadRecords} daily now={now} />,
+      );
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "6 of 6 right" }),
+      ).toBeInTheDocument();
+      expect(screen.getAllByTestId("lat-row")).toHaveLength(6);
+    });
+
+    it("starts the day afresh when the kept calls aren't the day's", async () => {
+      const forged = [equatorCall(DAY_ORDER[1], "high", MAP[DAY_ORDER[1]])];
+      localStorage.setItem(EQUATOR_DAILY_KEY, JSON.stringify({ [DAY]: { calls: forged } }));
+      await setupDaily();
+      expect(photo()).toHaveAttribute("data-photo", DAY_ORDER[0]);
+      expect(screen.getByText("Photo 1 of 6")).toBeInTheDocument();
+    });
   });
 });

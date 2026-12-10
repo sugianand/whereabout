@@ -295,6 +295,16 @@ test("full days count up on a calendar that fits the screen", async ({ page }) =
       keep("whereabout:to-the-sea-daily", {
         calls: [0, 1, 2, 3, 4, 5].map((i) => ({ id: `s${i}`, picked: "coast", km: 3, atlasKm: 4 })),
       });
+      // And How far from the equator? from 2026-12-11 on: six tropical photos called right, level
+      // with Atlas's pins.
+      keep("whereabout:equator-daily", {
+        calls: [0, 1, 2, 3, 4, 5].map((i) => ({
+          id: `e${i}`,
+          picked: "tropics",
+          lat: 8,
+          atlasLat: 5,
+        })),
+      });
     },
     { full: [before(1), before(2)], partly: before(3) },
   );

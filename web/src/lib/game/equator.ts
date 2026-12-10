@@ -162,7 +162,12 @@ export type EquatorState =
   | (Game & { phase: "done" });
 
 export type EquatorAction =
-  | { type: "start"; order: readonly string[] }
+  | {
+      type: "start";
+      order: readonly string[];
+      /** Calls already made to pick up from: play goes on after them. */
+      from?: readonly EquatorResult[];
+    }
   | { type: "picked"; band: LatBand; entry: EquatorEntry }
   | { type: "next" };
 
@@ -170,10 +175,12 @@ export const initialEquator: EquatorState = { phase: "idle" };
 
 export function equatorReducer(state: EquatorState, action: EquatorAction): EquatorState {
   switch (action.type) {
-    case "start":
-      return action.order.length === 0
-        ? { phase: "done", order: action.order, results: [] }
-        : { phase: "picking", order: action.order, results: [] };
+    case "start": {
+      const results = action.from ?? [];
+      return results.length >= action.order.length
+        ? { phase: "done", order: action.order, results }
+        : { phase: "picking", order: action.order, results };
+    }
     case "picked": {
       if (state.phase !== "picking") return state;
       const result = judgeEquator(state.order[state.results.length], action.band, action.entry);

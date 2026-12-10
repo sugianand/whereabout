@@ -66,6 +66,8 @@ import { NEXT_DOOR_ROUNDS, atlasNextDoorScore, nextDoorScore } from "./nextDoor"
 import { loadNextDoorDay, nextDoorDayResults } from "./nextDoorDaily";
 import { SEA_PHOTOS, seaTotals } from "./toTheSea";
 import { loadSeaDay, seaDayResults } from "./seaDaily";
+import { EQUATOR_PHOTOS, equatorTotals } from "./equator";
+import { equatorDayResults, loadEquatorDay } from "./equatorDaily";
 import { HOT_PHOTOS, PHOTO_POINTS, atlasTotal as hotAtlasTotal, hotTotal } from "./hotCold";
 import { loadHotDay } from "./hotDaily";
 import { PAIRS, PAIR_POINTS, atlasTotal, totalPoints } from "./howFar";
@@ -108,7 +110,8 @@ export type TodayGameId =
   | "same-country"
   | "find-country"
   | "next-door"
-  | "to-the-sea";
+  | "to-the-sea"
+  | "equator";
 
 /** One daily game: where it lives, whatever the browser holds. */
 export interface TodayGameInfo {
@@ -353,6 +356,15 @@ export const TODAY_GAMES: readonly TodayGameInfo[] = [
     blurb: "One photo and four bands: how far is it from the sea?",
     // The UTC day after it ships, so no day already played gains a game to finish.
     since: "2026-12-10",
+  },
+  {
+    id: "equator",
+    name: "How far from the equator?",
+    href: "/equator/daily",
+    icon: "☀️",
+    blurb: "One photo and four bands of latitude: how far from the equator was it taken?",
+    // The UTC day after it ships, so no day already played gains a game to finish.
+    since: "2026-12-11",
   },
 ];
 
@@ -674,6 +686,8 @@ export function todayGames(
         return { ...info, ...nextDoor(day) };
       case "to-the-sea":
         return { ...info, ...toTheSea(day) };
+      case "equator":
+        return { ...info, ...equator(day) };
     }
   });
 }
@@ -817,6 +831,25 @@ function toTheSea(day: string) {
   }
   const line = `${right} of ${SEA_PHOTOS} right`;
   const called = atlasPlayed === SEA_PHOTOS ? versus(right, atlasRight, "right") : null;
+  return { status: "done" as const, line, atlas: rival, versus: called };
+}
+
+/**
+ * Today's How far from the equator?, against the bands of Atlas's own pins: set side by side only
+ * when Atlas pinned every photo of the day.
+ */
+function equator(day: string) {
+  const results = equatorDayResults(loadEquatorDay(day)?.calls ?? []);
+  if (results.length === 0)
+    return { status: "new" as const, line: NOT_STARTED, atlas: null, versus: null };
+  const { right, atlasRight, atlasPlayed } = equatorTotals(results);
+  const rival = atlasPlayed > 0 ? `${atlasRight} of ${atlasPlayed}` : null;
+  if (results.length < EQUATOR_PHOTOS) {
+    const line = `${results.length} of ${EQUATOR_PHOTOS} photos, ${right} right`;
+    return { status: "going" as const, line, atlas: rival, versus: null };
+  }
+  const line = `${right} of ${EQUATOR_PHOTOS} right`;
+  const called = atlasPlayed === EQUATOR_PHOTOS ? versus(right, atlasRight, "right") : null;
   return { status: "done" as const, line, atlas: rival, versus: called };
 }
 

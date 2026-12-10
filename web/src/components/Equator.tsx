@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { isShortcut } from "@/lib/controls";
+import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import {
   EQUATOR_PHOTOS,
@@ -24,9 +25,20 @@ import {
   type EquatorResult,
   type LatBand,
 } from "@/lib/game/equator";
+import {
+  dailyEquatorOrder,
+  equatorCall,
+  equatorDailyShare,
+  equatorDayResults,
+  equatorResume,
+  loadEquatorDay,
+  rememberEquatorDay,
+  type EquatorDayCall,
+} from "@/lib/game/equatorDaily";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 
 import ControlsHelp from "./ControlsHelp";
+import { DailyRunResult } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
 
 type EquatorProps = {
@@ -37,6 +49,13 @@ type EquatorProps = {
   loadRecords?: (ids: string[]) => Promise<GameRecord[]>;
   /** For tests: the randomness that picks each game's seed. */
   random?: () => number;
+  /**
+   * Today's game (src/lib/game/equatorDaily.ts): the day's six photos, one try a day, picked back
+   * up after a reload at the first photo not yet called.
+   */
+  daily?: boolean;
+  /** For tests: the clock that picks today's game. */
+  now?: () => Date;
 };
 
 /** 1 to 4 name the bands in the order the buttons show them, from the equator outward. */
@@ -50,20 +69,40 @@ const KEY_BAND: Record<string, LatBand> = Object.fromEntries(
  * pressing 1 to 4; the answer lights the spot's own band, with your call and Atlas's pin on it.
  * Six photos a game.
  */
-export default function Equator({ deck, equator, loadRecords, random }: EquatorProps) {
+export default function Equator({
+  deck,
+  equator,
+  loadRecords,
+  random,
+  daily = false,
+  now,
+}: EquatorProps) {
   const [state, dispatch] = useReducer(equatorReducer, initialEquator);
   const [best, setBest] = useState(0);
   const [bestBeforeGame, setBestBeforeGame] = useState(0);
   const [records, setRecords] = useState<ReadonlyMap<string, GameRecord>>(() => new Map());
   const [error, setError] = useState<string | null>(null);
+  // The day today's game was dealt for, kept when the clock passes midnight mid-game, and the
+  // calls kept for it so far.
+  const [day, setDay] = useState<string | null>(null);
+  const dayCalls = useRef<EquatorDayCall[]>([]);
 
   const start = useCallback(() => {
+    if (daily) {
+      const today = runToday(now?.());
+      const order = dailyEquatorOrder(equator, today);
+      const kept = equatorResume(order, loadEquatorDay(today)?.calls, equator);
+      dayCalls.current = kept;
+      setDay(today);
+      dispatch({ type: "start", order, from: equatorDayResults(kept) });
+      return;
+    }
     const stored = loadBestEquator();
     setBest(stored);
     setBestBeforeGame(stored);
     const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
     dispatch({ type: "start", order: dealEquator(equator, seed) });
-  }, [equator, random]);
+  }, [equator, random, daily, now]);
 
   // The game is dealt in the browser after hydration, never at build time.
   useEffect(() => {
@@ -79,9 +118,15 @@ export default function Equator({ deck, equator, loadRecords, random }: EquatorP
   // The photo being called (or just answered) and the one after it.
   const playing = state.phase === "picking" || state.phase === "answered" ? state : null;
   const index = playing ? playing.results.length - (playing.phase === "answered" ? 1 : 0) : 0;
+  // A finished day read back after a reload wants every photo's record, to name its places.
   const wanted = useMemo(
-    () => (playing ? playing.order.slice(index, index + 2) : []),
-    [playing, index],
+    () =>
+      playing
+        ? playing.order.slice(index, index + 2)
+        : state.phase === "done" && daily
+          ? state.results.map((r) => r.id)
+          : [],
+    [playing, index, state, daily],
   );
   const missing = wanted.filter((id) => !records.has(id)).join(",");
 
@@ -119,6 +164,13 @@ export default function Equator({ deck, equator, loadRecords, random }: EquatorP
       const entry = equator[record.photo.id];
       if (!entry) return;
       const action = { type: "picked", band, entry } as const;
+      // Today's calls are kept the moment each is made, so a reload can't take one back.
+      if (day) {
+        dayCalls.current = [...dayCalls.current, equatorCall(record.photo.id, band, entry)];
+        rememberEquatorDay(day, dayCalls.current);
+        dispatch(action);
+        return;
+      }
       const after = equatorReducer(state, action);
       // Only a whole game counts as a best.
       if (after.phase === "answered" && after.results.length === after.order.length) {
@@ -126,7 +178,7 @@ export default function Equator({ deck, equator, loadRecords, random }: EquatorP
       }
       dispatch(action);
     },
-    [state, record, equator],
+    [state, record, equator, day],
   );
 
   // 1 to 4 make the call from the keyboard.
@@ -141,6 +193,10 @@ export default function Equator({ deck, equator, loadRecords, random }: EquatorP
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [ready, choose]);
+
+  if (state.phase === "done" && day && state.results.length > 0) {
+    return <DayResult day={day} results={state.results} records={records} now={now} />;
+  }
 
   if (state.phase === "done") {
     return (
@@ -164,7 +220,7 @@ export default function Equator({ deck, equator, loadRecords, random }: EquatorP
       className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "picking"}
     >
-      <h1 className="sr-only">{`Whereabout: How far from the equator?, photo ${index + 1} of ${EQUATOR_PHOTOS}`}</h1>
+      <h1 className="sr-only">{`Whereabout: How far from the equator?${daily ? ", today" : ""}, photo ${index + 1} of ${EQUATOR_PHOTOS}`}</h1>
 
       <header className="flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6">
         <div className="min-w-0">
@@ -175,11 +231,19 @@ export default function Equator({ deck, equator, loadRecords, random }: EquatorP
             Whereabout
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
-            How far from the equator? Call the latitude.
+            {daily
+              ? "Today's How far from the equator?"
+              : "How far from the equator? Call the latitude."}
           </p>
           <p className="text-sm text-chalk-dim" aria-live="polite">
             {`Photo ${Math.min(index + 1, EQUATOR_PHOTOS)} of ${EQUATOR_PHOTOS}`}
           </p>
+          <Link
+            href={daily ? "/equator" : "/equator/daily"}
+            className="text-sm text-gold underline underline-offset-2 hover:brightness-110"
+          >
+            {daily ? "Free games" : "Today's game"}
+          </Link>
         </div>
         <div className="flex shrink-0 items-start gap-3">
           <GamesMenu screen="equator" streakHref="/streak" />
@@ -187,10 +251,12 @@ export default function Equator({ deck, equator, loadRecords, random }: EquatorP
           <dl className="text-right">
             <dt className="text-sm text-chalk-dim">Score</dt>
             <dd className="font-sign tabular text-3xl font-bold leading-none">{totals.right}</dd>
-            <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
-              <dt>Best</dt>
-              <dd className="tabular">{best}</dd>
-            </div>
+            {!daily && (
+              <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
+                <dt>Best</dt>
+                <dd className="tabular">{best}</dd>
+              </div>
+            )}
           </dl>
         </div>
       </header>
@@ -421,22 +487,7 @@ function EquatorSummary({
           <p className="mt-1 text-chalk-dim">
             {newBest ? "That's your new best!" : `Your best is ${best} of ${EQUATOR_PHOTOS}.`}
           </p>
-          <ol className="mt-6 space-y-2" aria-label="Your calls">
-            {results.map((r, i) => (
-              <li
-                key={r.id}
-                className="rounded-xl border border-graticule/70 px-3 py-2 text-sm"
-                data-testid="lat-row"
-              >
-                <span className="block text-chalk">
-                  {records.get(r.id)?.photo.place ?? `Photo ${i + 1}`}
-                </span>
-                <span className="block text-chalk-dim">
-                  {`${formatLat(r.lat)}. You: ${LAT_NAME[r.picked]} ${r.correct ? "✓" : "✗"}. Atlas: ${r.atlas === null ? "no pin" : `${LAT_NAME[r.atlas]} ${r.atlas === r.truth ? "✓" : "✗"}`}`}
-                </span>
-              </li>
-            ))}
-          </ol>
+          <EquatorRows results={results} records={records} />
         </>
       )}
       <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -455,5 +506,62 @@ function EquatorSummary({
         </Link>
       </div>
     </main>
+  );
+}
+
+/** Each photo's call, in order: where it was, its latitude, your call and Atlas's. */
+function EquatorRows({
+  results,
+  records,
+}: {
+  results: readonly EquatorResult[];
+  records: ReadonlyMap<string, GameRecord>;
+}) {
+  return (
+    <ol className="mt-6 space-y-2" aria-label="Your calls">
+      {results.map((r, i) => (
+        <li
+          key={r.id}
+          className="rounded-xl border border-graticule/70 px-3 py-2 text-sm"
+          data-testid="lat-row"
+        >
+          <span className="block text-chalk">
+            {records.get(r.id)?.photo.place ?? `Photo ${i + 1}`}
+          </span>
+          <span className="block text-chalk-dim">
+            {`${formatLat(r.lat)}. You: ${LAT_NAME[r.picked]} ${r.correct ? "✓" : "✗"}. Atlas: ${r.atlas === null ? "no pin" : `${LAT_NAME[r.atlas]} ${r.atlas === r.truth ? "✓" : "✗"}`}`}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Today's How far from the equator? once its last photo is called, on this visit or an earlier one. */
+function DayResult({
+  day,
+  results,
+  records,
+  now,
+}: {
+  day: string;
+  results: readonly EquatorResult[];
+  records: ReadonlyMap<string, GameRecord>;
+  now?: () => Date;
+}) {
+  const { right, atlasRight, atlasPlayed } = equatorTotals(results);
+  return (
+    <DailyRunResult
+      game="How far from the equator?"
+      day={day}
+      unit="game"
+      headline={`${right} of ${results.length} right`}
+      summary={`${equatorVerdict(right, atlasRight)} Atlas pinned ${atlasPlayed} of the ${results.length} photos.`}
+      shareText={(href) => equatorDailyShare(day, results, href)}
+      freeHref="/equator"
+      now={now}
+    >
+      <EquatorRows results={results} records={records} />
+    </DailyRunResult>
   );
 }

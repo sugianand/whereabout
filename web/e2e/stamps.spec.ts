@@ -216,6 +216,16 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
           atlasKm: 4,
         })),
       });
+      // And How far from the equator? from 2026-12-11 on: six tropical photos called right, level
+      // with Atlas's pins.
+      keep("whereabout:equator-daily", {
+        calls: [0, 1, 2, 3, 4, 5].map((i) => ({
+          id: `e${i}`,
+          picked: "tropics",
+          lat: 8,
+          atlasLat: 5,
+        })),
+      });
     },
     { played: [pin("p1", "AU", 900), pin("p2", "NZ", 120), pin("p3", "PF", 3000)], day: yesterday },
   );
