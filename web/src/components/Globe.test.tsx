@@ -15,7 +15,13 @@ import { haversineKm, type LngLat } from "@/lib/geo";
 import { setTheme } from "@/lib/theme";
 import type { RevealLines, RevealView } from "@/lib/reveal";
 
-import Globe, { CLICK_TOLERANCE_PX, INITIAL_VIEW, NO_PADDING, movedTooFarForClick } from "./Globe";
+import Globe, {
+  CLICK_TOLERANCE_PX,
+  INITIAL_VIEW,
+  NO_PADDING,
+  cardInset,
+  movedTooFarForClick,
+} from "./Globe";
 
 vi.mock("maplibre-gl", async () => (await import("@/test/maplibre-mock")).maplibreMock);
 
@@ -506,5 +512,34 @@ describe("movedTooFarForClick", () => {
   it("trusts MapLibre when either end of the press is unknown", () => {
     expect(movedTooFarForClick(null, { x: 0, y: 0 })).toBe(false);
     expect(movedTooFarForClick({ x: 0, y: 0 }, null)).toBe(false);
+  });
+});
+
+describe("cardInset", () => {
+  const box = (el: HTMLElement, top: number, bottom: number) => {
+    el.getBoundingClientRect = () => ({ top, bottom }) as DOMRect;
+  };
+
+  it("measures how far up the globe's frame the stage's result card reaches", () => {
+    const stage = document.createElement("div");
+    stage.className = "wb-stage";
+    const frame = document.createElement("div");
+    const card = document.createElement("section");
+    card.className = "wb-card";
+    stage.append(frame, card);
+    document.body.append(stage);
+    box(frame, 0, 839);
+    box(card, 409, 827);
+    expect(cardInset(frame)).toBe(430);
+    stage.remove();
+  });
+
+  it("is 0 with no card on screen, so the usual padding stands", () => {
+    const stage = document.createElement("div");
+    stage.className = "wb-stage";
+    const frame = document.createElement("div");
+    stage.append(frame);
+    expect(cardInset(frame)).toBe(0);
+    expect(cardInset(null)).toBe(0);
   });
 });

@@ -112,6 +112,18 @@ describe("revealPadding", () => {
     expect(visibleFrame(390, 844, p)).toBe(286);
   });
 
+  it("keeps a phone's arcs above a card that reaches past half the screen", () => {
+    // A card that measures 430 px up from the bottom of an 839 px screen, past half of it.
+    const p = revealPadding(412, 839, 430);
+    expect(p.bottom).toBe(442);
+    expect(revealPadding(412, 839, 200).bottom).toBe(Math.round(839 * 0.5));
+  });
+
+  it("leaves a phone some globe to frame even under a card filling the screen", () => {
+    const p = revealPadding(320, 568, 560);
+    expect(568 - p.top - p.bottom).toBe(160);
+  });
+
   it("keeps the left of a wide screen for the result card", () => {
     const p = revealPadding(1440, 900);
     expect(p.left).toBe(500);

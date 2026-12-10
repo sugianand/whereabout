@@ -124,16 +124,29 @@ export interface Padding {
   right: number;
 }
 
+/** Room kept between the lowest pin and the top of a phone's result card. */
+const CARD_CLEARANCE_PX = 12;
+/** The least of a phone's map a tall card leaves for the arcs, above the header. */
+const MIN_PHONE_FRAME_PX = 160;
+
 /**
  * Keep the arcs clear of the result card: on phones the card covers the bottom of the
  * screen, on wider screens it sits bottom-left.
+ *
+ * `cardInsetPx` is how far up from the bottom of the map a phone's card actually reaches,
+ * when it has been measured. A card with more on it than usual (a lesson after a far miss, a
+ * friend's score, a row of replay buttons) can still run past half the screen, and the gold
+ * pin would land under it.
  */
-export function revealPadding(width: number, height: number): Padding {
+export function revealPadding(width: number, height: number, cardInsetPx = 0): Padding {
   if (width < 768) {
     // The game header (title, mode button, round and score) takes the top 136 px on phones,
-    // and the folded result card stays within the bottom half: a round looked at again from the
-    // results carries an extra line and its own row of buttons, which takes it past 45%.
-    return { top: 136, bottom: Math.round(height * 0.5), left: 16, right: 16 };
+    // and the folded result card mostly stays within the bottom half: a round looked at again
+    // from the results carries an extra line and its own row of buttons, which takes it past 45%.
+    const top = 136;
+    const needed = Math.max(Math.round(height * 0.5), Math.round(cardInsetPx) + CARD_CLEARANCE_PX);
+    const bottom = Math.max(0, Math.min(needed, height - top - MIN_PHONE_FRAME_PX));
+    return { top, bottom, left: 16, right: 16 };
   }
   return { top: 72, bottom: 48, left: Math.round(Math.min(500, width * 0.36)), right: 48 };
 }

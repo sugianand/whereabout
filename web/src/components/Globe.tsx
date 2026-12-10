@@ -167,6 +167,23 @@ export const KEY_STEP_LARGE_DEGREES = 10;
 
 export const INITIAL_VIEW = { center: { lng: 10, lat: 20 } satisfies LngLat, zoom: 1.4 };
 
+/**
+ * How far up from the bottom of the globe's frame the stage's result card reaches, in px, or 0
+ * when there is no card on screen. The card rises in with a transform, which is taken off so
+ * the camera is framed for where the card comes to rest, not where it starts.
+ */
+export function cardInset(frame: HTMLElement | null): number {
+  const card = frame?.closest(".wb-stage")?.querySelector<HTMLElement>(".wb-card");
+  if (!frame || !card) return 0;
+  const transform = getComputedStyle(card).transform;
+  const shift =
+    transform && transform !== "none" && typeof DOMMatrix !== "undefined"
+      ? new DOMMatrix(transform).m42
+      : 0;
+  const top = card.getBoundingClientRect().top - shift;
+  return Math.max(0, frame.getBoundingClientRect().bottom - top);
+}
+
 /** No padding: the globe sits in the middle of the frame. */
 export const NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
 
@@ -440,7 +457,7 @@ export default function Globe({
     map.resize();
     const width = containerRef.current?.clientWidth || 800;
     const height = containerRef.current?.clientHeight || 800;
-    const padding = revealPadding(width, height);
+    const padding = revealPadding(width, height, cardInset(containerRef.current));
     const camera = revealCamera(reveal, visibleFrame(width, height, padding));
     const center: [number, number] = [camera.center.lng, camera.center.lat];
     revealCameraRef.current = { center, zoom: camera.zoom, padding, bearing: 0, pitch: 0 };
