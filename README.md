@@ -418,6 +418,10 @@ toward the coast or inland. Never a photo, a place or a distance is kept. Once y
 call, *Practise the band you miss* (at `/to-the-sea/practice`) deals six photos, three from the
 band you miss most and three from the band you most often call it instead, shuffled together; it
 is offered only when the deck has three photos in each, and never counts as a best.
+Stamps has a How far to the sea? group: *Shoreline* for all six photos called right in a whole
+game, free or today's, and *Tide reader* for more right than Atlas over the photos it pinned, once
+at least 40 calls are counted in Your sense of the sea; a challenge or a practice game counts toward
+the calls but not Shoreline.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

@@ -1179,8 +1179,17 @@ measure of its own pin. Still the static site with no accounts.
   game keeps no best and offers no challenge, and says so when there is nothing to practise. Unit
   tests for the pick, the ties and the deal; component tests for the link and a whole practice
   game; e2e on desktop and phone follows the link from Your map and plays it; axe on its screen)
-- [ ] Web: How far to the sea? stamps: *Shoreline* for a whole game right, and *Tide reader* for
+- [x] Web: How far to the sea? stamps: *Shoreline* for a whole game right, and *Tide reader* for
   out-calling Atlas over at least 40 photos, in a group on Stamps with progress
+  (`web/src/lib/stamps.ts`: *Shoreline* takes the most right of the free game's best
+  (`whereabout:to-the-sea-best`, whole games only) or a whole day's game judged again from its kept
+  distances with `seaDayResults`, so a forged verdict can't earn it. *Tide reader* reads Your sense
+  of the sea's totals over at least `SEA_STAMP_CALLS` (40) calls and sets your right calls against
+  Atlas's on the photos it pinned (`rightWhereAtlas` against `atlasRight`), level not ahead. A
+  friend's challenge or a practice game counts toward the calls only. No new storage. Unit tests
+  for both stamps, forged counts and the loader; a component test for the group; e2e on desktop
+  and phone plays a perfect game from the Stamps link and finds Shoreline earned and the calls
+  counted; the Stamps e2e's seeded day now misses one call so it stays short of Shoreline)
 
 ## Beyond
 

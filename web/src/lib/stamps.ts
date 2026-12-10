@@ -63,6 +63,9 @@
  * - Next door (`lib/game/nextDoor.ts`): Good neighbour for all `NEXT_DOOR_ROUNDS` neighbours found
  *   in one whole game, free or today's, and more finds than Atlas over the rounds it played, once
  *   at least `NEXT_DOOR_STAMP_ROUNDS` rounds are counted in your sense of distance on Your map.
+ * - How far to the sea? (`lib/game/toTheSea.ts`): Shoreline for all `SEA_PHOTOS` photos called right
+ *   in one whole game, free or today's, and more right than Atlas over the photos it pinned, once at
+ *   least `SEA_STAMP_CALLS` calls are counted in your sense of the sea on Your map.
  *
  * The days every game keeps are the last `ARCHIVE_DAYS`, and the map's history is capped, so a
  * stamp could otherwise fade once its proof is gone. Each stamp is therefore written down under
@@ -141,6 +144,9 @@ import { findLogTotals, loadFindRounds, type FindTally } from "@/lib/game/findMi
 import { NEXT_DOOR_ROUNDS, loadBestNextDoor, nextDoorScore } from "@/lib/game/nextDoor";
 import { loadNextDoorDays, nextDoorDayDone, nextDoorDayResults } from "@/lib/game/nextDoorDaily";
 import { loadNextDoorRounds, nextDoorTotals, type NextDoorTally } from "@/lib/game/nextDoorSense";
+import { SEA_PHOTOS, loadBestSea, seaTotals } from "@/lib/game/toTheSea";
+import { loadSeaDays, seaDayDone, seaDayResults } from "@/lib/game/seaDaily";
+import { loadSeaCalls, seaSenseTotals, type SeaTally } from "@/lib/game/seaSense";
 import {
   emptyFooledRead,
   fooledReadLeader,
@@ -296,6 +302,12 @@ export const NEXT_DOOR_STAMP_ROUNDS = 40;
 export const NEXT_DOOR_STAMP_IDS = ["next-door-good-neighbour", "next-door-surveyor"] as const;
 export type NextDoorStampId = (typeof NEXT_DOOR_STAMP_IDS)[number];
 
+/** How far to the sea? calls counted before putting more right than Atlas earns a stamp. */
+export const SEA_STAMP_CALLS = 40;
+
+export const SEA_STAMP_IDS = ["sea-shoreline", "sea-tide-reader"] as const;
+export type SeaStampId = (typeof SEA_STAMP_IDS)[number];
+
 export type StampId =
   | BadgeId
   | ContinentStampId
@@ -319,7 +331,8 @@ export type StampId =
   | SecondStampId
   | SameStampId
   | FindStampId
-  | NextDoorStampId;
+  | NextDoorStampId
+  | SeaStampId;
 
 export type StampGroup =
   | "badges"
@@ -341,7 +354,8 @@ export type StampGroup =
   | "second"
   | "same"
   | "find"
-  | "next-door";
+  | "next-door"
+  | "sea";
 
 export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "badges", title: "Badges" },
@@ -364,6 +378,7 @@ export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "same", title: "Same country?" },
   { id: "find", title: "Find the country" },
   { id: "next-door", title: "Next door" },
+  { id: "sea", title: "How far to the sea?" },
 ];
 
 /** How far along an unearned stamp is: `have` of `need`, counted in `unit`. */
@@ -435,6 +450,16 @@ export interface StampSources {
   find?: FindSources;
   /** What Next door keeps (`loadNextDoorSources`); none played if not given. */
   nextDoor?: NextDoorSources;
+  /** What How far to the sea? keeps (`loadSeaSources`); none played if not given. */
+  sea?: SeaSources;
+}
+
+/** What How far to the sea? keeps, for its stamps. */
+export interface SeaSources {
+  /** The most photos called right in one whole game, free or today's. */
+  mostRight: number;
+  /** Every call, as your sense of the sea on Your map counts them. */
+  calls: SeaTally;
 }
 
 /** What Next door keeps, for its stamps. */
@@ -622,6 +647,7 @@ export const STAMP_IDS: readonly StampId[] = [
   ...SAME_STAMP_IDS,
   ...FIND_STAMP_IDS,
   ...NEXT_DOOR_STAMP_IDS,
+  ...SEA_STAMP_IDS,
 ];
 
 const KNOWN: ReadonlySet<string> = new Set(STAMP_IDS);
@@ -1623,6 +1649,52 @@ function nextDoorStamps({ nextDoor }: StampSources): Stamp[] {
   ];
 }
 
+/**
+ * How far to the sea?'s stamps. Shoreline counts the most photos called right in one whole game.
+ * Tide reader sets your right calls against Atlas's over the photos it pinned (it sits out a photo
+ * it never pinned), once enough calls are counted; level is not ahead.
+ */
+function seaStamps({ sea }: StampSources): Stamp[] {
+  const most = Math.min(sea?.mostRight ?? 0, SEA_PHOTOS);
+  const calls = sea?.calls.calls ?? 0;
+  const you = sea?.calls.rightWhereAtlas ?? 0;
+  const atlas = sea?.calls.atlasRight ?? 0;
+  const atlasPlayed = sea?.calls.atlasPlayed ?? 0;
+  const enough = calls >= SEA_STAMP_CALLS;
+  const ahead = enough && you > atlas;
+  const n = (v: number) => v.toLocaleString("en-US");
+  const counts = `on the ${n(atlasPlayed)} Atlas pinned, you put ${n(you)} right, Atlas ${n(atlas)}`;
+  let note: string | null = null;
+  if (ahead) note = `Over ${n(calls)} photos, ${counts}`;
+  else if (enough) {
+    note = `Over ${n(calls)} photos, ${counts}. Your map shows your sense of the sea.`;
+  } else if (atlasPlayed > 0) note = `So far, ${counts}`;
+  return [
+    {
+      id: "sea-shoreline",
+      group: "sea",
+      name: "Shoreline",
+      how: `Call all ${SEA_PHOTOS} photos right in one whole How far to the sea? game`,
+      icon: "🏖️",
+      earned: most >= SEA_PHOTOS,
+      progress: { have: most, need: SEA_PHOTOS, unit: ["photo right", "photos right"] },
+      note: null,
+    },
+    {
+      id: "sea-tide-reader",
+      group: "sea",
+      name: "Tide reader",
+      how: `Call more photos right than Atlas over at least ${SEA_STAMP_CALLS} How far to the sea? photos, set against the ones it pinned`,
+      icon: "🌊",
+      earned: ahead,
+      progress: enough
+        ? null
+        : { have: calls, need: SEA_STAMP_CALLS, unit: ["photo called", "photos called"] },
+      note,
+    },
+  ];
+}
+
 /** Every stamp as the browser's records stand, before what was kept is added in. */
 export function readStamps(sources: StampSources): Stamp[] {
   return [
@@ -1646,6 +1718,7 @@ export function readStamps(sources: StampSources): Stamp[] {
     ...sameStamps(sources),
     ...findStamps(sources),
     ...nextDoorStamps(sources),
+    ...seaStamps(sources),
   ];
 }
 
@@ -1825,6 +1898,22 @@ export function loadNextDoorSources(): NextDoorSources {
   return {
     mostFound: Math.max(loadBestNextDoor(), ...days),
     rounds: nextDoorTotals(loadNextDoorRounds()),
+  };
+}
+
+/**
+ * What How far to the sea? keeps in this browser, for `StampSources.sea`: the most photos called
+ * right in a whole free game (its best) or a whole day's game, judged again from the distances it
+ * keeps, and every call as your sense of the sea counts them. A friend's challenge and a practice
+ * game count toward the calls but not Shoreline, as neither counts toward the best either.
+ */
+export function loadSeaSources(): SeaSources {
+  const days = Object.values(loadSeaDays())
+    .filter((d) => seaDayDone(d))
+    .map((d) => seaTotals(seaDayResults(d.calls)).right);
+  return {
+    mostRight: Math.max(loadBestSea(), ...days),
+    calls: seaSenseTotals(loadSeaCalls()),
   };
 }
 

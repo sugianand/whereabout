@@ -23,6 +23,7 @@ import {
   loadSameSources,
   loadFindSources,
   loadNextDoorSources,
+  loadSeaSources,
   loadSpotSources,
   loadTrustSources,
   nextStamp,
@@ -155,6 +156,7 @@ export default function Stamps({
       same: loadSameSources(),
       find: loadFindSources(),
       nextDoor: loadNextDoorSources(),
+      sea: loadSeaSources(),
     });
     const { stamps: collected, fresh } = keepStamps(stamps, today);
     // Units change only the closest pin's words, so a new stamp stays new across a switch.
@@ -474,6 +476,29 @@ export default function Stamps({
                   . Every round you tap is counted in{" "}
                   <Link href="/map" className="underline underline-offset-2 hover:text-chalk">
                     your sense of distance on Your map
+                  </Link>
+                  .
+                </p>
+              )}
+              {group.id === "sea" && (
+                <p className="mt-1 text-sm text-chalk-dim" data-testid="stamps-sea-intro">
+                  From{" "}
+                  <Link
+                    href="/to-the-sea"
+                    className="underline underline-offset-2 hover:text-chalk"
+                  >
+                    How far to the sea?
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    href="/to-the-sea/daily"
+                    className="underline underline-offset-2 hover:text-chalk"
+                  >
+                    today&apos;s game
+                  </Link>
+                  . Every photo you call is counted in{" "}
+                  <Link href="/map" className="underline underline-offset-2 hover:text-chalk">
+                    your sense of the sea on Your map
                   </Link>
                   .
                 </p>

@@ -408,3 +408,48 @@ test("today's How far to the sea? fits a 320px phone, its link to free games on 
   expect((await page.getByTestId("sea-photo").boundingBox())!.height).toBeGreaterThan(150);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("a perfect game from Stamps earns Shoreline, and its calls count toward Tide reader", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+
+  await page.goto("./stamps");
+  await expect(page.getByRole("heading", { name: "How far to the sea?", level: 2 })).toBeVisible();
+  await expect(page.getByTestId("stamp-sea-shoreline")).toHaveAttribute("data-earned", "false");
+  await expect(page.getByTestId("stamp-sea-shoreline-progress")).toHaveText("0 of 6 photos right");
+  await expect(page.getByTestId("stamp-sea-tide-reader-progress")).toHaveText(
+    "0 of 40 photos called",
+  );
+
+  await page
+    .getByTestId("stamps-sea-intro")
+    .getByRole("link", { name: "How far to the sea?", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/to-the-sea\/?$/);
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  for (let n = 0; n < 6; n++) {
+    await expect(page.getByText(`Photo ${n + 1} of 6`, { exact: true })).toBeVisible();
+    const truth = await bandOnScreen(page);
+    await expect(bandButton(page, truth)).toBeEnabled();
+    await bandButton(page, truth).click();
+    await expect(card.getByRole("heading")).toHaveText("Correct");
+    await card.getByRole("button", { name: n === 5 ? "See the results" : "Next photo" }).click();
+  }
+  await expect(page.getByRole("heading", { level: 1, name: "6 of 6" })).toBeVisible();
+
+  await page.goto("./stamps");
+  await expect(page.getByTestId("stamp-sea-shoreline")).toHaveAttribute("data-earned", "true");
+  await expect(page.getByTestId("stamp-sea-tide-reader-progress")).toHaveText(
+    "6 of 40 photos called",
+  );
+  await expect(page.getByTestId("stamp-sea-tide-reader")).toContainText(
+    /So far, on the \d+ Atlas pinned, you put \d+ right, Atlas \d+/,
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+  expect(errors).toEqual([]);
+});

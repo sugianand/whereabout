@@ -57,6 +57,9 @@ import { findLogTotals, keepFindRound, type FindTally } from "@/lib/game/findMix
 import { BEST_NEXT_DOOR_KEY, type NextDoorResult } from "@/lib/game/nextDoor";
 import { rememberNextDoorDay, type NextDoorDayTap } from "@/lib/game/nextDoorDaily";
 import { keepNextDoorRound, nextDoorTotals, type NextDoorTally } from "@/lib/game/nextDoorSense";
+import { BEST_SEA_KEY, judgeSea } from "@/lib/game/toTheSea";
+import { rememberSeaDay, type SeaDayCall } from "@/lib/game/seaDaily";
+import { keepSeaCall, seaSenseTotals, type SeaTally } from "@/lib/game/seaSense";
 import {
   EMPTY_TALLY as EMPTY_OVERRULE,
   recordSecondOverrule,
@@ -108,6 +111,7 @@ import {
   loadSameSources,
   loadFindSources,
   loadNextDoorSources,
+  loadSeaSources,
   loadKeptStamps,
   longestFullRun,
   nextStamp,
@@ -221,6 +225,8 @@ describe("readStamps", () => {
       "find-scout",
       "next-door-good-neighbour",
       "next-door-surveyor",
+      "sea-shoreline",
+      "sea-tide-reader",
     ]);
     expect(stamps.every((s) => !s.earned)).toBe(true);
     // Every id read is one the store accepts.
@@ -2115,6 +2121,121 @@ describe("loadNextDoorSources", () => {
       atlasPlayed: 2,
       atlasFound: 2,
       foundWhereAtlas: 1,
+    });
+  });
+});
+
+describe("How far to the sea? stamps", () => {
+  /** `calls` calls, Atlas pinning `played` of them; right on those, yours and its. */
+  const tally = (calls: number, played: number, you: number, atlas: number): SeaTally => ({
+    calls,
+    right: you,
+    atlasPlayed: played,
+    atlasRight: atlas,
+    rightWhereAtlas: you,
+  });
+  const sea = (mostRight: number, calls: SeaTally = seaSenseTotals([])) =>
+    sources({ sea: { mostRight, calls } });
+
+  it("lists both under How far to the sea?, none earned in a fresh browser", () => {
+    const stamps = readStamps(sources()).filter((s) => s.group === "sea");
+    expect(stamps.map((s) => s.id)).toEqual(["sea-shoreline", "sea-tide-reader"]);
+    expect(stamps.every((s) => !s.earned)).toBe(true);
+    expect(byId(stamps, "sea-shoreline").progress).toEqual({
+      have: 0,
+      need: 6,
+      unit: ["photo right", "photos right"],
+    });
+    expect(byId(stamps, "sea-shoreline").how).toBe(
+      "Call all 6 photos right in one whole How far to the sea? game",
+    );
+    expect(byId(stamps, "sea-tide-reader").progress).toEqual({
+      have: 0,
+      need: 40,
+      unit: ["photo called", "photos called"],
+    });
+    expect(byId(stamps, "sea-tide-reader").note).toBeNull();
+  });
+
+  it("earns Shoreline only for all six right", () => {
+    const short = byId(readStamps(sea(5)), "sea-shoreline");
+    expect(short.earned).toBe(false);
+    expect(toGo(short.progress!)).toBe("1 photo right to go");
+    const earned = byId(readStamps(sea(6)), "sea-shoreline");
+    expect(earned.earned).toBe(true);
+    expect(earned.progress?.have).toBe(6);
+    // A forged count past a game's photos reads as a whole game, never more.
+    expect(byId(readStamps(sea(30)), "sea-shoreline").progress?.have).toBe(6);
+  });
+
+  it("waits for 40 calls before Tide reader, noting both sides so far", () => {
+    const stamp = byId(readStamps(sea(0, tally(39, 30, 18, 15))), "sea-tide-reader");
+    expect(stamp.earned).toBe(false);
+    expect(toGo(stamp.progress!)).toBe("1 photo called to go");
+    expect(stamp.note).toBe("So far, on the 30 Atlas pinned, you put 18 right, Atlas 15");
+    // No note while Atlas has pinned none of them: there is nothing to set you against.
+    expect(byId(readStamps(sea(0, tally(3, 0, 2, 0))), "sea-tide-reader").note).toBeNull();
+  });
+
+  it("earns Tide reader once you out-call Atlas over 40 photos, not when level or behind", () => {
+    const ahead = byId(readStamps(sea(0, tally(40, 36, 22, 21))), "sea-tide-reader");
+    expect(ahead.earned).toBe(true);
+    expect(ahead.progress).toBeNull();
+    expect(ahead.note).toBe("Over 40 photos, on the 36 Atlas pinned, you put 22 right, Atlas 21");
+    const level = byId(readStamps(sea(0, tally(44, 36, 21, 21))), "sea-tide-reader");
+    expect(level.earned).toBe(false);
+    expect(level.note).toBe(
+      "Over 44 photos, on the 36 Atlas pinned, you put 21 right, Atlas 21. Your map shows your sense of the sea.",
+    );
+    expect(byId(readStamps(sea(0, tally(40, 36, 10, 21))), "sea-tide-reader").earned).toBe(false);
+  });
+
+  it("sets you against Atlas only on the photos it pinned, not every call you got right", () => {
+    // 30 right of 50, but only 10 of the 20 Atlas pinned, where it put 15 right.
+    const calls = { ...tally(50, 20, 10, 15), right: 30 };
+    expect(byId(readStamps(sea(0, calls)), "sea-tide-reader").earned).toBe(false);
+  });
+});
+
+describe("loadSeaSources", () => {
+  beforeEach(() => localStorage.clear());
+
+  /** A photo 5 km from the sea (the coast), called `picked`; Atlas's pin 3 km out. */
+  const call = (i: number, picked: SeaDayCall["picked"]): SeaDayCall => ({
+    id: `s${i}`,
+    picked,
+    km: 5,
+    atlasKm: 3,
+  });
+  const allRight = Array.from({ length: 6 }, (_, i) => call(i, "coast"));
+
+  it("is empty in a fresh browser", () => {
+    expect(loadSeaSources()).toEqual({ mostRight: 0, calls: seaSenseTotals([]) });
+  });
+
+  it("takes the most of the free best and whole days, judged again, never a half-done day", () => {
+    localStorage.setItem(BEST_SEA_KEY, "4");
+    expect(loadSeaSources().mostRight).toBe(4);
+    // A half-done day of right calls counts nothing yet.
+    rememberSeaDay(TODAY, allRight.slice(0, 5));
+    expect(loadSeaSources().mostRight).toBe(4);
+    // A whole day with one call wrong is five, not six.
+    rememberSeaDay("2026-11-08", [...allRight.slice(0, 5), call(5, "far")]);
+    expect(loadSeaSources().mostRight).toBe(5);
+    rememberSeaDay("2026-11-09", allRight);
+    expect(loadSeaSources().mostRight).toBe(6);
+  });
+
+  it("adds every call from your sense of the sea", () => {
+    keepSeaCall(judgeSea("s0", "coast", { km: 5, atlasKm: 3 }));
+    keepSeaCall(judgeSea("s1", "far", { km: 5, atlasKm: 3 }));
+    keepSeaCall(judgeSea("s2", "inland", { km: 200, atlasKm: null }));
+    expect(loadSeaSources().calls).toEqual({
+      calls: 3,
+      right: 2,
+      atlasPlayed: 2,
+      atlasRight: 2,
+      rightWhereAtlas: 1,
     });
   });
 });
