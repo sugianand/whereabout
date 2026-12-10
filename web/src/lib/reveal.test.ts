@@ -107,9 +107,9 @@ describe("easeOut", () => {
 describe("revealPadding", () => {
   it("keeps the bottom of a phone screen for the result card and the top for the header", () => {
     const p = revealPadding(390, 844);
-    expect(p.bottom).toBe(380);
+    expect(p.bottom).toBe(422);
     expect(p.top).toBe(136);
-    expect(visibleFrame(390, 844, p)).toBe(328);
+    expect(visibleFrame(390, 844, p)).toBe(286);
   });
 
   it("keeps the left of a wide screen for the result card", () => {
