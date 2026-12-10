@@ -1171,8 +1171,14 @@ measure of its own pin. Still the static site with no accounts.
   and says which way the misses lean. Unit tests for the log, the tallies and the words; component
   tests for the section and for keeping each call once; e2e on desktop and phone plays two calls,
   checks the bands and the lean through a reload and the page width; axe on the section)
-- [ ] Web: a practice game of How far to the sea? dealt from the band you miss most, linked from
+- [x] Web: a practice game of How far to the sea? dealt from the band you miss most, linked from
   Your sense of the sea
+  (`seaPractice` picks the band you miss most, ties to the worse rate, and the band you most often
+  call it instead, ties to the nearer; `dealSeaPractice` deals three from each, shuffled together,
+  at `/to-the-sea/practice`, offered on Your map only when the deck has three in both. A practice
+  game keeps no best and offers no challenge, and says so when there is nothing to practise. Unit
+  tests for the pick, the ties and the deal; component tests for the link and a whole practice
+  game; e2e on desktop and phone follows the link from Your map and plays it; axe on its screen)
 - [ ] Web: How far to the sea? stamps: *Shoreline* for a whole game right, and *Tide reader* for
   out-calling Atlas over at least 40 photos, in a group on Stamps with progress
 

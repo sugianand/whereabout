@@ -8,23 +8,24 @@ import SeaSense from "./SeaSense";
 beforeEach(() => localStorage.clear());
 
 const call = (truth: number, pick: number, atlas: number | null) => ({ truth, pick, atlas });
+const COUNTS = { coast: 10, near: 8, inland: 5, far: 2 };
 const keep = (calls: unknown[]) => localStorage.setItem(SEA_CALLS_KEY, JSON.stringify(calls));
 
 describe("Your sense of the sea", () => {
   it("shows nothing until a call has been made", () => {
-    const { container } = render(<SeaSense />);
+    const { container } = render(<SeaSense counts={COUNTS} />);
     expect(container).toBeEmptyDOMElement();
   });
 
   it("shows nothing for junk storage", () => {
     localStorage.setItem(SEA_CALLS_KEY, JSON.stringify([{ truth: "coast" }, 3]));
-    const { container } = render(<SeaSense />);
+    const { container } = render(<SeaSense counts={COUNTS} />);
     expect(container).toBeEmptyDOMElement();
   });
 
   it("sets each band's calls beside Atlas's, and which way the misses lean", async () => {
     keep([call(0, 0, 0), call(0, 1, 0), call(3, 2, 3), call(3, 3, null)]);
-    render(<SeaSense />);
+    render(<SeaSense counts={COUNTS} />);
     expect(
       await screen.findByRole("heading", { level: 2, name: "Your sense of the sea" }),
     ).toBeInTheDocument();
@@ -54,8 +55,31 @@ describe("Your sense of the sea", () => {
   it("names the bands in miles, and has no lean line without a miss", async () => {
     localStorage.setItem("whereabout:units", "mi");
     keep([call(1, 1, 1)]);
-    render(<SeaSense />);
+    render(<SeaSense counts={COUNTS} />);
     expect(await screen.findByTestId("sea-sense-band")).toHaveTextContent("6 to 62 mi");
     expect(screen.queryByTestId("sea-sense-lean")).toBeNull();
+  });
+
+  it("offers a practice game of the band you miss most when the deck can deal it", async () => {
+    keep([call(1, 0, null), call(1, 0, null), call(3, 2, null)]);
+    const { unmount } = render(<SeaSense counts={COUNTS} />);
+    const link = await screen.findByRole("link", { name: "Practise the band you miss" });
+    expect(link).toHaveAttribute("href", "/to-the-sea/practice");
+    expect(link).toHaveAccessibleDescription(
+      "Six photos, three near the sea and three on the coast: the band you miss most and the one you call it instead.",
+    );
+    unmount();
+    // Far inland missed most, but only two photos there: no practice link.
+    keep([call(3, 2, null), call(3, 2, null), call(1, 0, null)]);
+    render(<SeaSense counts={COUNTS} />);
+    await screen.findByTestId("sea-sense-line");
+    expect(screen.queryByRole("link", { name: "Practise the band you miss" })).toBeNull();
+  });
+
+  it("has no practice link without a miss", async () => {
+    keep([call(2, 2, 2)]);
+    render(<SeaSense counts={COUNTS} />);
+    await screen.findByTestId("sea-sense-line");
+    expect(screen.queryByRole("link", { name: "Practise the band you miss" })).toBeNull();
   });
 });

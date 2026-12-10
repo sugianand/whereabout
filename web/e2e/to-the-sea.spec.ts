@@ -142,6 +142,48 @@ test("each call counts once on Your map's sense of the sea, by the photo's band,
   );
 });
 
+test("Your map's practice link deals three photos from the band you miss most and three from the one you call it", async ({
+  page,
+}) => {
+  // Inland, twice called near the sea.
+  await page.addInitScript(() => {
+    if (localStorage.getItem("whereabout:sea-calls")) return;
+    localStorage.setItem(
+      "whereabout:sea-calls",
+      JSON.stringify([
+        { truth: 2, pick: 1, atlas: 2 },
+        { truth: 2, pick: 1, atlas: null },
+      ]),
+    );
+  });
+  await page.goto("./map");
+  await expect(page.getByTestId("sea-sense-lean")).toContainText("you lean coastward.");
+  await page.getByRole("link", { name: "Practise the band you miss" }).click();
+  await expect(page.getByText("Practice: inland or near the sea?")).toBeVisible();
+  const { width } = page.viewportSize()!;
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  const seen: SeaBand[] = [];
+  for (let n = 0; n < 6; n++) {
+    await expect(page.getByText(`Photo ${n + 1} of 6`, { exact: true })).toBeVisible();
+    const truth = await bandOnScreen(page);
+    seen.push(truth);
+    await expect(bandButton(page, truth)).toBeEnabled();
+    await bandButton(page, truth).click();
+    await expect(card.getByRole("heading")).toHaveText("Correct");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    await card.getByRole("button", { name: n === 5 ? "See the results" : "Next photo" }).click();
+  }
+  expect(seen.filter((b) => b === "inland")).toHaveLength(3);
+  expect(seen.filter((b) => b === "near")).toHaveLength(3);
+  await expect(page.getByRole("heading", { level: 1, name: "6 of 6" })).toBeVisible();
+  await expect(page.getByText(/it never counts as a best\.$/)).toBeVisible();
+  // A practice game sets no best for free games.
+  await page.goto("./to-the-sea");
+  await expect(page.getByText("Best").locator("xpath=following-sibling::dd")).toHaveText("0");
+});
+
 test("a challenge link deals a friend the same six photos, with the sender's band shown after theirs", async ({
   page,
 }) => {

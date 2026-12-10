@@ -414,7 +414,10 @@ and offers *Send yours back* and a head-to-head picture. A challenge never count
 Your map's *Your sense of the sea* keeps every How far to the sea? call, in any of these games,
 once, as three band numbers: the photo's own band, yours and the one Atlas's pin lay in (the newest
 400 calls). It shows how often you and Atlas put each band right, and whether your misses lean
-toward the coast or inland. Never a photo, a place or a distance is kept.
+toward the coast or inland. Never a photo, a place or a distance is kept. Once you have missed a
+call, *Practise the band you miss* (at `/to-the-sea/practice`) deals six photos, three from the
+band you miss most and three from the band you most often call it instead, shuffled together; it
+is offered only when the deck has three photos in each, and never counts as a best.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

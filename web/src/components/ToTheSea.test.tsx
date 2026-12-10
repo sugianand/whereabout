@@ -13,7 +13,7 @@ import {
 } from "@/lib/game/toTheSea";
 import type { CatalogPhoto } from "@/lib/game/types";
 import { UNITS_KEY } from "@/lib/units";
-import { loadSeaCalls } from "@/lib/game/seaSense";
+import { SEA_CALLS_KEY, loadSeaCalls } from "@/lib/game/seaSense";
 import { SEA_DAILY_KEY, dailySeaOrder, loadSeaDay, seaCall } from "@/lib/game/seaDaily";
 import { stubCanvas } from "@/test/canvas";
 import { gameFor } from "@/test/deck";
@@ -416,5 +416,81 @@ describe("a friend's How far to the sea? challenge", () => {
     expect(box.sent.split("\n")[2]).toBe(
       `http://localhost:3000/?challenge=${ORDER.join(".")}_${ORDER.map((_, n) => keyOf(truthOf(n))).join("")}`,
     );
+  });
+});
+
+describe("ToTheSea practice", () => {
+  // Two photos a band isn't enough for a practice game, so this deck has three on the coast and
+  // three near the sea.
+  const PRACTICE_SEA: SeaMap = {
+    ...SEA,
+    c3: { km: 5, atlasKm: 6 },
+    n3: { km: 30, atlasKm: 2 },
+  };
+  const PRACTICE_RECORDS = [...RECORDS, record("c3", true), record("n3", true)];
+
+  function practise() {
+    const game = gameFor(PRACTICE_RECORDS);
+    render(
+      <ToTheSea
+        deck={game.deck}
+        sea={PRACTICE_SEA}
+        loadRecords={game.loadRecords}
+        random={() => 0}
+        practice
+      />,
+    );
+  }
+
+  it("says there's nothing to practise before a miss, with a way to play", async () => {
+    practise();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Nothing to practise yet" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Play How far to the sea?" })).toHaveAttribute(
+      "href",
+      "/to-the-sea",
+    );
+  });
+
+  it("deals three from the band you miss and three from the one you call it, and keeps no best", async () => {
+    // Near the sea, twice called the coast.
+    localStorage.setItem(
+      SEA_CALLS_KEY,
+      JSON.stringify([
+        { truth: 1, pick: 0, atlas: null },
+        { truth: 1, pick: 0, atlas: 1 },
+      ]),
+    );
+    practise();
+    await waitFor(() => expect(button("coast")).toBeEnabled());
+    expect(screen.getByText("Practice: near the sea or on the coast?")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Free games" })).toHaveAttribute("href", "/to-the-sea");
+    expect(screen.queryByText("Best")).toBeNull();
+    const seen: SeaBand[] = [];
+    for (let n = 0; n < SEA_PHOTOS; n++) {
+      await waitFor(() => expect(button("coast")).toBeEnabled());
+      const id = photo().getAttribute("data-photo")!;
+      const truth = seaBand(PRACTICE_SEA[id].km);
+      seen.push(truth);
+      fireEvent.click(button(truth));
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: n === SEA_PHOTOS - 1 ? "See the results" : "Next photo",
+        }),
+      );
+    }
+    expect(seen.filter((b) => b === "near")).toHaveLength(3);
+    expect(seen.filter((b) => b === "coast")).toHaveLength(3);
+    expect(await screen.findByRole("heading", { level: 1, name: "6 of 6" })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "A practice game of photos near the sea and on the coast: it never counts as a best.",
+      ),
+    ).toBeInTheDocument();
+    expect(localStorage.getItem(BEST_SEA_KEY)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Challenge a friend" })).toBeNull();
+    // Its calls still count toward your sense of the sea.
+    expect(loadSeaCalls()).toHaveLength(2 + SEA_PHOTOS);
   });
 });

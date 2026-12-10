@@ -9,7 +9,16 @@
  * a distance, and the newest calls stay when the log is full, so the read follows recent play.
  */
 
-import { SEA_BANDS, type SeaBand, type SeaResult } from "./toTheSea";
+import { seededShuffle } from "./daily";
+import {
+  SEA_BANDS,
+  SEA_NAME,
+  SEA_PHOTOS,
+  seaBand,
+  type SeaBand,
+  type SeaMap,
+  type SeaResult,
+} from "./toTheSea";
 
 export const SEA_CALLS_KEY = "whereabout:sea-calls";
 
@@ -184,4 +193,75 @@ export function seaLeanLine(l: SeaLean): string | null {
   if (l.coastward > l.inland) return `${head}: you lean coastward.`;
   if (l.inland > l.coastward) return `${head}: you lean inland.`;
   return `${head}: no lean either way.`;
+}
+
+/** The photos a practice game takes from each of its two bands. */
+export const PRACTICE_PER_BAND = SEA_PHOTOS / 2;
+
+/** A practice game's two bands: the one you miss most, and the one you most often call it instead. */
+export interface SeaPractice {
+  missed: SeaBand;
+  instead: SeaBand;
+}
+
+/**
+ * The band to practise, or null before any miss: the band whose photos you miss most (ties to the
+ * one you get right least often, then nearer the coast), and the band you most often call it
+ * instead (ties to the nearer band, then nearer the coast).
+ */
+export function seaPractice(log: readonly SeaCallLog[]): SeaPractice | null {
+  const misses = log.filter((c) => c.pick !== c.truth);
+  if (misses.length === 0) return null;
+  const rate = (b: number) => {
+    const of = log.filter((c) => c.truth === b);
+    return of.filter((c) => c.pick === b).length / of.length;
+  };
+  const missedBy = (b: number) => misses.filter((c) => c.truth === b).length;
+  const missed = SEA_BANDS.map((_, i) => i)
+    .filter((b) => missedBy(b) > 0)
+    .sort((a, b) => missedBy(b) - missedBy(a) || rate(a) - rate(b) || a - b)[0];
+  const calledFor = (b: number) => misses.filter((c) => c.truth === missed && c.pick === b).length;
+  const instead = SEA_BANDS.map((_, i) => i)
+    .filter((b) => calledFor(b) > 0)
+    .sort(
+      (a, b) => calledFor(b) - calledFor(a) || Math.abs(a - missed) - Math.abs(b - missed) || a - b,
+    )[0];
+  return { missed: SEA_BANDS[missed], instead: SEA_BANDS[instead] };
+}
+
+/** How many of the deck's photos sit in each band, for whether a practice game can be dealt. */
+export function seaBandCounts(sea: SeaMap): Record<SeaBand, number> {
+  const counts = Object.fromEntries(SEA_BANDS.map((b) => [b, 0])) as Record<SeaBand, number>;
+  for (const { km } of Object.values(sea)) counts[seaBand(km)] += 1;
+  return counts;
+}
+
+/** True when the deck has enough photos in both of a practice's bands to deal it. */
+export function canPractiseSea(counts: Record<SeaBand, number>, p: SeaPractice): boolean {
+  return counts[p.missed] >= PRACTICE_PER_BAND && counts[p.instead] >= PRACTICE_PER_BAND;
+}
+
+/**
+ * A practice game for `seed`: three photos from each of the two bands, shuffled together, so the
+ * call is between the band you miss and the one you take it for. Pure in the seed. Empty when
+ * either band has too few photos.
+ */
+export function dealSeaPractice(sea: SeaMap, p: SeaPractice, seed: number): string[] {
+  const ids = Object.keys(sea).sort();
+  const pile = (band: SeaBand, salt: number) =>
+    seededShuffle(
+      ids.filter((id) => seaBand(sea[id].km) === band),
+      (seed + salt) >>> 0,
+    ).slice(0, PRACTICE_PER_BAND);
+  const [a, b] = [pile(p.missed, 0), pile(p.instead, 0x9e3779b9)];
+  if (a.length < PRACTICE_PER_BAND || b.length < PRACTICE_PER_BAND) return [];
+  return seededShuffle([...a, ...b], (seed ^ 0x85ebca6b) >>> 0);
+}
+
+/**
+ * The practice link's line: "Six photos, three on the coast and three near the sea: the band you
+ * miss most and the one you call it instead."
+ */
+export function seaPracticeLine(p: SeaPractice): string {
+  return `Six photos, three ${SEA_NAME[p.missed].toLowerCase()} and three ${SEA_NAME[p.instead].toLowerCase()}: the band you miss most and the one you call it instead.`;
 }

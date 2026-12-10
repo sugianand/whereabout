@@ -4,17 +4,20 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import {
+  canPractiseSea,
   loadSeaCalls,
   seaBandLine,
   seaLean,
   seaLeanLine,
+  seaPractice,
+  seaPracticeLine,
   seaSenseBands,
   seaSenseLine,
   seaSenseTotals,
   seaSenseVerdict,
   type SeaCallLog,
 } from "@/lib/game/seaSense";
-import { SEA_NAME, seaSpan } from "@/lib/game/toTheSea";
+import { SEA_NAME, seaSpan, type SeaBand } from "@/lib/game/toTheSea";
 import { useUnits } from "@/lib/useUnits";
 
 const LINK =
@@ -29,7 +32,7 @@ const width = (n: number, of: number) => `${of === 0 ? 0 : Math.round((n / of) *
  * (`lib/game/seaSense.ts`). Read after mount, so the static page never guesses at it; nothing
  * shows until a call has been made.
  */
-export default function SeaSense() {
+export default function SeaSense({ counts }: { counts: Record<SeaBand, number> }) {
   const [log, setLog] = useState<SeaCallLog[] | null>(null);
   const units = useUnits();
 
@@ -43,6 +46,7 @@ export default function SeaSense() {
   const totals = seaSenseTotals(log);
   const verdict = seaSenseVerdict(totals);
   const lean = seaLeanLine(seaLean(log));
+  const practice = seaPractice(log);
 
   return (
     <section className="mt-12" aria-labelledby="sea-sense-heading" data-testid="sea-sense">
@@ -106,7 +110,21 @@ export default function SeaSense() {
           {lean}
         </p>
       )}
-      <div className="mt-4 flex flex-wrap gap-3">
+      <div className="mt-4 flex flex-wrap items-start gap-3">
+        {practice && canPractiseSea(counts, practice) && (
+          <span className="flex max-w-md flex-col gap-1">
+            <Link
+              href="/to-the-sea/practice"
+              className="self-start rounded-full bg-gold px-4 py-2 font-semibold text-ocean-deep transition hover:brightness-110"
+              aria-describedby="sea-practice-line"
+            >
+              Practise the band you miss
+            </Link>
+            <span id="sea-practice-line" className="text-sm text-chalk-dim">
+              {seaPracticeLine(practice)}
+            </span>
+          </span>
+        )}
         <Link href="/to-the-sea" className={LINK}>
           Play How far to the sea?
         </Link>
