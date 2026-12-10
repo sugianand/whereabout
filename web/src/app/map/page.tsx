@@ -15,6 +15,7 @@ import OverruleRead from "@/components/OverruleRead";
 import PbpCalls from "@/components/PbpCalls";
 import PlayedMap from "@/components/PlayedMap";
 import QuickRecord from "@/components/QuickRecord";
+import SeaSense from "@/components/SeaSense";
 import SpotRead from "@/components/SpotRead";
 import ThinkRead from "@/components/ThinkRead";
 import TrustRead from "@/components/TrustRead";
@@ -80,6 +81,7 @@ export default function YourMapPage() {
       <BordersRead />
       <FindMixUps />
       <NextDoorSense />
+      <SeaSense />
       <HeadToHeadLog />
     </main>
   );

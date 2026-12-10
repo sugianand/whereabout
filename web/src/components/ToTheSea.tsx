@@ -12,6 +12,7 @@ import {
   SEA_PHOTOS,
   dealSea,
   initialSea,
+  judgeSea,
   loadBestSea,
   rememberSea,
   seaAtlasLine,
@@ -45,6 +46,7 @@ import {
   seaHeadToHead,
   type SeaChallenge,
 } from "@/lib/game/seaChallenge";
+import { keepSeaCall } from "@/lib/game/seaSense";
 import { formatDistance } from "@/lib/geo";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 import { sendShare, type ShareOutcome } from "@/lib/share";
@@ -220,6 +222,8 @@ export default function ToTheSea({
       const entry = sea[record.photo.id];
       if (!entry) return;
       const action = { type: "picked", band, entry } as const;
+      // Every call feeds Your sense of the sea on Your map, kept once as it is made.
+      keepSeaCall(judgeSea(record.photo.id, band, entry));
       // Today's calls are kept the moment each is made, so a reload can't take one back.
       if (day) {
         dayCalls.current = [...dayCalls.current, seaCall(record.photo.id, band, entry)];

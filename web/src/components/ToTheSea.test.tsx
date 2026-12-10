@@ -13,6 +13,7 @@ import {
 } from "@/lib/game/toTheSea";
 import type { CatalogPhoto } from "@/lib/game/types";
 import { UNITS_KEY } from "@/lib/units";
+import { loadSeaCalls } from "@/lib/game/seaSense";
 import { SEA_DAILY_KEY, dailySeaOrder, loadSeaDay, seaCall } from "@/lib/game/seaDaily";
 import { stubCanvas } from "@/test/canvas";
 import { gameFor } from "@/test/deck";
@@ -118,6 +119,25 @@ describe("ToTheSea", () => {
     // The bands are gone until the next photo, and Enter moves on.
     expect(screen.queryByRole("group", { name: "How far from the sea" })).toBeNull();
     expect(within(card).getByRole("button", { name: "Next photo" })).toHaveFocus();
+  });
+
+  it("keeps each call once for your sense of the sea on Your map", async () => {
+    await setup();
+    const truth = truthOf(0);
+    fireEvent.click(button(wrongFor(truth)));
+    await screen.findByRole("region");
+    const atlasKm = SEA[ORDER[0]].atlasKm;
+    const index = (b: SeaBand) => SEA_BANDS.indexOf(b);
+    expect(loadSeaCalls()).toEqual([
+      {
+        truth: index(truth),
+        pick: index(wrongFor(truth)),
+        atlas: atlasKm === null ? null : index(seaBand(atlasKm)),
+      },
+    ]);
+    // A stray key on the answer card makes no second call.
+    fireEvent.keyDown(window, { key: "1" });
+    expect(loadSeaCalls()).toHaveLength(1);
   });
 
   it("plays six photos by key, against Atlas, and keeps the best whole game", async () => {

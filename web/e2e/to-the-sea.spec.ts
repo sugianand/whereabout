@@ -96,6 +96,52 @@ test("How far to the sea? opens from the Games menu, plays six photos against At
   expect(errors).toEqual([]);
 });
 
+test("each call counts once on Your map's sense of the sea, by the photo's band, with the lean", async ({
+  page,
+}) => {
+  await page.goto("./to-the-sea");
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  // Photo 1 called right, photo 2 called wrong; note each photo's band.
+  const truths: SeaBand[] = [];
+  for (const wrong of [false, true]) {
+    const truth = await bandOnScreen(page);
+    truths.push(truth);
+    const pick = wrong ? wrongFor(truth) : truth;
+    await expect(bandButton(page, pick)).toBeEnabled();
+    await bandButton(page, pick).click();
+    await expect(card.getByRole("heading")).toHaveText(wrong ? "Wrong" : "Correct");
+    await card.getByRole("button", { name: "Next photo" }).click();
+  }
+
+  await page.goto("./map");
+  const section = page.getByTestId("sea-sense");
+  await expect(section.getByRole("heading", { name: "Your sense of the sea" })).toBeVisible();
+  await expect(page.getByTestId("sea-sense-line")).toContainText(
+    "Over 2 calls you put 1 right (50%)",
+  );
+  const shown = await page
+    .getByTestId("sea-sense-band")
+    .evaluateAll((els) =>
+      els.map((e) => [e.getAttribute("data-band"), Number(e.getAttribute("data-calls"))]),
+    );
+  const expected = SEA_BANDS.map((b): [string, number] => [
+    b,
+    truths.filter((t) => t === b).length,
+  ]).filter(([, n]) => n > 0);
+  expect(shown).toEqual(expected);
+  // The miss was called the far side of the photo's band: the coast for an inland photo.
+  await expect(page.getByTestId("sea-sense-lean")).toContainText(
+    truths[1] === "coast" ? "you lean inland." : "you lean coastward.",
+  );
+  // A reload counts nothing again, and the section fits the page.
+  await page.reload();
+  await expect(page.getByTestId("sea-sense-line")).toContainText("Over 2 calls");
+  await section.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+});
+
 test("a challenge link deals a friend the same six photos, with the sender's band shown after theirs", async ({
   page,
 }) => {

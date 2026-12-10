@@ -1163,9 +1163,16 @@ measure of its own pin. Still the static site with no accounts.
   challenge never sets a best. Unit tests for the link, the judging, the words and the picture;
   component tests for a whole challenge, broken links and the free game's link; e2e on desktop and
   phone sends a game, answers it, sends one back and saves the head to head)
-- [ ] Web: your sense of the sea on Your map: over every call, how often you put each band right
-  beside Atlas, and whether you lean coastward or inland (the calls a band or more off, by side),
-  with a practice game dealt from the band you miss most
+- [x] Web: your sense of the sea on Your map: over every call, how often you put each band right
+  beside Atlas, and whether you lean coastward or inland (the calls a band or more off, by side)
+  (`web/src/lib/game/seaSense.ts`: every call, free, challenge or today's, is kept once as it is
+  made, as three band numbers (the photo's, yours, Atlas's pin's or null), newest 400; never a
+  photo, a place or a distance. `SeaSense` on Your map sets each band's right calls beside Atlas's
+  and says which way the misses lean. Unit tests for the log, the tallies and the words; component
+  tests for the section and for keeping each call once; e2e on desktop and phone plays two calls,
+  checks the bands and the lean through a reload and the page width; axe on the section)
+- [ ] Web: a practice game of How far to the sea? dealt from the band you miss most, linked from
+  Your sense of the sea
 - [ ] Web: How far to the sea? stamps: *Shoreline* for a whole game right, and *Tide reader* for
   out-calling Atlas over at least 40 photos, in a group on Stamps with progress
 

@@ -319,6 +319,17 @@ for (const colorScheme of ["dark", "light"] as const) {
       await expectAccessible(page, "your sense of distance");
     });
 
+    // Your sense of the sea on Your map after one How far to the sea? call.
+    test("your sense of the sea passes axe after a How far to the sea? call", async ({ page }) => {
+      await page.goto("./to-the-sea");
+      await expect(page.getByTestId("sea-1")).toBeEnabled();
+      await page.keyboard.press("1");
+      await expect(page.getByTestId("sea-band")).toBeVisible();
+      await page.goto("./map");
+      await expect(page.getByTestId("sea-sense-line")).toBeVisible();
+      await expectAccessible(page, "your sense of the sea");
+    });
+
     // Push your luck's names screen, then its answer over the globe after a banked continent.
     test("push your luck passes axe on its names, its answer and When to stop", async ({
       page,
