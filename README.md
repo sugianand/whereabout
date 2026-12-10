@@ -442,6 +442,10 @@ the page, so an edited link can't claim calls it didn't get right, and a link na
 game no longer deals is set aside for a fresh game. Each answer then shows your friend's band on the
 row beside yours and Atlas's, with their tally so far; the end lists both calls on every photo, says
 who won and offers *Send yours back* and a head-to-head picture. A challenge never counts as a best.
+Your map's *Your sense of latitude* keeps every How far from the equator? call, in any of these
+games, once, as three band numbers: the photo's own band, yours and the one Atlas's pin lay in (the
+newest 400 calls). It shows how often you and Atlas put each band right, and whether your misses
+lean toward the equator or toward the poles. Never a photo, a place or a latitude is kept.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

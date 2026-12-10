@@ -194,6 +194,52 @@ test("a broken How far from the equator? challenge says so and deals a fresh gam
   await expect(bandButton(page, "mid")).toBeEnabled();
 });
 
+test("each call counts once on Your map's sense of latitude, by the photo's band, with the lean", async ({
+  page,
+}) => {
+  await page.goto("./equator");
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  // Photo 1 called right, photo 2 called wrong; note each photo's band.
+  const truths: LatBand[] = [];
+  for (const wrong of [false, true]) {
+    const truth = await bandOnScreen(page);
+    truths.push(truth);
+    const pick = wrong ? wrongFor(truth) : truth;
+    await expect(bandButton(page, pick)).toBeEnabled();
+    await bandButton(page, pick).click();
+    await expect(card.getByRole("heading")).toHaveText(wrong ? "Wrong" : "Correct");
+    await card.getByRole("button", { name: "Next photo" }).click();
+  }
+
+  await page.goto("./map");
+  const section = page.getByTestId("lat-sense");
+  await expect(section.getByRole("heading", { name: "Your sense of latitude" })).toBeVisible();
+  await expect(page.getByTestId("lat-sense-line")).toContainText(
+    "Over 2 calls you put 1 right (50%)",
+  );
+  const shown = await page
+    .getByTestId("lat-sense-band")
+    .evaluateAll((els) =>
+      els.map((e) => [e.getAttribute("data-band"), Number(e.getAttribute("data-calls"))]),
+    );
+  const expected = LAT_BANDS.map((b): [string, number] => [
+    b,
+    truths.filter((t) => t === b).length,
+  ]).filter(([, n]) => n > 0);
+  expect(shown).toEqual(expected);
+  // The miss was called the far side of the photo's band: the high latitudes for a tropical photo.
+  await expect(page.getByTestId("lat-sense-lean")).toContainText(
+    truths[1] === "tropics" ? "you lean toward the poles." : "you lean toward the equator.",
+  );
+  // A reload counts nothing again, and the section fits the page.
+  await page.reload();
+  await expect(page.getByTestId("lat-sense-line")).toContainText("Over 2 calls");
+  await section.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+});
+
 test("on a 320px phone the photo, the four bands and the answer card fit", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("./equator");

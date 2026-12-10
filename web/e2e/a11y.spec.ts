@@ -333,6 +333,19 @@ for (const colorScheme of ["dark", "light"] as const) {
       await expectAccessible(page, "your sense of the sea");
     });
 
+    // Your sense of latitude on Your map after one How far from the equator? call.
+    test("your sense of latitude passes axe after a How far from the equator? call", async ({
+      page,
+    }) => {
+      await page.goto("./equator");
+      await expect(page.getByTestId("lat-1")).toBeEnabled();
+      await page.keyboard.press("1");
+      await expect(page.getByTestId("lat-band")).toBeVisible();
+      await page.goto("./map");
+      await expect(page.getByTestId("lat-sense-line")).toBeVisible();
+      await expectAccessible(page, "your sense of latitude");
+    });
+
     // Push your luck's names screen, then its answer over the globe after a banked continent.
     test("push your luck passes axe on its names, its answer and When to stop", async ({
       page,

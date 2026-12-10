@@ -8,6 +8,7 @@ import FooledRead from "@/components/FooledRead";
 import HedgeOdds from "@/components/HedgeOdds";
 import HeadToHeadLog from "@/components/HeadToHeadLog";
 import MatchMixUps from "@/components/MatchMixUps";
+import LatSense from "@/components/LatSense";
 import LuckStops from "@/components/LuckStops";
 import MixUps from "@/components/MixUps";
 import NextDoorSense from "@/components/NextDoorSense";
@@ -84,6 +85,7 @@ export default function YourMapPage() {
       <FindMixUps />
       <NextDoorSense />
       <SeaSense counts={seaBandCounts(bundledSea)} />
+      <LatSense />
       <HeadToHeadLog />
     </main>
   );

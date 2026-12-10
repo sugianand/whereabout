@@ -17,6 +17,7 @@ import {
   equatorCall,
   loadEquatorDay,
 } from "@/lib/game/equatorDaily";
+import { loadLatCalls } from "@/lib/game/latSense";
 import type { CatalogPhoto } from "@/lib/game/types";
 import { stubCanvas } from "@/test/canvas";
 import { gameFor } from "@/test/deck";
@@ -128,6 +129,26 @@ describe("Equator", () => {
     await waitFor(() => expect(button("mid")).toBeEnabled());
     expect(score()).toHaveTextContent("0");
     expect(screen.getByText("Best").nextElementSibling).toHaveTextContent("4");
+  });
+
+  it("keeps each call once for your sense of latitude on Your map", async () => {
+    await setup();
+    await waitFor(() => expect(button("mid")).toBeEnabled());
+    const truth = truthOf(0);
+    fireEvent.click(button(wrongFor(truth)));
+    await screen.findByRole("region");
+    const atlasLat = MAP[ORDER[0]].atlasLat;
+    const index = (b: LatBand) => LAT_BANDS.indexOf(b);
+    expect(loadLatCalls()).toEqual([
+      {
+        truth: index(truth),
+        pick: index(wrongFor(truth)),
+        atlas: atlasLat === null ? null : index(latBand(atlasLat)),
+      },
+    ]);
+    // A stray key on the answer card makes no second call.
+    fireEvent.keyDown(window, { key: "1" });
+    expect(loadLatCalls()).toHaveLength(1);
   });
 
   it("says so when the photos can't fill a game from two bands", async () => {

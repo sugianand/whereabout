@@ -1233,8 +1233,14 @@ bands. Still the static site with no accounts.
   module; a challenge never sets a best. Unit tests for the link, the judging, the words and the
   picture; component tests for a whole challenge, broken links and the free game's link; e2e on
   desktop and phone sends a game, answers it, sends one back and saves the head to head)
-- [ ] Web: your sense of latitude on Your map: over every call, how often you put each band right
+- [x] Web: your sense of latitude on Your map: over every call, how often you put each band right
   beside Atlas on the same photos, and whether your misses lean toward the equator or the poles
+  (`web/src/lib/game/latSense.ts`: every call, free, challenge or today's, is kept once as it is
+  made, as three band numbers (the photo's, yours, Atlas's pin's or null), newest 400; never a
+  photo, a place or a latitude. `LatSense` on Your map sets each band's right calls beside Atlas's
+  and says which way the misses lean. Unit tests for the log, the tallies and the words; component
+  tests for the section and for keeping each call once; e2e on desktop and phone plays two calls,
+  checks the bands and the lean through a reload and the page width; axe on the section)
 - [ ] Web: How far from the equator? stamps: one for a whole game right, and one for reading
   latitude better than Atlas over at least 40 photos, in a group on Stamps with progress
 

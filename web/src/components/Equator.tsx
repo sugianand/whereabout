@@ -18,6 +18,7 @@ import {
   equatorVerdict,
   formatLat,
   initialEquator,
+  judgeEquator,
   latSpan,
   loadBestEquator,
   rememberEquator,
@@ -46,6 +47,7 @@ import {
   parseEquatorChallenge,
   type EquatorChallenge,
 } from "@/lib/game/equatorChallenge";
+import { keepLatCall } from "@/lib/game/latSense";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 import { sendShare, type ShareOutcome } from "@/lib/share";
 
@@ -218,6 +220,8 @@ export default function Equator({
       const entry = equator[record.photo.id];
       if (!entry) return;
       const action = { type: "picked", band, entry } as const;
+      // Every call feeds Your sense of latitude on Your map, kept once as it is made.
+      keepLatCall(judgeEquator(record.photo.id, band, entry));
       // Today's calls are kept the moment each is made, so a reload can't take one back.
       if (day) {
         dayCalls.current = [...dayCalls.current, equatorCall(record.photo.id, band, entry)];
