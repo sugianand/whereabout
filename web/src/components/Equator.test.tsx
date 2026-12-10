@@ -1,0 +1,133 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { GameRecord } from "@/lib/game/deck";
+import {
+  BEST_EQUATOR_KEY,
+  EQUATOR_PHOTOS,
+  LAT_BANDS,
+  dealEquator,
+  latBand,
+  type EquatorMap,
+  type LatBand,
+} from "@/lib/game/equator";
+import type { CatalogPhoto } from "@/lib/game/types";
+import { gameFor } from "@/test/deck";
+
+import Equator from "./Equator";
+
+function record(id: string, pinned: boolean): GameRecord {
+  const photo: CatalogPhoto = {
+    id,
+    imageUrl: `https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/${id}.jpg/1280px-${id}.jpg`,
+    lng: 10,
+    lat: 45,
+    place: `Place ${id}`,
+    country: "IT",
+    credit: { author: "A. Photographer", license: "CC BY 4.0", sourceUrl: `https://c/${id}` },
+  };
+  const atlas = pinned
+    ? { lng: 11, lat: 44, confidence: 0.5, topCountries: [{ country: "IT", p: 0.5 }], clues: [] }
+    : null;
+  return { photo, atlas };
+}
+
+// Two photos in each band, north and south; Atlas's pin is right on some, wrong on others, and
+// missing on one.
+const MAP: EquatorMap = {
+  t1: { lat: 5, atlasLat: -8 },
+  t2: { lat: -14.2, atlasLat: 40 },
+  s1: { lat: 29, atlasLat: 31 },
+  s2: { lat: -31.5, atlasLat: null },
+  m1: { lat: 48.9, atlasLat: 51 },
+  m2: { lat: -41.3, atlasLat: 12 },
+  h1: { lat: 64.1, atlasLat: 59.9 },
+  h2: { lat: 70, atlasLat: 45 },
+};
+const RECORDS = Object.keys(MAP).map((id) => record(id, MAP[id].atlasLat !== null));
+// random() = 0 deals from seed 0.
+const ORDER = dealEquator(MAP, 0);
+const truthOf = (n: number) => latBand(MAP[ORDER[n]].lat);
+const wrongFor = (b: LatBand): LatBand => (b === "tropics" ? "high" : "tropics");
+const keyOf = (b: LatBand) => String(LAT_BANDS.indexOf(b) + 1);
+
+beforeEach(() => localStorage.clear());
+afterEach(cleanup);
+
+async function setup(map: EquatorMap = MAP) {
+  const game = gameFor(RECORDS);
+  const loadRecords = vi.fn(game.loadRecords);
+  render(<Equator deck={game.deck} equator={map} loadRecords={loadRecords} random={() => 0} />);
+  return { loadRecords };
+}
+
+const button = (band: LatBand) => screen.getByTestId(`lat-${keyOf(band)}`);
+const photo = () => screen.getByTestId("lat-photo");
+const score = () => screen.getByText("Score").nextElementSibling;
+
+describe("Equator", () => {
+  it("deals six photos, with four bands from the equator outward, showing nothing before a call", async () => {
+    expect(ORDER).toHaveLength(EQUATOR_PHOTOS);
+    await setup();
+    await waitFor(() => expect(button("mid")).toBeEnabled());
+    const group = screen.getByRole("group", { name: "How far from the equator" });
+    expect(
+      within(group)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual([
+      "Tropics under 23.4°",
+      "Subtropics 23.4° to 35°",
+      "Mid-latitudes 35° to 55°",
+      "High latitudes over 55°",
+    ]);
+    expect(photo()).toHaveAttribute("data-photo", ORDER[0]);
+    expect(screen.getByText("Photo 1 of 6")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+  });
+
+  it("answers each call with the latitude, the band lit and Atlas's pin, then keeps a whole game's best", async () => {
+    await setup();
+    for (let n = 0; n < EQUATOR_PHOTOS; n++) {
+      await waitFor(() => expect(photo()).toHaveAttribute("data-photo", ORDER[n]));
+      await waitFor(() => expect(button("mid")).toBeEnabled());
+      const truth = truthOf(n);
+      // The first three right by tap, the fourth right by key, the last two wrong.
+      if (n === 3) fireEvent.keyDown(window, { key: keyOf(truth) });
+      else fireEvent.click(button(n < 4 ? truth : wrongFor(truth)));
+      const card = screen.getByRole("region");
+      expect(within(card).getByRole("heading")).toHaveTextContent(n < 4 ? "Correct" : "Wrong");
+      const entry = MAP[ORDER[n]];
+      expect(card).toHaveTextContent(
+        `${Math.abs(entry.lat).toFixed(1)}° ${entry.lat > 0 ? "N" : "S"}`,
+      );
+      expect(
+        within(card).getByTestId("lat-band").querySelector("[aria-current='location']"),
+      ).toHaveAttribute("data-band", truth);
+      expect(card).toHaveTextContent(
+        entry.atlasLat === null ? "Atlas never pinned" : "Atlas's pin is at",
+      );
+      fireEvent.click(
+        within(card).getByRole("button", { name: n === 5 ? "See the results" : "Next photo" }),
+      );
+    }
+    expect(screen.getByRole("heading", { level: 1, name: "4 of 6" })).toBeInTheDocument();
+    expect(screen.getAllByTestId("lat-row")).toHaveLength(6);
+    expect(screen.getByText("That's your new best!")).toBeInTheDocument();
+    expect(localStorage.getItem(BEST_EQUATOR_KEY)).toBe("4");
+
+    // Another game starts with the best kept beside the score.
+    fireEvent.click(screen.getByRole("button", { name: "Play again" }));
+    await waitFor(() => expect(button("mid")).toBeEnabled());
+    expect(score()).toHaveTextContent("0");
+    expect(screen.getByText("Best").nextElementSibling).toHaveTextContent("4");
+  });
+
+  it("says so when the photos can't fill a game from two bands", async () => {
+    await setup({ t1: MAP.t1, t2: MAP.t2 });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "No photos to play yet" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Play again" })).toBeNull();
+  });
+});

@@ -593,6 +593,31 @@ test.describe("on a keyboard", () => {
     }
   });
 
+  test("? lists How far from the equator?'s controls, and every one of its keys works", async ({
+    page,
+  }) => {
+    await page.goto("./equator");
+    await expect(page.getByTestId("lat-1")).toBeEnabled();
+    const sheet = await openWithKey(page, "Controls for How far from the equator?");
+    await expectSheetLists(sheet, "equator", false);
+    // A band key pressed in the sheet doesn't make a call behind it.
+    await page.keyboard.press("1");
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+    await expect(card).toBeHidden();
+
+    // Each of 1 to 4 makes a call; Enter moves on from the answer.
+    for (const key of keysOf("equator", "pick")) {
+      await expect(page.getByTestId("lat-1")).toBeEnabled();
+      await page.keyboard.press(key);
+      await expect(card.getByRole("heading")).toHaveText(/Correct|Wrong/);
+      await expect(card.getByRole("button", { name: "Next photo" })).toBeFocused();
+      await page.keyboard.press(keysOf("equator", "next")[0]);
+      await expect(card).toBeHidden();
+    }
+  });
+
   test("? lists Clue mix's controls, and every one of its keys works", async ({ page }) => {
     test.setTimeout(120_000);
     const catalog: {
@@ -812,6 +837,7 @@ test.describe("on a touch screen", () => {
     ["find-country", "./find-country", "Controls for Find the country"],
     ["next-door", "./next-door", "Controls for Next door"],
     ["to-the-sea", "./to-the-sea", "Controls for How far to the sea?"],
+    ["equator", "./equator", "Controls for How far from the equator?"],
   ] as const) {
     test(`the help button lists ${screen}'s gestures on screen`, async ({ page }) => {
       await page.goto(path);

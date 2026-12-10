@@ -14,6 +14,7 @@ import { kmToSea, type Coastline } from "@/lib/seaDistance";
 
 import { continentMap } from "./clueMix";
 import { buildDeck, gameRecords } from "./deck";
+import { equatorMap } from "./equator";
 import { fooledIds } from "./fooledAtlas";
 import { hedgeIds } from "./hedge";
 import { matchCountries } from "./matchUp";
@@ -164,5 +165,17 @@ export const bundledSea = seaMap(
     id: r.photo.id,
     km: kmToSea(r.photo, coasts),
     atlasKm: r.atlas ? kmToSea(r.atlas, coasts) : null,
+  })),
+);
+
+/**
+ * The photos How far from the equator? can deal, each with its latitude and Atlas's pin's
+ * (`equatorMap`); photos too near a band's edge are left out.
+ */
+export const bundledEquator = equatorMap(
+  bundledRecords.map((r) => ({
+    id: r.photo.id,
+    lat: r.photo.lat,
+    atlasLat: r.atlas ? r.atlas.lat : null,
   })),
 );

@@ -1191,6 +1191,36 @@ measure of its own pin. Still the static site with no accounts.
   and phone plays a perfect game from the Stamps link and finds Shoreline earned and the calls
   counted; the Stamps e2e's seeded day now misses one call so it stays short of Shoreline)
 
+## Milestone 39 — How far from the equator?: read the latitude in a photo
+
+A game about the number a photo's light, plants and roofs carry most plainly: its latitude. A low
+sun and long shadows, palms or birches, flat roofs or steep ones for snow all say how far from the
+equator a place is, north or south alike. The truth is the catalog's own latitude, and Atlas plays
+from its pin's, so every call is a small read of where the model puts a photo on the globe's
+bands. Still the static site with no accounts.
+
+- [x] Web: How far from the equator?: `/equator` deals six photos, each called as one of four bands
+  of latitude (the tropics under 23.4°, the subtropics 23.4° to 35°, the mid-latitudes 35° to 55°,
+  the high latitudes over 55°, north or south) by tap or 1 to 4; the answer gives the photo's
+  latitude and lights its band with your call and Atlas's pin on it; the end sets you against
+  Atlas and keeps the best of six, in the Games menu and the controls sheet
+  (`web/src/lib/game/equator.ts`: `equatorMap` keeps each photo's latitude and Atlas's pin's to a
+  tenth of a degree and leaves out photos within 1° of a band's edge; `dealEquator` deals each
+  photo's band by a fair die over the bands with photos left, since the catalog leans to the
+  mid-latitudes. Unit tests for the bands, the edges, the deal's evenness, the reducer and the
+  words; a component test plays a whole game; e2e on desktop and phone plays six photos from the
+  Games menu and checks a 320 px phone, with the game in the Games menu, help and axe suites)
+- [ ] Web: today's How far from the equator?: the same six photos for everyone each UTC day, one
+  try, each call kept as it is made so a reload picks up at the next photo, a share line of
+  squares spoiling no place, on Today (`/equator/daily`)
+- [ ] Web: challenge a friend to How far from the equator?: the same six photos from a link
+  carrying each band called, the friend's band shown after theirs, *Send yours back* and a
+  head-to-head picture
+- [ ] Web: your sense of latitude on Your map: over every call, how often you put each band right
+  beside Atlas on the same photos, and whether your misses lean toward the equator or the poles
+- [ ] Web: How far from the equator? stamps: one for a whole game right, and one for reading
+  latitude better than Atlas over at least 40 photos, in a group on Stamps with progress
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

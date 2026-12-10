@@ -26,6 +26,7 @@ import { loadBestClueMix } from "./clueMix";
 import { loadBestName } from "./nameCountry";
 import { loadBestOdd } from "./oddOneOut";
 import { GROUND_PHOTOS, loadBestGround } from "./onTheGround";
+import { EQUATOR_PHOTOS, loadBestEquator } from "./equator";
 import { loadBestFooled } from "./fooledAtlas";
 import { loadBestHedge } from "./hedge";
 import { MATCH_MAX, loadBestMatch } from "./matchUp";
@@ -68,6 +69,7 @@ export const QUICK_MODES = [
   "find-country",
   "next-door",
   "to-the-sea",
+  "equator",
   "name-country",
   "line-up",
   "close-up",
@@ -129,6 +131,8 @@ export interface QuickBests {
   "next-door": number | null;
   /** The most bands called right in a whole How far to the sea? game. */
   "to-the-sea": number | null;
+  /** The most bands of latitude called right in a whole How far from the equator? game. */
+  equator: number | null;
   /** The longest run of countries named. */
   "name-country": number | null;
   /** The most photos put in place in a whole game. */
@@ -168,6 +172,7 @@ export const NO_BESTS: QuickBests = {
   "find-country": null,
   "next-door": null,
   "to-the-sea": null,
+  equator: null,
   "name-country": null,
   "line-up": null,
   "close-up": null,
@@ -220,6 +225,7 @@ export function loadQuickBests(): QuickBests {
     "find-country": positive(loadBestFind()),
     "next-door": positive(loadBestNextDoor()),
     "to-the-sea": positive(loadBestSea()),
+    equator: positive(loadBestEquator()),
     "name-country": positive(loadBestName()),
     "line-up": positive(loadBestLine()),
     "close-up": positive(loadBestClose()),
@@ -299,6 +305,10 @@ export function bestLine(mode: QuickMode, bests: QuickBests): string | null {
     case "to-the-sea": {
       const n = bests[mode];
       return n === null ? null : `Best: ${n} of ${SEA_PHOTOS} right`;
+    }
+    case "equator": {
+      const n = bests[mode];
+      return n === null ? null : `Best: ${n} of ${EQUATOR_PHOTOS} right`;
     }
     case "trust-atlas": {
       const n = bests[mode];

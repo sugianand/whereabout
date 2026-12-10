@@ -138,6 +138,11 @@ const BLURBS: Record<QuickMode, { name: string; blurb: string }> = {
     blurb:
       "One photo and four bands, from the coast to far inland: how far is it from the sea? Six photos against Atlas's own pins.",
   },
+  equator: {
+    name: "How far from the equator?",
+    blurb:
+      "One photo and four bands of latitude, from the tropics to the high latitudes: how far from the equator was it taken? Six photos against Atlas's own pins.",
+  },
   "photo-by-photo": {
     name: "Photo by photo",
     blurb:
@@ -313,6 +318,7 @@ export default function QuickGames({
           "find-country",
           "next-door",
           "to-the-sea",
+          "equator",
           "name-country",
           "line-up",
           "close-up",
