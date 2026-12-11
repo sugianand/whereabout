@@ -50,6 +50,7 @@ export type HelpScreen =
   | "next-door"
   | "to-the-sea"
   | "equator"
+  | "north-or-south"
   | "name-country"
   | "line-up"
   | "close-up"
@@ -512,6 +513,28 @@ export const CONTROLS: Record<HelpScreen, readonly ControlGroup[]> = {
       ],
     },
   ],
+  "north-or-south": [
+    {
+      title: "North or south?",
+      controls: [
+        {
+          id: "pick",
+          does: "Call the side of the equator the photo was taken on: north (1) or south (2)",
+          keys: [k("1"), k("2")],
+          mouse: "Click North or South",
+          touch: "Tap North or South",
+        },
+        {
+          id: "next",
+          does: "Next photo, or a new run after a miss, from the answer",
+          keys: [k("Enter")],
+          mouse: "Next photo",
+          touch: "Next photo",
+        },
+        HELP,
+      ],
+    },
+  ],
   "think-like-atlas": [
     PHOTO_CONTROLS,
     GLOBE_CONTROLS,
@@ -912,6 +935,7 @@ export const SCREEN_TITLES: Record<HelpScreen, string> = {
   "next-door": "Controls for Next door",
   "to-the-sea": "Controls for How far to the sea?",
   equator: "Controls for How far from the equator?",
+  "north-or-south": "Controls for North or south?",
   "name-country": "Controls for Name the country",
   "line-up": "Controls for Line them up",
   "close-up": "Controls for Close-up",

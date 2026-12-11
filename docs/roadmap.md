@@ -1282,8 +1282,14 @@ the equator. Still the static site with no accounts.
   while calls are right, Atlas calls the side its pin is on, and the best run is kept in the
   browser. `bundledHemisphere` is the deck. Unit tests for the deck, the coin's fairness on a
   lopsided deck, the run, Atlas's call and the best)
-- [ ] Web: North or south?: one photo at a time, call the hemisphere it was taken in, a run ending
+- [x] Web: North or south?: one photo at a time, call the hemisphere it was taken in, a run ending
   at the first miss with the best streak kept in the browser, Atlas's call from its own pin
+  (`NorthOrSouth` at `/north-or-south`: North or South by tap or 1 and 2; the answer gives the
+  latitude, the side and Atlas's call from its pin, and a miss ends the run with Start a new run.
+  The best is kept after every right call and shows in the Games menu and the controls sheet.
+  Component tests for the deal, a run by tap and key, the miss, a new best, a cleared deck and an
+  empty one; e2e on desktop and phone plays a run from the Games menu to its first miss and keeps
+  the best; axe on its first screen)
 - [ ] Web: today's North or south?: the same photos for everyone each UTC day, one try, kept
   through a reload, a share line of squares spoiling no place, on Today
 - [ ] Web: North or south? on Your map and Stamps: how often you and Atlas call each hemisphere,

@@ -1,0 +1,385 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+
+import { isShortcut } from "@/lib/controls";
+import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
+import { formatLat } from "@/lib/game/equator";
+import {
+  HEMISPHERES,
+  HEMI_NAME,
+  dealHemisphere,
+  hemisphereOver,
+  hemisphereReducer,
+  hemisphereTotals,
+  initialHemisphere,
+  loadBestHemisphere,
+  rememberHemisphere,
+  type Hemisphere,
+  type HemisphereMap,
+  type HemisphereResult,
+} from "@/lib/game/hemisphere";
+import { placeholderUrl, sources } from "@/lib/photoSources";
+
+import ControlsHelp from "./ControlsHelp";
+import GamesMenu from "./GamesMenu";
+
+type NorthOrSouthProps = {
+  deck: Deck;
+  /** Each dealable photo's latitude, and Atlas's pin's (`bundledHemisphere`). */
+  hemisphere: HemisphereMap;
+  /** For tests: load records without the network. Defaults to fetching the static files. */
+  loadRecords?: (ids: string[]) => Promise<GameRecord[]>;
+  /** For tests: the randomness that picks each run's seed. */
+  random?: () => number;
+};
+
+/** 1 calls north and 2 south, in the order the buttons show them. */
+const KEY_SIDE: Record<string, Hemisphere> = Object.fromEntries(
+  HEMISPHERES.map((side, i) => [String(i + 1), side]),
+);
+
+/** "1 in a row", "4 in a row". */
+const inARow = (n: number) => `${n} in a row`;
+
+/** The answer in a line: the photo's latitude and the side of the equator it is on. */
+export function hemisphereTruthLine(r: HemisphereResult): string {
+  return `${formatLat(r.lat)}: ${r.truth === "north" ? "north" : "south"} of the equator.`;
+}
+
+/** What Atlas called, from the side its own pin is on. */
+export function hemisphereAtlasLine(r: HemisphereResult): string {
+  if (r.atlas === null || r.atlasLat === null) return "Atlas never pinned this photo.";
+  return `Atlas called ${r.atlas}, from its pin at ${formatLat(r.atlasLat)}${r.atlas === r.truth ? ", and got it." : ", wrong."}`;
+}
+
+/**
+ * North or south? (src/lib/game/hemisphere.ts): one photo at a time, called north or south of
+ * the equator by tapping a side or pressing 1 or 2. A run plays on while the calls are right and
+ * ends at the first miss; the best run is kept in this browser.
+ */
+export default function NorthOrSouth({ deck, hemisphere, loadRecords, random }: NorthOrSouthProps) {
+  const [state, dispatch] = useReducer(hemisphereReducer, initialHemisphere);
+  const [best, setBest] = useState(0);
+  // The best before this run, so its end can say when it was beaten.
+  const [bestBeforeRun, setBestBeforeRun] = useState(0);
+  const [records, setRecords] = useState<ReadonlyMap<string, GameRecord>>(() => new Map());
+  const [error, setError] = useState<string | null>(null);
+
+  const start = useCallback(() => {
+    const stored = loadBestHemisphere();
+    setBest(stored);
+    setBestBeforeRun(stored);
+    const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
+    dispatch({ type: "start", order: dealHemisphere(hemisphere, seed) });
+  }, [hemisphere, random]);
+
+  // The run is dealt in the browser after hydration, never at build time.
+  useEffect(() => {
+    const id = requestAnimationFrame(() => start());
+    return () => cancelAnimationFrame(id);
+  }, [start]);
+
+  const load = useCallback(
+    (ids: string[]) => (loadRecords ? loadRecords(ids) : fetchRecords(deck, ids)),
+    [deck, loadRecords],
+  );
+
+  // The photo being called (or just answered) and the one after it.
+  const playing = state.phase === "picking" || state.phase === "answered" ? state : null;
+  const index = playing ? playing.results.length - (playing.phase === "answered" ? 1 : 0) : 0;
+  const wanted = useMemo(
+    () => (playing ? playing.order.slice(index, index + 2) : []),
+    [playing, index],
+  );
+  const missing = wanted.filter((id) => !records.has(id)).join(",");
+
+  useEffect(() => {
+    if (!missing) return;
+    let cancelled = false;
+    load(missing.split(","))
+      .then((loaded) => {
+        if (cancelled) return;
+        setRecords((known) => {
+          const next = new Map(known);
+          for (const r of loaded) next.set(r.photo.id, r);
+          return next;
+        });
+      })
+      .catch((err: Error) => !cancelled && setError(err.message));
+    return () => {
+      cancelled = true;
+    };
+  }, [missing, load]);
+
+  const record = playing ? records.get(playing.order[index]) : undefined;
+  const upcoming = playing ? records.get(playing.order[index + 1] ?? "") : undefined;
+
+  // Warm the cache with the next photo while the player reads the answer.
+  useEffect(() => {
+    if (upcoming) new Image().src = sources(upcoming.photo).src;
+  }, [upcoming]);
+
+  const ready = state.phase === "picking" && record !== undefined;
+
+  const choose = useCallback(
+    (side: Hemisphere) => {
+      if (state.phase !== "picking" || !record) return;
+      const entry = hemisphere[record.photo.id];
+      if (!entry) return;
+      const action = { type: "picked", side, entry } as const;
+      const after = hemisphereReducer(state, action);
+      // Kept after every right call, so leaving mid-run keeps how far it got.
+      if (after.phase === "answered" && after.results.at(-1)!.correct) {
+        setBest(rememberHemisphere(hemisphereTotals(after.results).streak));
+      }
+      dispatch(action);
+    },
+    [state, record, hemisphere],
+  );
+
+  // 1 and 2 make the call from the keyboard.
+  useEffect(() => {
+    if (!ready) return;
+    const onKey = (e: KeyboardEvent) => {
+      const side = KEY_SIDE[e.key];
+      if (!side || !isShortcut(e)) return;
+      e.preventDefault();
+      choose(side);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [ready, choose]);
+
+  if (state.phase === "cleared") {
+    const none = state.order.length === 0;
+    const { streak } = hemisphereTotals(state.results);
+    return (
+      <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-6 py-16">
+        <p className="text-sm text-gold">North or south?</p>
+        <h1 className="mt-2 font-sign text-5xl font-extrabold leading-none tracking-tight">
+          {none ? "No photos to play yet" : "You called every photo"}
+        </h1>
+        <p className="mt-4 text-lg text-chalk-dim">
+          {none
+            ? "North or south? needs photos from both sides of the equator to deal a run."
+            : `${inARow(streak)}, every photo the run could deal.`}
+        </p>
+        <div className="mt-8 flex flex-wrap items-center gap-4">
+          {!none && (
+            <button
+              type="button"
+              onClick={start}
+              className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+            >
+              Play again
+            </button>
+          )}
+          <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
+            Back to the main game
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  const results = playing?.results ?? [];
+  const totals = hemisphereTotals(results);
+  const answered = state.phase === "answered" ? results[results.length - 1] : null;
+  const over = hemisphereOver(state);
+
+  return (
+    <main
+      className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
+      data-phase={answered ? "revealed" : "picking"}
+    >
+      <h1 className="sr-only">{`Whereabout: North or south?, streak ${totals.streak}`}</h1>
+
+      <header className="flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6">
+        <div className="min-w-0">
+          <Link
+            href="/"
+            className="font-sign text-3xl font-extrabold leading-none tracking-tight md:text-4xl"
+          >
+            Whereabout
+          </Link>
+          <p className="mt-1 text-sm text-chalk-dim">
+            North or south? Which side of the equator was it taken on?
+          </p>
+        </div>
+        <div className="flex shrink-0 items-start gap-3">
+          <GamesMenu screen="north-or-south" streakHref="/streak" />
+          <ControlsHelp screen="north-or-south" />
+          <dl className="text-right">
+            <dt className="text-sm text-chalk-dim">Streak</dt>
+            <dd className="font-sign tabular text-3xl font-bold leading-none" aria-live="polite">
+              {totals.streak}
+            </dd>
+            <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
+              <dt>Best</dt>
+              <dd className="tabular">{best}</dd>
+            </div>
+          </dl>
+        </div>
+      </header>
+
+      <HemispherePhoto record={record} answered={answered} />
+
+      {!answered && (
+        <div
+          role="group"
+          aria-label="Which side of the equator"
+          className="grid grid-cols-2 gap-2 px-2 pb-3 md:mx-auto md:w-full md:max-w-xl md:gap-3 md:pb-6"
+        >
+          {HEMISPHERES.map((side, i) => (
+            <button
+              key={side}
+              type="button"
+              onClick={() => choose(side)}
+              disabled={!ready}
+              data-testid={`hemi-${side}`}
+              aria-keyshortcuts={String(i + 1)}
+              className="flex min-w-0 flex-col items-center rounded-2xl bg-gold px-1 py-3 text-ocean-deep transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
+            >
+              <span className="font-sign text-xl font-extrabold leading-tight md:text-2xl">
+                {HEMI_NAME[side]}
+              </span>{" "}
+              <span className="text-xs leading-tight">
+                {side === "north" ? "of the equator ↑" : "of the equator ↓"}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {error && (
+        <p role="alert" className="absolute inset-x-4 bottom-4 text-center text-sm text-flare">
+          {error}
+        </p>
+      )}
+
+      {answered && record && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center p-3 md:p-6">
+          <HemisphereCard
+            key={results.length}
+            result={answered}
+            place={record.photo.place}
+            streak={totals.streak}
+            atlasTally={[totals.atlasRight, totals.atlasPlayed]}
+            over={over}
+            best={best}
+            newBest={over && totals.streak > bestBeforeRun}
+            onNext={over ? start : () => dispatch({ type: "next" })}
+          />
+        </div>
+      )}
+    </main>
+  );
+}
+
+function HemispherePhoto({
+  record,
+  answered,
+}: {
+  record: GameRecord | undefined;
+  answered: HemisphereResult | null;
+}) {
+  const photo = record?.photo;
+  const src = photo ? sources(photo) : null;
+  const blur = photo ? placeholderUrl(photo.imageUrl) : null;
+  const ring =
+    answered === null ? "border-graticule" : answered.correct ? "border-sonar" : "border-flare";
+  return (
+    <div className="relative min-h-0 flex-1 px-2 pb-2 md:px-6">
+      <div
+        className={`wb-night relative h-full w-full overflow-hidden rounded-2xl border-2 bg-graticule/40 ${ring}`}
+        data-testid="hemi-photo"
+        data-photo={photo?.id}
+        style={blur ? { backgroundImage: `url(${blur})`, backgroundSize: "cover" } : undefined}
+      >
+        {src && (
+          // Wikimedia thumbnails, already sized; next/image can't optimise a static export.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={photo!.id}
+            src={src.src}
+            srcSet={src.srcSet}
+            sizes="100vw"
+            alt="The photo"
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        )}
+        {photo && (
+          <a
+            href={photo.credit.sourceUrl}
+            target="_blank"
+            rel="noreferrer"
+            className={`absolute right-2 top-1 max-w-[60%] truncate text-[11px] text-chalk-dim underline decoration-graticule underline-offset-2 hover:text-chalk ${answered ? "" : "hidden md:block"}`}
+          >
+            Photo: {photo.credit.author}, {photo.credit.license}
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function HemisphereCard({
+  result,
+  place,
+  streak,
+  atlasTally,
+  over,
+  best,
+  newBest,
+  onNext,
+}: {
+  result: HemisphereResult;
+  place: string;
+  streak: number;
+  atlasTally: readonly [number, number];
+  over: boolean;
+  best: number;
+  newBest: boolean;
+  onNext: () => void;
+}) {
+  const nextRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    nextRef.current?.focus({ preventScroll: true });
+  }, []);
+  const [atlasRight, played] = atlasTally;
+  return (
+    <section
+      aria-labelledby="hemi-verdict"
+      className="pointer-events-auto w-full max-w-md rounded-2xl border border-graticule/70 bg-ocean-deep/95 p-4 shadow-2xl md:p-5"
+    >
+      <h2
+        id="hemi-verdict"
+        className={`font-sign text-3xl font-extrabold leading-tight ${result.correct ? "text-sonar" : "text-flare"}`}
+      >
+        {result.correct ? "Right" : "Wrong"}
+      </h2>
+      <p className="mt-1 text-chalk">{hemisphereTruthLine(result)}</p>
+      <p className="text-sm text-chalk-dim">{place}</p>
+      <p className="mt-2 text-sm text-chalk-dim">
+        {`${hemisphereAtlasLine(result)} Atlas this run: ${atlasRight} of ${played}.`}
+      </p>
+      {over && (
+        <p className="mt-2 text-chalk">
+          {`Run over: ${inARow(streak)}. `}
+          {newBest ? "That's your new best!" : best > 0 ? `Your best is ${inARow(best)}.` : ""}
+        </p>
+      )}
+      <button
+        ref={nextRef}
+        type="button"
+        onClick={onNext}
+        className="mt-3 rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+      >
+        {over ? "Start a new run" : "Next photo"}
+      </button>
+    </section>
+  );
+}

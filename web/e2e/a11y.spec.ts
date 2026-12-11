@@ -70,6 +70,7 @@ const FIRST_SCREENS = [
   "./next-door",
   "./to-the-sea",
   "./equator",
+  "./north-or-south",
   "./bullseye/daily",
   "./spot-the-clue/daily",
   "./trust-atlas/daily",

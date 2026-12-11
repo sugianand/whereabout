@@ -618,6 +618,29 @@ test.describe("on a keyboard", () => {
     }
   });
 
+  test("? lists North or south?'s controls, and every one of its keys works", async ({ page }) => {
+    await page.goto("./north-or-south");
+    await expect(page.getByTestId("hemi-north")).toBeEnabled();
+    const sheet = await openWithKey(page, "Controls for North or south?");
+    await expectSheetLists(sheet, "north-or-south", false);
+    // A side key pressed in the sheet doesn't make a call behind it.
+    await page.keyboard.press("1");
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+    await expect(card).toBeHidden();
+
+    // Each of 1 and 2 makes a call; Enter moves on from the answer, or starts a new run.
+    for (const key of keysOf("north-or-south", "pick")) {
+      await expect(page.getByTestId("hemi-north")).toBeEnabled();
+      await page.keyboard.press(key);
+      await expect(card.getByRole("heading")).toHaveText(/Right|Wrong/);
+      await expect(card.getByRole("button", { name: /Next photo|Start a new run/ })).toBeFocused();
+      await page.keyboard.press(keysOf("north-or-south", "next")[0]);
+      await expect(card).toBeHidden();
+    }
+  });
+
   test("? lists Clue mix's controls, and every one of its keys works", async ({ page }) => {
     test.setTimeout(120_000);
     const catalog: {
@@ -838,6 +861,7 @@ test.describe("on a touch screen", () => {
     ["next-door", "./next-door", "Controls for Next door"],
     ["to-the-sea", "./to-the-sea", "Controls for How far to the sea?"],
     ["equator", "./equator", "Controls for How far from the equator?"],
+    ["north-or-south", "./north-or-south", "Controls for North or south?"],
   ] as const) {
     test(`the help button lists ${screen}'s gestures on screen`, async ({ page }) => {
       await page.goto(path);
