@@ -1340,8 +1340,11 @@ static site with no accounts.
   photos up to the miss, the seed and the streak; the friend plays on through the rest of the
   seed's deal. Unit tests for the link, the order, the words and the head to head; component and
   e2e tests for sending, answering and a link set aside)
-- [ ] Web: North or south? near the line: a run dealt only from photos inside the tropics, where
-  the sun and the seasons tell least, its best kept apart from the free runs'
+- [x] Web: North or south? near the line: a run dealt only from photos inside the tropics, where
+  the sun and the seasons tell least, its best kept apart from the free runs' (`tropicsMap` keeps
+  the photos under `LAT_EDGES_DEG[0]` either side; `BEST_HEMI_TROPICS_KEY`. Unit tests for the
+  deck and the separate best; component and e2e tests for the deal, the best and the links; axe
+  on the page)
 - [ ] Web: practise the side you miss in North or south?: a short run weighted to the side you
   most often miss, from Your sense of the hemispheres
 - [ ] Web: North or south?'s answer names the clue it can: for a photo Atlas called on the wrong

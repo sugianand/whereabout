@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { bundledById, bundledHemisphere } from "./bundled";
 import {
   BEST_HEMISPHERE_KEY,
+  BEST_HEMI_TROPICS_KEY,
   HEMI_MARGIN_DEG,
+  HEMI_TROPICS_DEG,
   dealHemisphere,
   hemisphereMap,
   hemisphereOf,
@@ -14,6 +16,7 @@ import {
   judgeHemisphere,
   loadBestHemisphere,
   rememberHemisphere,
+  tropicsMap,
   type HemisphereMap,
   type HemisphereState,
 } from "./hemisphere";
@@ -179,10 +182,41 @@ describe("the best run", () => {
     expect(loadBestHemisphere()).toBe(4);
   });
 
+  it("keeps Near the line's best apart from the free runs'", () => {
+    expect(rememberHemisphere(3)).toBe(3);
+    expect(loadBestHemisphere(BEST_HEMI_TROPICS_KEY)).toBe(0);
+    expect(rememberHemisphere(2, BEST_HEMI_TROPICS_KEY)).toBe(2);
+    expect(rememberHemisphere(1, BEST_HEMI_TROPICS_KEY)).toBe(2);
+    expect(loadBestHemisphere(BEST_HEMI_TROPICS_KEY)).toBe(2);
+    expect(loadBestHemisphere()).toBe(3);
+  });
+
   it("reads anything but a positive whole number as no best", () => {
     for (const raw of ["-3", "2.5", '"7"', "{", "0"]) {
       localStorage.setItem(BEST_HEMISPHERE_KEY, raw);
       expect(loadBestHemisphere()).toBe(0);
     }
+  });
+});
+
+describe("near the line", () => {
+  it("keeps only the photos inside the tropics, either side", () => {
+    const map: HemisphereMap = {
+      in1: { lat: 12.5, atlasLat: 40 },
+      in2: { lat: -23.3, atlasLat: null },
+      edge: { lat: 23.4, atlasLat: 20 },
+      out: { lat: -33.9, atlasLat: -30 },
+    };
+    expect(HEMI_TROPICS_DEG).toBe(23.4);
+    expect(tropicsMap(map)).toEqual({ in1: map.in1, in2: map.in2 });
+  });
+
+  it("deals the bundled catalog a run with photos from both sides", () => {
+    const near = tropicsMap(bundledHemisphere);
+    const ids = Object.keys(near);
+    expect(ids.some((id) => near[id].lat > 0) && ids.some((id) => near[id].lat < 0)).toBe(true);
+    const run = dealHemisphere(near, 1);
+    expect(run.length).toBeGreaterThan(0);
+    expect(run.every((id) => Math.abs(near[id].lat) < HEMI_TROPICS_DEG)).toBe(true);
   });
 });

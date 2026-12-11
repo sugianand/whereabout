@@ -459,6 +459,9 @@ taken north or south of the equator? Tap a side or press 1 or 2; the run plays o
 are right and ends at the first miss, with the best kept in your browser. Each photo's side is drawn
 by a fair coin, so always saying north is a guess although most catalog photos are north; photos
 within 1° of the equator are left out. Atlas calls the side its own pin is on.
+**Near the line** (at `/north-or-south/near-the-line`, linked from the free runs) deals only the
+photos inside the tropics (under 23.4° either side), where the noon sun stands high on both sides
+and the seasons barely turn, so they tell least. Its best is kept apart from the free runs'.
 **Today's run** (at `/north-or-south/daily`, on Today from 2026-12-12 and set against Atlas when it
 pinned every photo you were shown, which adds a Beat Atlas stamp) deals everyone the same photos on
 the same UTC day, one try a day. Each call is kept the moment it is made with the two latitudes it was judged on, so a

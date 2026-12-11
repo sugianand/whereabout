@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameRecord } from "@/lib/game/deck";
 import {
   BEST_HEMISPHERE_KEY,
+  BEST_HEMI_TROPICS_KEY,
   dealHemisphere,
   hemisphereOf,
   judgeHemisphere,
@@ -403,5 +404,49 @@ describe("a friend's North or south? challenge", () => {
       "Same photos, same order: north or south of the equator, until your first miss.",
       `http://localhost:3000/?challenge=${ORDER.slice(0, 2).join(".")}_0_1`,
     ]);
+  });
+});
+
+describe("North or south? near the line", () => {
+  it("deals only the photos inside the tropics and keeps a best of its own", async () => {
+    const game = gameFor(RECORDS);
+    render(
+      <NorthOrSouth
+        deck={game.deck}
+        hemisphere={MAP}
+        loadRecords={game.loadRecords}
+        random={() => 0}
+        nearTheLine
+      />,
+    );
+    expect(
+      screen.getByText("North or south? near the line: every photo is inside the tropics."),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Free runs" })).toHaveAttribute(
+      "href",
+      "/north-or-south",
+    );
+    expect(screen.queryByRole("link", { name: "Near the line" })).toBeNull();
+    const seen: string[] = [];
+    for (;;) {
+      const truth = await truthOnScreen();
+      seen.push(photoId()!);
+      fireEvent.click(screen.getByTestId(`hemi-${truth}`));
+      fireEvent.click(within(card()).getByRole("button", { name: "Next photo" }));
+      if (screen.queryByText("You called every photo")) break;
+    }
+    // n2 (12.5°) and s2 (-14.2°) are the only photos inside the tropics.
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((id) => ["n2", "s2"].includes(id))).toBe(true);
+    expect(localStorage.getItem(BEST_HEMI_TROPICS_KEY)).toBe(String(seen.length));
+    expect(localStorage.getItem(BEST_HEMISPHERE_KEY)).toBeNull();
+  });
+
+  it("is linked from the free runs", async () => {
+    setup();
+    expect(screen.getByRole("link", { name: "Near the line" })).toHaveAttribute(
+      "href",
+      "/north-or-south/near-the-line",
+    );
   });
 });

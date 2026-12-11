@@ -16,6 +16,8 @@ import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import { formatLat, latStripPos } from "@/lib/game/equator";
 import {
+  BEST_HEMISPHERE_KEY,
+  BEST_HEMI_TROPICS_KEY,
   HEMISPHERES,
   HEMI_NAME,
   dealHemisphere,
@@ -25,6 +27,7 @@ import {
   initialHemisphere,
   loadBestHemisphere,
   rememberHemisphere,
+  tropicsMap,
   type Hemisphere,
   type HemisphereMap,
   type HemisphereResult,
@@ -71,6 +74,11 @@ type NorthOrSouthProps = {
    * kept so a reload picks up at the next photo. It never touches the free runs' best.
    */
   daily?: boolean;
+  /**
+   * Near the line: runs dealt only from photos inside the tropics, where the sun and the seasons
+   * tell least, with a best of their own.
+   */
+  nearTheLine?: boolean;
   /** For tests: the clock that picks today's run. */
   now?: () => Date;
 };
@@ -128,12 +136,19 @@ export function hemisphereAtlasLine(r: HemisphereResult): string {
  */
 export default function NorthOrSouth({
   deck,
-  hemisphere,
+  hemisphere: catalog,
   loadRecords,
   random,
   daily = false,
+  nearTheLine = false,
   now,
 }: NorthOrSouthProps) {
+  // The deck this page deals from: the whole catalog, or near the line only the tropics.
+  const hemisphere = useMemo(
+    () => (nearTheLine ? tropicsMap(catalog) : catalog),
+    [catalog, nearTheLine],
+  );
+  const bestKey = nearTheLine ? BEST_HEMI_TROPICS_KEY : BEST_HEMISPHERE_KEY;
   const [state, dispatch] = useReducer(hemisphereReducer, initialHemisphere);
   const [best, setBest] = useState(0);
   // The best before this run, so its end can say when it was beaten.
@@ -166,7 +181,7 @@ export default function NorthOrSouth({
         dispatch({ type: "start", order, from: hemiDayResults(kept) });
         return;
       }
-      const stored = loadBestHemisphere();
+      const stored = loadBestHemisphere(bestKey);
       setBest(stored);
       setBestBeforeRun(stored);
       const value = fromLink
@@ -186,7 +201,7 @@ export default function NorthOrSouth({
       setSeed(dealt);
       dispatch({ type: "start", order: dealHemisphere(hemisphere, dealt) });
     },
-    [hemisphere, random, daily, now],
+    [hemisphere, random, daily, now, bestKey],
   );
 
   // The run is dealt in the browser after hydration, never at build time.
@@ -260,11 +275,11 @@ export default function NorthOrSouth({
       } else if (!challenge && after.phase === "answered" && after.results.at(-1)!.correct) {
         // Kept after every right call, so leaving mid-run keeps how far it got. Never a friend's
         // challenge: its photos may have been seen before, so it is played for the friend only.
-        setBest(rememberHemisphere(hemisphereTotals(after.results).streak));
+        setBest(rememberHemisphere(hemisphereTotals(after.results).streak, bestKey));
       }
       dispatch(action);
     },
-    [state, record, hemisphere, day, challenge],
+    [state, record, hemisphere, day, challenge, bestKey],
   );
 
   // 1 and 2 make the call from the keyboard.
@@ -350,14 +365,27 @@ export default function NorthOrSouth({
               ? `North or south?, today's run (${day}): which side of the equator?`
               : challenge
                 ? `A friend's challenge: ${inARow(challenge.streak)} to beat.`
-                : "North or south? Which side of the equator was it taken on?"}
+                : nearTheLine
+                  ? "North or south? near the line: every photo is inside the tropics."
+                  : "North or south? Which side of the equator was it taken on?"}
           </p>
-          <Link
-            href={daily ? "/north-or-south" : "/north-or-south/daily"}
-            className="mt-0.5 inline-block text-sm text-gold underline underline-offset-2 hover:brightness-110"
-          >
-            {daily ? "Free runs" : "Today's run"}
-          </Link>
+          <span className="mt-0.5 flex flex-wrap gap-x-3 text-sm">
+            {(daily || nearTheLine
+              ? [["/north-or-south", "Free runs"]]
+              : [
+                  ["/north-or-south/daily", "Today's run"],
+                  ["/north-or-south/near-the-line", "Near the line"],
+                ]
+            ).map(([href, label]) => (
+              <Link
+                key={href}
+                href={href}
+                className="text-gold underline underline-offset-2 hover:brightness-110"
+              >
+                {label}
+              </Link>
+            ))}
+          </span>
         </div>
         <div className="flex shrink-0 items-start gap-3">
           <GamesMenu screen="north-or-south" streakHref="/streak" />

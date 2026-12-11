@@ -17,8 +17,13 @@
  */
 
 import { mulberry32, seededShuffle } from "./daily";
+import { LAT_EDGES_DEG } from "./equator";
 
 export const BEST_HEMISPHERE_KEY = "whereabout:hemisphere-best";
+/** Near the line's best, kept apart from the free runs': a harder deal is its own record. */
+export const BEST_HEMI_TROPICS_KEY = "whereabout:hemisphere-tropics-best";
+/** Near the line deals only photos inside the tropics: closer to the equator than this, in degrees. */
+export const HEMI_TROPICS_DEG = LAT_EDGES_DEG[0];
 /** A photo this close to the equator, in degrees, is too close to call. */
 export const HEMI_MARGIN_DEG = 1;
 
@@ -55,6 +60,16 @@ export function hemisphereMap(
         ? [[p.id, { lat: tenth(p.lat), atlasLat: real(p.atlasLat) ? tenth(p.atlasLat) : null }]]
         : [],
     ),
+  );
+}
+
+/**
+ * Near the line's deck: the photos inside the tropics, where the noon sun stands high on both
+ * sides of the equator and the seasons barely turn, so they tell least.
+ */
+export function tropicsMap(map: HemisphereMap): Record<string, HemisphereEntry> {
+  return Object.fromEntries(
+    Object.entries(map).filter(([, e]) => Math.abs(e.lat) < HEMI_TROPICS_DEG),
   );
 }
 
@@ -166,8 +181,7 @@ export function hemisphereReducer(
 /** True once the run has ended, by a miss or by calling every photo. */
 export function hemisphereOver(state: HemisphereState): boolean {
   return (
-    state.phase === "cleared" ||
-    (state.phase === "answered" && !state.results.at(-1)!.correct)
+    state.phase === "cleared" || (state.phase === "answered" && !state.results.at(-1)!.correct)
   );
 }
 
@@ -188,10 +202,13 @@ function storage(): Storage | null {
   }
 }
 
-/** The best run this browser has kept, or 0 when none is stored or it can't be read. */
-export function loadBestHemisphere(): number {
+/**
+ * The best run this browser has kept under `key` (the free runs', or Near the line's), or 0 when
+ * none is stored or it can't be read.
+ */
+export function loadBestHemisphere(key: string = BEST_HEMISPHERE_KEY): number {
   try {
-    const raw = storage()?.getItem(BEST_HEMISPHERE_KEY);
+    const raw = storage()?.getItem(key);
     if (!raw) return 0;
     const value: unknown = JSON.parse(raw);
     return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 0;
@@ -204,11 +221,11 @@ export function loadBestHemisphere(): number {
  * Keep `streak` if it beats the stored best, and return the best after that. Called after every
  * right call, so a player who leaves mid-run keeps how far they got.
  */
-export function rememberHemisphere(streak: number): number {
-  const best = loadBestHemisphere();
+export function rememberHemisphere(streak: number, key: string = BEST_HEMISPHERE_KEY): number {
+  const best = loadBestHemisphere(key);
   if (streak <= best) return best;
   try {
-    storage()?.setItem(BEST_HEMISPHERE_KEY, JSON.stringify(streak));
+    storage()?.setItem(key, JSON.stringify(streak));
   } catch {
     // Private mode or full storage: the run still counts for this visit.
   }
