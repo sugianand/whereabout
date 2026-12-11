@@ -349,6 +349,19 @@ for (const colorScheme of ["dark", "light"] as const) {
       await expectAccessible(page, "your sense of latitude");
     });
 
+    // Your sense of the hemispheres on Your map after one North or south? call.
+    test("your sense of the hemispheres passes axe after a North or south? call", async ({
+      page,
+    }) => {
+      await page.goto("./north-or-south");
+      await expect(page.getByTestId("hemi-north")).toBeEnabled();
+      await page.keyboard.press("1");
+      await expect(page.getByRole("button", { name: /Next photo|Start a new run/ })).toBeVisible();
+      await page.goto("./map");
+      await expect(page.getByTestId("hemi-sense-line")).toBeVisible();
+      await expectAccessible(page, "your sense of the hemispheres");
+    });
+
     // Push your luck's names screen, then its answer over the globe after a banked continent.
     test("push your luck passes axe on its names, its answer and When to stop", async ({
       page,

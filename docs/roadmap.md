@@ -1315,7 +1315,14 @@ the equator. Still the static site with no accounts.
   from its latitudes; `hemiDayRun` now counts no call kept after the miss that ended a run. The
   group links to both runs. Unit tests for the stamp, its progress and the sources; component test
   for the group, its links and the progress)
-- [ ] Web: North or south? on Your map: how often you and Atlas call each hemisphere right
+- [x] Web: North or south? on Your map: how often you and Atlas call each hemisphere right
+  (`web/src/lib/game/hemiSense.ts`: every call, free or today's, is kept once as it is made, as
+  three side numbers (the photo's, yours, Atlas's pin's or null), newest 400; never a photo, a place
+  or a latitude. `HemiSense` on Your map sets each side's right calls beside Atlas's, says who tells
+  the hemispheres apart better on the photos Atlas pinned, and which way the misses lean, reading
+  them with latitude's tallies. Unit tests for the log, the sides, the lean and the verdict;
+  component tests for an empty log, junk, a full read and a missing side; e2e on desktop and phone
+  plays a run and reads it back on Your map, once, after a reload; axe on the section)
 
 ## Beyond
 

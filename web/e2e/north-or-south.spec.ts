@@ -147,3 +147,48 @@ test("today's North or south? deals the day once, keeps each call through a relo
   expect(await page.evaluate(() => localStorage.getItem("whereabout:hemisphere-best"))).toBe(null);
   expect(errors).toEqual([]);
 });
+
+test("each call counts once on Your map's sense of the hemispheres, by the photo's side, with the lean", async ({
+  page,
+}) => {
+  await page.goto("./north-or-south");
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  // One right call, then a miss that ends the run; note each photo's side.
+  const truths: Hemisphere[] = [];
+  for (const wrong of [false, true]) {
+    const truth = await sideOnScreen(page);
+    truths.push(truth);
+    await page.getByTestId(`hemi-${wrong ? other(truth) : truth}`).click();
+    await expect(card.getByRole("heading")).toHaveText(wrong ? "Wrong" : "Right");
+    if (!wrong) await card.getByRole("button", { name: "Next photo" }).click();
+  }
+
+  await page.goto("./map");
+  const section = page.getByTestId("hemi-sense");
+  await expect(
+    section.getByRole("heading", { name: "Your sense of the hemispheres" }),
+  ).toBeVisible();
+  await expect(page.getByTestId("hemi-sense-line")).toContainText(
+    "Over 2 calls you put 1 right (50%)",
+  );
+  const shown = await page
+    .getByTestId("hemi-sense-side")
+    .evaluateAll((els) =>
+      els.map((e) => [e.getAttribute("data-side"), Number(e.getAttribute("data-calls"))]),
+    );
+  const expected = (["north", "south"] as const)
+    .map((s): [string, number] => [s, truths.filter((t) => t === s).length])
+    .filter(([, n]) => n > 0);
+  expect(shown).toEqual(expected);
+  // The miss called the photo's other side.
+  await expect(page.getByTestId("hemi-sense-lean")).toContainText(
+    truths[1] === "south" ? "you lean north." : "you lean south.",
+  );
+  // A reload counts nothing again, and the section fits the page.
+  await page.reload();
+  await expect(page.getByTestId("hemi-sense-line")).toContainText("Over 2 calls");
+  await section.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+});

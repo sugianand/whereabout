@@ -31,6 +31,7 @@ import {
   loadHemiDay,
   rememberHemiDay,
 } from "@/lib/game/hemiDaily";
+import { keepHemiCall } from "@/lib/game/hemiSense";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 
 import ControlsHelp from "./ControlsHelp";
@@ -179,6 +180,8 @@ export default function NorthOrSouth({
       if (!entry) return;
       const action = { type: "picked", side, entry } as const;
       const after = hemisphereReducer(state, action);
+      // Every call feeds Your sense of the hemispheres on Your map, kept once as it is made.
+      if (after.phase === "answered") keepHemiCall(after.results.at(-1)!);
       if (day) {
         // Today's run keeps every call the moment it is made, the miss that ends it too.
         if (after.phase === "answered") {
