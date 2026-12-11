@@ -9,6 +9,7 @@ import {
   hemiDailyShare,
   hemiDayEnded,
   hemiDayResults,
+  hemiDayRun,
   hemiDaySeed,
   hemiResume,
   loadHemiDay,
@@ -109,6 +110,8 @@ describe("parseHemiDay", () => {
   it("reads back what it writes", () => {
     const day = { calls: [call("n1", "north"), call("s3", "south")] };
     expect(parseHemiDay(JSON.parse(JSON.stringify(day)))).toEqual(day);
+    const dealt = { ...day, dealt: 40 };
+    expect(parseHemiDay(JSON.parse(JSON.stringify(dealt)))).toEqual(dealt);
   });
 
   it("refuses anything else", () => {
@@ -119,6 +122,32 @@ describe("parseHemiDay", () => {
     expect(parseHemiDay({ calls: [{ ...call("n1", "north"), atlasLat: "50" }] })).toBeNull();
     expect(parseHemiDay({ calls: [{ ...call("n1", "north"), id: "" }] })).toBeNull();
     expect(parseHemiDay({ calls: [call("n1", "north"), call("n1", "north")] })).toBeNull();
+    // A deal shorter than the calls kept, or not a whole count.
+    expect(
+      parseHemiDay({ calls: [call("n1", "north"), call("s1", "south")], dealt: 1 }),
+    ).toBeNull();
+    expect(parseHemiDay({ calls: [call("n1", "north")], dealt: 2.5 })).toBeNull();
+  });
+});
+
+describe("hemiDayRun", () => {
+  it("reads a run still going, one ended at a miss and one that called every photo", () => {
+    const calls = [call("n1", "north"), call("n3", "north")];
+    expect(hemiDayRun({ calls, dealt: 6 })).toEqual({
+      streak: 2,
+      atlasRight: 1,
+      atlasPlayed: 2,
+      ended: null,
+    });
+    expect(hemiDayRun({ calls: [...calls, call("s3", "north")], dealt: 6 })).toEqual({
+      streak: 2,
+      atlasRight: 1,
+      atlasPlayed: 2,
+      ended: "miss",
+    });
+    expect(hemiDayRun({ calls, dealt: 2 }).ended).toBe("cleared");
+    // A day kept without its deal's length can only end at a miss.
+    expect(hemiDayRun({ calls }).ended).toBeNull();
   });
 });
 
@@ -127,6 +156,8 @@ describe("kept in the browser", () => {
     rememberHemiDay("2026-12-12", [call("n1", "north")]);
     rememberHemiDay("2026-12-13", [call("s1", "south"), call("n2", "south")]);
     expect(loadHemiDay("2026-12-12")?.calls).toEqual([call("n1", "north")]);
+    rememberHemiDay("2026-12-12", [call("n1", "north")], 6);
+    expect(loadHemiDay("2026-12-12")?.dealt).toBe(6);
     expect(Object.keys(loadHemiDays())).toEqual(["2026-12-12", "2026-12-13"]);
     expect(loadHemiDay("2026-12-14")).toBeNull();
     expect(localStorage.getItem(BEST_HEMISPHERE_KEY)).toBeNull();

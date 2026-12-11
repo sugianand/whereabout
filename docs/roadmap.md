@@ -1303,7 +1303,13 @@ the equator. Still the static site with no accounts.
   (`hemiResume`). Unit tests for the deal, the resume, the stored shape and the share; component
   tests for a reload, the miss, a finished day, a forged day and a cleared one; e2e on desktop
   and phone; axe on its first screen)
-- [ ] Web: today's North or south? on Today, set against Atlas for a Beat Atlas stamp
+- [x] Web: today's North or south? on Today, set against Atlas for a Beat Atlas stamp
+  (`hemiDayRun` reads a kept day's streak, Atlas's tally and how it ended from its calls, judged
+  again; each kept day now also keeps how many photos were dealt, so Today can tell a run that
+  called every photo from one still going without the deck. Today lists it from 2026-12-12 as a
+  streak game, called against Atlas when it pinned every photo shown, which adds a Beat Atlas
+  stamp. Unit tests for the run, the stored deal length and Today's reading of it; Today's and
+  Stamps' e2e full days seed it)
 - [ ] Web: North or south? on Your map and Stamps: how often you and Atlas call each hemisphere,
   and a stamp for a long streak
 

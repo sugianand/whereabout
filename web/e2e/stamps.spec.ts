@@ -226,6 +226,12 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
           atlasLat: 5,
         })),
       });
+      // And North or south? from 2026-12-12 on: a run ended at its first photo, a southern one
+      // called north, which Atlas called right, so no Beat Atlas stamp.
+      keep("whereabout:hemisphere-daily", {
+        calls: [{ id: "h0", picked: "north", lat: -33, atlasLat: -30 }],
+        dealt: 40,
+      });
     },
     { played: [pin("p1", "AU", 900), pin("p2", "NZ", 120), pin("p3", "PF", 3000)], day: yesterday },
   );

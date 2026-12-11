@@ -459,8 +459,9 @@ taken north or south of the equator? Tap a side or press 1 or 2; the run plays o
 are right and ends at the first miss, with the best kept in your browser. Each photo's side is drawn
 by a fair coin, so always saying north is a guess although most catalog photos are north; photos
 within 1° of the equator are left out. Atlas calls the side its own pin is on.
-**Today's run** (at `/north-or-south/daily`) deals everyone the same photos on the same UTC day, one
-try a day. Each call is kept the moment it is made with the two latitudes it was judged on, so a
+**Today's run** (at `/north-or-south/daily`, on Today from 2026-12-12 and set against Atlas when it
+pinned every photo you were shown, which adds a Beat Atlas stamp) deals everyone the same photos on
+the same UTC day, one try a day. Each call is kept the moment it is made with the two latitudes it was judged on, so a
 reload picks up at the next photo; whether you and Atlas were right is judged again from those, and
 a kept day resumes only while its photos and latitudes are the page's own and only its last call is
 a miss. The share line is your streak as squares and Atlas's tally, naming no place or side.

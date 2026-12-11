@@ -16,7 +16,7 @@
  */
 
 import { hashSeed } from "./daily";
-import { dailyRunUrl, loadKeptDays, rememberKeptDay, runSquares } from "./dailyRuns";
+import { dailyRunUrl, loadKeptDays, rememberKeptDay, runSquares, type DailyRun } from "./dailyRuns";
 import {
   HEMISPHERES,
   dealHemisphere,
@@ -45,6 +45,11 @@ export interface HemiDayCall {
 /** One day's run: the photos called so far, in the order dealt. */
 export interface HemiDay {
   calls: readonly HemiDayCall[];
+  /**
+   * How many photos the day dealt, so a page without the deck (Today) can tell a run that called
+   * every one from one still going. Absent on days kept before it was written.
+   */
+  dealt?: number;
 }
 
 /** The day's seed, apart from the Daily Five's and the other daily games'. */
@@ -102,6 +107,20 @@ const isSide = (v: unknown): v is Hemisphere => HEMISPHERES.includes(v as Hemisp
 const latitude = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= 90;
 
+/** How a kept day's run stands, from the kept day alone: its tally and how it ended. */
+export function hemiDayRun(day: HemiDay): DailyRun {
+  const results = hemiDayResults(day.calls);
+  const { streak, atlasRight, atlasPlayed } = hemisphereTotals(results);
+  const last = results.at(-1);
+  const ended =
+    last && !last.correct
+      ? "miss"
+      : day.dealt !== undefined && day.calls.length >= day.dealt
+        ? "cleared"
+        : null;
+  return { streak, atlasRight, atlasPlayed, ended };
+}
+
 function parseCall(value: unknown): HemiDayCall | null {
   if (typeof value !== "object" || value === null) return null;
   const { id, picked, lat, atlasLat } = value as Record<string, unknown>;
@@ -113,13 +132,20 @@ function parseCall(value: unknown): HemiDayCall | null {
 /** A stored day read back only in the shape `rememberHemiDay` writes, else null. */
 export function parseHemiDay(value: unknown): HemiDay | null {
   if (typeof value !== "object" || value === null) return null;
-  const { calls: raw } = value as Record<string, unknown>;
+  const { calls: raw, dealt } = value as Record<string, unknown>;
   if (!Array.isArray(raw) || raw.length > MAX_CALLS) return null;
+  if (
+    dealt !== undefined &&
+    !(typeof dealt === "number" && Number.isInteger(dealt) && dealt >= raw.length && dealt > 0)
+  )
+    return null;
   const calls = raw.map(parseCall);
   if (!calls.every((c) => c !== null)) return null;
   // Never a photo twice in one day's run.
   if (new Set(calls.map((c) => c!.id)).size !== calls.length) return null;
-  return { calls: calls as HemiDayCall[] };
+  const day: HemiDay = { calls: calls as HemiDayCall[] };
+  if (dealt !== undefined) day.dealt = dealt as number;
+  return day;
 }
 
 /** Every day kept in this browser, by day; anything malformed is skipped. */
@@ -132,11 +158,15 @@ export function loadHemiDay(day: string): HemiDay | null {
   return loadHemiDays()[day] ?? null;
 }
 
-/** Keep `calls` as the run for `day`, written in the shape `parseHemiDay` reads. */
-export function rememberHemiDay(day: string, calls: readonly HemiDayCall[]): void {
+/**
+ * Keep `calls` as the run for `day`, written in the shape `parseHemiDay` reads, with how many
+ * photos the day dealt when that is known.
+ */
+export function rememberHemiDay(day: string, calls: readonly HemiDayCall[], dealt?: number): void {
   const entry: HemiDay = {
     calls: calls.map(({ id, picked, lat, atlasLat }) => ({ id, picked, lat, atlasLat })),
   };
+  if (dealt !== undefined) entry.dealt = dealt;
   rememberKeptDay(HEMI_DAILY_KEY, day, entry, parseHemiDay);
 }
 

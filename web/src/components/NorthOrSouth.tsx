@@ -187,6 +187,7 @@ export default function NorthOrSouth({
             after.results.map((r) =>
               hemiCall(r.id, r.picked, { lat: r.lat, atlasLat: r.atlasLat }),
             ),
+            after.order.length,
           );
         }
       } else if (after.phase === "answered" && after.results.at(-1)!.correct) {

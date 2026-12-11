@@ -305,6 +305,12 @@ test("full days count up on a calendar that fits the screen", async ({ page }) =
           atlasLat: 5,
         })),
       });
+      // And North or south? from 2026-12-12 on: a run ended at its first photo, a southern one
+      // called north.
+      keep("whereabout:hemisphere-daily", {
+        calls: [{ id: "h0", picked: "north", lat: -33, atlasLat: -30 }],
+        dealt: 40,
+      });
     },
     { full: [before(1), before(2)], partly: before(3) },
   );
