@@ -148,3 +148,22 @@ export function hemiLeanLine(l: HemiLean): string | null {
   if (l.south > l.north) return `${head}: you lean south.`;
   return `${head}: no lean either way.`;
 }
+
+/**
+ * The side to practise, or null before any miss: the side whose photos you miss most, ties to the
+ * one you get right least often, then north.
+ */
+export function hemiPracticeSide(log: readonly HemiCallLog[]): Hemisphere | null {
+  const missed = (i: number) => log.filter((c) => c.truth === i && c.pick !== i).length;
+  const rate = (i: number) => {
+    const of = log.filter((c) => c.truth === i);
+    return of.length === 0 ? 1 : of.filter((c) => c.pick === i).length / of.length;
+  };
+  const [first] = [0, 1]
+    .filter((i) => missed(i) > 0)
+    .sort((a, b) => missed(b) - missed(a) || rate(a) - rate(b) || a - b);
+  return first === undefined ? null : HEMISPHERES[first];
+}
+
+/** A side in a sentence: "photos south of the equator". */
+export const hemiSideWords = (side: Hemisphere) => `photos ${side} of the equator`;

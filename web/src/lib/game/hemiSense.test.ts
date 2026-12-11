@@ -8,6 +8,7 @@ import {
   hemiLean,
   hemiLeanLine,
   hemiSenseSides,
+  hemiPracticeSide,
   hemiSenseVerdict,
   keepHemiCall,
   loadHemiCalls,
@@ -111,5 +112,19 @@ describe("reading the calls", () => {
       "On the same photos you put 1 right to Atlas's 1: level with Atlas.",
     );
     expect(hemiSenseVerdict(latSenseTotals([call(0, 0, null)]))).toBeNull();
+  });
+});
+
+describe("the side to practise", () => {
+  it("is the side whose photos you miss most, and none before a miss", () => {
+    expect(hemiPracticeSide([])).toBeNull();
+    expect(hemiPracticeSide([call(0, 0, null), call(1, 1, null)])).toBeNull();
+    expect(hemiPracticeSide([call(1, 0, null), call(1, 0, null), call(0, 1, null)])).toBe("south");
+  });
+
+  it("ties to the side you get right least often, then north", () => {
+    // One miss each; south's one is its only call, north's is one of two.
+    expect(hemiPracticeSide([call(0, 1, null), call(0, 0, null), call(1, 0, null)])).toBe("south");
+    expect(hemiPracticeSide([call(0, 1, null), call(1, 0, null)])).toBe("north");
   });
 });

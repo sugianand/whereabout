@@ -21,6 +21,7 @@ import {
   HEMISPHERES,
   HEMI_NAME,
   HEMI_SLIP_DEG,
+  dealHemiPractice,
   dealHemisphere,
   hemisphereOver,
   hemisphereReducer,
@@ -54,7 +55,12 @@ import {
   parseHemiChallenge,
   type HemiChallenge,
 } from "@/lib/game/hemiChallenge";
-import { keepHemiCall } from "@/lib/game/hemiSense";
+import {
+  hemiPracticeSide,
+  hemiSideWords,
+  keepHemiCall,
+  loadHemiCalls,
+} from "@/lib/game/hemiSense";
 import { formatDistance } from "@/lib/geo";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 import type { Units } from "@/lib/units";
@@ -84,6 +90,11 @@ type NorthOrSouthProps = {
    * tell least, with a best of their own.
    */
   nearTheLine?: boolean;
+  /**
+   * A practice run (src/lib/game/hemiSense.ts): photos weighted to the side you miss most, dealt
+   * from the calls this browser keeps. It never counts as a best and sends no challenge.
+   */
+  practice?: boolean;
   /** For tests: the clock that picks today's run. */
   now?: () => Date;
 };
@@ -152,6 +163,7 @@ export default function NorthOrSouth({
   random,
   daily = false,
   nearTheLine = false,
+  practice = false,
   now,
 }: NorthOrSouthProps) {
   // The deck this page deals from: the whole catalog, or near the line only the tropics.
@@ -175,6 +187,8 @@ export default function NorthOrSouth({
   const [challenge, setChallenge] = useState<HemiChallenge | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [seed, setSeed] = useState(0);
+  // A practice run's side, as it was dealt; null when there was nothing to practise yet.
+  const [practising, setPractising] = useState<Hemisphere | null>(null);
 
   /** Deal a run; `fromLink` takes up a challenge the address carries, as the page opens. */
   const start = useCallback(
@@ -190,6 +204,14 @@ export default function NorthOrSouth({
           return;
         }
         dispatch({ type: "start", order, from: hemiDayResults(kept) });
+        return;
+      }
+      if (practice) {
+        // Dealt from what this browser keeps now, so a run after a practice one follows it.
+        const side = hemiPracticeSide(loadHemiCalls());
+        setPractising(side);
+        const dealt = Math.floor((random ?? Math.random)() * 2 ** 32);
+        dispatch({ type: "start", order: side ? dealHemiPractice(hemisphere, side, dealt) : [] });
         return;
       }
       const stored = loadBestHemisphere(bestKey);
@@ -212,7 +234,7 @@ export default function NorthOrSouth({
       setSeed(dealt);
       dispatch({ type: "start", order: dealHemisphere(hemisphere, dealt) });
     },
-    [hemisphere, random, daily, now, bestKey],
+    [hemisphere, random, daily, practice, now, bestKey],
   );
 
   // The run is dealt in the browser after hydration, never at build time.
@@ -283,14 +305,19 @@ export default function NorthOrSouth({
             after.order.length,
           );
         }
-      } else if (!challenge && after.phase === "answered" && after.results.at(-1)!.correct) {
+      } else if (
+        !challenge &&
+        !practice &&
+        after.phase === "answered" &&
+        after.results.at(-1)!.correct
+      ) {
         // Kept after every right call, so leaving mid-run keeps how far it got. Never a friend's
         // challenge: its photos may have been seen before, so it is played for the friend only.
         setBest(rememberHemisphere(hemisphereTotals(after.results).streak, bestKey));
       }
       dispatch(action);
     },
-    [state, record, hemisphere, day, challenge, bestKey],
+    [state, record, hemisphere, day, challenge, practice, bestKey],
   );
 
   // 1 and 2 make the call from the keyboard.
@@ -320,11 +347,17 @@ export default function NorthOrSouth({
       <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-6 py-16">
         <p className="text-sm text-gold">North or south?</p>
         <h1 className="mt-2 font-sign text-5xl font-extrabold leading-none tracking-tight">
-          {none ? "No photos to play yet" : "You called every photo"}
+          {none
+            ? practice && !practising
+              ? "Nothing to practise yet"
+              : "No photos to play yet"
+            : "You called every photo"}
         </h1>
         <p className="mt-4 text-lg text-chalk-dim">
           {none
-            ? "North or south? needs photos from both sides of the equator to deal a run."
+            ? practice && !practising
+              ? "A practice run is dealt from the side you miss most. Miss a call in North or south? first."
+              : "North or south? needs photos from both sides of the equator to deal a run."
             : `${inARow(streak)}, every photo the run could deal.`}
         </p>
         {challenge && !none && (
@@ -342,10 +375,21 @@ export default function NorthOrSouth({
               {challenge ? "Start a fresh run" : "Play again"}
             </button>
           )}
-          {!none && <ChallengeButton seed={seed} results={state.results} answering={challenge} />}
-          <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
-            Back to the main game
-          </Link>
+          {!none && !practice && (
+            <ChallengeButton seed={seed} results={state.results} answering={challenge} />
+          )}
+          {practice ? (
+            <Link
+              href="/north-or-south"
+              className="text-chalk-dim underline underline-offset-2 hover:text-chalk"
+            >
+              Play North or south?
+            </Link>
+          ) : (
+            <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
+              Back to the main game
+            </Link>
+          )}
         </div>
       </main>
     );
@@ -361,7 +405,7 @@ export default function NorthOrSouth({
       className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "picking"}
     >
-      <h1 className="sr-only">{`Whereabout: North or south?, streak ${totals.streak}`}</h1>
+      <h1 className="sr-only">{`Whereabout: North or south?${practice ? ", practice" : ""}, streak ${totals.streak}`}</h1>
 
       <header className="flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6">
         <div className="min-w-0">
@@ -376,12 +420,14 @@ export default function NorthOrSouth({
               ? `North or south?, today's run (${day}): which side of the equator?`
               : challenge
                 ? `A friend's challenge: ${inARow(challenge.streak)} to beat.`
-                : nearTheLine
-                  ? "North or south? near the line: every photo is inside the tropics."
-                  : "North or south? Which side of the equator was it taken on?"}
+                : practice && practising
+                  ? `North or south?, practice: mostly ${hemiSideWords(practising)}, the side you miss most. It never counts as a best.`
+                  : nearTheLine
+                    ? "North or south? near the line: every photo is inside the tropics."
+                    : "North or south? Which side of the equator was it taken on?"}
           </p>
           <span className="mt-0.5 flex flex-wrap gap-x-3 text-sm">
-            {(daily || nearTheLine
+            {(daily || nearTheLine || practice
               ? [["/north-or-south", "Free runs"]]
               : [
                   ["/north-or-south/daily", "Today's run"],
@@ -406,7 +452,7 @@ export default function NorthOrSouth({
             <dd className="font-sign tabular text-3xl font-bold leading-none" aria-live="polite">
               {totals.streak}
             </dd>
-            {!daily && (
+            {!daily && !practice && (
               <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
                 <dt>Best</dt>
                 <dd className="tabular">{best}</dd>
@@ -466,8 +512,8 @@ export default function NorthOrSouth({
             streak={totals.streak}
             atlasTally={[totals.atlasRight, totals.atlasPlayed]}
             over={over}
-            best={best}
-            newBest={!challenge && over && totals.streak > bestBeforeRun}
+            best={practice ? 0 : best}
+            newBest={!challenge && !practice && over && totals.streak > bestBeforeRun}
             friend={
               challenge
                 ? {
@@ -477,7 +523,7 @@ export default function NorthOrSouth({
                 : null
             }
             challenge={
-              over && !day ? (
+              over && !day && !practice ? (
                 <ChallengeButton seed={seed} results={results} answering={challenge} />
               ) : null
             }

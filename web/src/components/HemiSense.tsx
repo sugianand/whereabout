@@ -7,6 +7,8 @@ import { HEMI_NAME } from "@/lib/game/hemisphere";
 import {
   hemiLean,
   hemiLeanLine,
+  hemiPracticeSide,
+  hemiSideWords,
   hemiSenseSides,
   hemiSenseVerdict,
   loadHemiCalls,
@@ -41,6 +43,7 @@ export default function HemiSense() {
   const totals = latSenseTotals(log);
   const verdict = hemiSenseVerdict(totals);
   const lean = hemiLeanLine(hemiLean(log));
+  const practice = hemiPracticeSide(log);
 
   return (
     <section className="mt-12" aria-labelledby="hemi-sense-heading" data-testid="hemi-sense">
@@ -101,6 +104,20 @@ export default function HemiSense() {
         </p>
       )}
       <div className="mt-4 flex flex-wrap items-start gap-3">
+        {practice && (
+          <span className="flex max-w-md flex-col gap-1">
+            <Link
+              href="/north-or-south/practice"
+              className="self-start rounded-full bg-gold px-4 py-2 font-semibold text-ocean-deep transition hover:brightness-110"
+              aria-describedby="hemi-practice-line"
+            >
+              Practise the side you miss
+            </Link>
+            <span id="hemi-practice-line" className="text-sm text-chalk-dim">
+              {`A run of mostly ${hemiSideWords(practice)}: the side you miss most.`}
+            </span>
+          </span>
+        )}
         <Link href="/north-or-south" className={LINK}>
           Play North or south?
         </Link>

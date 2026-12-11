@@ -107,6 +107,35 @@ export function dealHemisphere(map: HemisphereMap, seed: number): string[] {
   }
 }
 
+/** The photos a practice run deals at most, and the chance each is from the side you miss. */
+export const HEMI_PRACTICE_PHOTOS = 10;
+export const HEMI_PRACTICE_WEIGHT = 0.7;
+
+/**
+ * A practice run for `seed`, weighted to `side`: each photo's side is drawn by a coin that lands on
+ * `side` seven times in ten, from that side's shuffled pile, up to `HEMI_PRACTICE_PHOTOS` photos or
+ * until the coin lands on an empty pile. The other side still turns up, so always calling `side`
+ * is not a sure thing. Pure in the seed; empty when either side has no photos.
+ */
+export function dealHemiPractice(map: HemisphereMap, side: Hemisphere, seed: number): string[] {
+  const ids = Object.keys(map).sort();
+  const [mine, other] = [side, side === "north" ? "south" : "north"].map((s, i) =>
+    seededShuffle(
+      ids.filter((id) => hemisphereOf(map[id].lat) === s),
+      (seed + i * 0x9e3779b9) >>> 0,
+    ),
+  );
+  if (mine.length === 0 || other.length === 0) return [];
+  const coin = mulberry32((seed ^ 0x165667b1) >>> 0);
+  const out: string[] = [];
+  while (out.length < HEMI_PRACTICE_PHOTOS) {
+    const pile = coin() < HEMI_PRACTICE_WEIGHT ? mine : other;
+    if (pile.length === 0) break;
+    out.push(pile.shift()!);
+  }
+  return out;
+}
+
 /** One photo as it was called. */
 export interface HemisphereResult {
   id: string;

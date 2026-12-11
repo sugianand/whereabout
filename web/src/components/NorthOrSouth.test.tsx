@@ -5,6 +5,7 @@ import type { GameRecord } from "@/lib/game/deck";
 import {
   BEST_HEMISPHERE_KEY,
   BEST_HEMI_TROPICS_KEY,
+  dealHemiPractice,
   dealHemisphere,
   hemisphereOf,
   judgeHemisphere,
@@ -12,6 +13,7 @@ import {
   type HemisphereMap,
 } from "@/lib/game/hemisphere";
 import { HEMI_DAILY_KEY, dailyHemiOrder, hemiCall } from "@/lib/game/hemiDaily";
+import { HEMI_CALLS_KEY } from "@/lib/game/hemiSense";
 import type { CatalogPhoto } from "@/lib/game/types";
 import { gameFor } from "@/test/deck";
 
@@ -457,5 +459,63 @@ describe("North or south? near the line", () => {
       "href",
       "/north-or-south/near-the-line",
     );
+  });
+});
+
+describe("North or south? practice", () => {
+  const practise = () => {
+    const game = gameFor(RECORDS);
+    render(
+      <NorthOrSouth
+        deck={game.deck}
+        hemisphere={MAP}
+        loadRecords={game.loadRecords}
+        random={() => 0}
+        practice
+      />,
+    );
+  };
+
+  it("asks for a miss first when there is nothing to practise", async () => {
+    practise();
+    expect(await screen.findByText("Nothing to practise yet")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Play North or south?" })).toHaveAttribute(
+      "href",
+      "/north-or-south",
+    );
+  });
+
+  it("deals the side you miss, never sets a best and sends no challenge", async () => {
+    // Two southern photos called north: south is the side to practise.
+    localStorage.setItem(
+      HEMI_CALLS_KEY,
+      JSON.stringify([
+        { truth: 1, pick: 0, atlas: 1 },
+        { truth: 1, pick: 0, atlas: null },
+        { truth: 0, pick: 0, atlas: 0 },
+      ]),
+    );
+    practise();
+    expect(
+      await screen.findByText(
+        "North or south?, practice: mostly photos south of the equator, the side you miss most. It never counts as a best.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText("Best")).toBeNull();
+    expect(screen.getByRole("link", { name: "Free runs" })).toHaveAttribute(
+      "href",
+      "/north-or-south",
+    );
+    const truth = await truthOnScreen();
+    expect(photoId()).toBe(dealHemiPractice(MAP, "south", 0)[0]);
+    fireEvent.click(screen.getByTestId(`hemi-${truth}`));
+    fireEvent.click(within(card()).getByRole("button", { name: "Next photo" }));
+    const next = await truthOnScreen();
+    fireEvent.click(screen.getByTestId(`hemi-${other(next)}`));
+    expect(within(card()).getByText("Run over: 1 in a row.")).toBeVisible();
+    expect(within(card()).queryByRole("button", { name: /Challenge a friend/ })).toBeNull();
+    expect(localStorage.getItem(BEST_HEMISPHERE_KEY)).toBeNull();
+    // The calls still feed Your sense of the hemispheres.
+    expect(JSON.parse(localStorage.getItem(HEMI_CALLS_KEY)!)).toHaveLength(5);
   });
 });

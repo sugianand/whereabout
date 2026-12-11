@@ -57,4 +57,19 @@ describe("Your sense of the hemispheres", () => {
     expect(screen.getAllByTestId("hemi-sense-side")).toHaveLength(1);
     expect(screen.queryByTestId("hemi-sense-lean")).toBeNull();
   });
+
+  it("offers a practice run of the side you miss most, and none without a miss", async () => {
+    keep([call(1, 0, null), call(0, 0, 0)]);
+    const { unmount } = render(<HemiSense />);
+    const link = await screen.findByRole("link", { name: "Practise the side you miss" });
+    expect(link).toHaveAttribute("href", "/north-or-south/practice");
+    expect(link).toHaveAccessibleDescription(
+      "A run of mostly photos south of the equator: the side you miss most.",
+    );
+    unmount();
+    keep([call(0, 0, 0)]);
+    render(<HemiSense />);
+    await screen.findByTestId("hemi-sense-line");
+    expect(screen.queryByRole("link", { name: "Practise the side you miss" })).toBeNull();
+  });
 });

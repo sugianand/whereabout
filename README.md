@@ -484,6 +484,9 @@ Your map's *Your sense of the hemispheres* keeps every North or south? call, fre
 as three side numbers: the photo's own side, yours and the side Atlas's pin lay on (the newest 400
 calls). It shows how often you and Atlas put each side right, and whether your misses lean north
 or south. Never a photo, a place or a latitude is kept.
+Once you have missed a call, *Practise the side you miss* (at `/north-or-south/practice`) deals a
+run of up to 10 photos, each from the side you miss most seven times in ten, so the other side
+still turns up. A practice run never counts as a best.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

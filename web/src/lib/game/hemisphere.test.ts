@@ -5,7 +5,9 @@ import {
   BEST_HEMISPHERE_KEY,
   BEST_HEMI_TROPICS_KEY,
   HEMI_MARGIN_DEG,
+  HEMI_PRACTICE_PHOTOS,
   HEMI_TROPICS_DEG,
+  dealHemiPractice,
   dealHemisphere,
   hemisphereMap,
   hemisphereOf,
@@ -230,5 +232,42 @@ describe("kmFromEquator", () => {
     expect(kmFromEquator(0.1)).toBe(10);
     // A quarter of the way round a meridian: pole to equator, about 10,008 km.
     expect(kmFromEquator(90)).toBe(10010);
+  });
+});
+
+describe("dealHemiPractice", () => {
+  const map = Object.fromEntries([
+    ...Array.from({ length: 30 }, (_, i) => [`n${i}`, { lat: 10 + i, atlasLat: null }]),
+    ...Array.from({ length: 30 }, (_, i) => [`s${i}`, { lat: -10 - i, atlasLat: null }]),
+  ]);
+
+  it("deals up to ten different photos, pure in the seed", () => {
+    const run = dealHemiPractice(map, "south", 7);
+    expect(run).toHaveLength(HEMI_PRACTICE_PHOTOS);
+    expect(new Set(run).size).toBe(run.length);
+    expect(dealHemiPractice(map, "south", 7)).toEqual(run);
+  });
+
+  it("leans to the side practised, though the other side still turns up", () => {
+    let south = 0;
+    let north = 0;
+    for (let seed = 0; seed < 200; seed++) {
+      for (const id of dealHemiPractice(map, "south", seed)) {
+        if (id.startsWith("s")) south++;
+        else north++;
+      }
+    }
+    const share = south / (south + north);
+    expect(share).toBeGreaterThan(0.62);
+    expect(share).toBeLessThan(0.78);
+    expect(north).toBeGreaterThan(0);
+  });
+
+  it("stops when the coin lands on an empty side, and deals nothing without both sides", () => {
+    const small = { n0: { lat: 40, atlasLat: null }, s0: { lat: -40, atlasLat: null } };
+    for (let seed = 0; seed < 20; seed++) {
+      expect(dealHemiPractice(small, "north", seed).length).toBeLessThanOrEqual(2);
+    }
+    expect(dealHemiPractice({ n0: small.n0 }, "north", 1)).toEqual([]);
   });
 });

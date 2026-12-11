@@ -1345,8 +1345,13 @@ static site with no accounts.
   the photos under `LAT_EDGES_DEG[0]` either side; `BEST_HEMI_TROPICS_KEY`. Unit tests for the
   deck and the separate best; component and e2e tests for the deal, the best and the links; axe
   on the page)
-- [ ] Web: practise the side you miss in North or south?: a short run weighted to the side you
-  most often miss, from Your sense of the hemispheres
+- [x] Web: practise the side you miss in North or south?: a short run weighted to the side you
+  most often miss, from Your sense of the hemispheres (`hemiPracticeSide` picks the side whose
+  photos you miss most; `dealHemiPractice` draws up to 10 photos with a coin that lands on that
+  side seven times in ten, so the other side still turns up. `/north-or-south/practice`, linked
+  from Your map, never sets a best or sends a challenge. Unit tests for the side, the weighting and
+  a short deck; component tests for nothing to practise and a practice run; e2e on desktop and
+  phone from Your map's link; axe on the page)
 - [x] Web: North or south?'s answer names the clue it can: for a photo Atlas called on the wrong
   side, how far its pin was from the equator, so a near-the-line slip reads differently from a
   wild one (`kmFromEquator` measures along the meridian to the nearest 10 km; a pin under
