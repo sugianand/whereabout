@@ -465,6 +465,8 @@ the same UTC day, one try a day. Each call is kept the moment it is made with th
 reload picks up at the next photo; whether you and Atlas were right is judged again from those, and
 a kept day resumes only while its photos and latitudes are the page's own and only its last call is
 a miss. The share line is your streak as squares and Atlas's tally, naming no place or side.
+Stamps has a North or south? group: *Line crosser* for 15 sides called right in a row in one run,
+free or today's; a kept day is judged again from its latitudes and counts no call after its miss.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

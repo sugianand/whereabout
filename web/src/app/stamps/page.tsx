@@ -9,7 +9,7 @@ import { tourRoute } from "@/lib/tour";
 export const metadata: Metadata = {
   title: "Stamps — Whereabout",
   description:
-    "Stamps to collect in Whereabout: badges, every country of a continent pinned, full days of daily games, your album filled, World Tour legs cleared, Bullseye rings held, Atlas's clues spotted, Atlas's sureness read, Atlas's misses picked out, Atlas's odds out-bet, Atlas's pins out-paired, Atlas's guesses read, Atlas's pooled calls out-called, Atlas out-banked, Atlas's pins overruled, Atlas out-called at borders, Atlas out-found, Atlas's neighbours out-found, Atlas's sea distances out-called, Atlas's latitudes out-called. Each says how it is earned and how close you are. Kept only in your browser.",
+    "Stamps to collect in Whereabout: badges, every country of a continent pinned, full days of daily games, your album filled, World Tour legs cleared, Bullseye rings held, Atlas's clues spotted, Atlas's sureness read, Atlas's misses picked out, Atlas's odds out-bet, Atlas's pins out-paired, Atlas's guesses read, Atlas's pooled calls out-called, Atlas out-banked, Atlas's pins overruled, Atlas out-called at borders, Atlas out-found, Atlas's neighbours out-found, Atlas's sea distances out-called, Atlas's latitudes out-called, long runs across the equator. Each says how it is earned and how close you are. Kept only in your browser.",
 };
 
 // Which countries a continent's stamp asks for is settled at build time from the photos dealt;

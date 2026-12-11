@@ -31,6 +31,7 @@ import { keepNextDoorRound } from "@/lib/game/nextDoorSense";
 import { BEST_SEA_KEY, judgeSea } from "@/lib/game/toTheSea";
 import { keepSeaCall } from "@/lib/game/seaSense";
 import { BEST_EQUATOR_KEY, judgeEquator } from "@/lib/game/equator";
+import { BEST_HEMISPHERE_KEY } from "@/lib/game/hemisphere";
 import { keepLatCall } from "@/lib/game/latSense";
 import { PBP_CALLS_KEY } from "@/lib/game/pbpCalls";
 import { THINK_READ_KEY } from "@/lib/game/thinkRead";
@@ -42,7 +43,7 @@ import { QUICK_RECORD_KEY } from "@/lib/game/quickRecord";
 import { rememberOddDay } from "@/lib/game/oddDaily";
 import { PLAYED_KEY } from "@/lib/playedMap";
 import { RECORD_KEY } from "@/lib/playerRecord";
-import { STAMPS_KEY } from "@/lib/stamps";
+import { HEMI_RUN_STAMP, STAMPS_KEY } from "@/lib/stamps";
 import { TOUR_KEY } from "@/lib/tour";
 
 import Stamps from "./Stamps";
@@ -67,7 +68,7 @@ beforeEach(() => localStorage.clear());
 describe("Stamps", () => {
   it("shows every stamp uncollected on a first visit, with the next one up", async () => {
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
-    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^0 of 72 collected\.$/);
+    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^0 of 73 collected\.$/);
     expect(screen.getByRole("heading", { name: "Continents cleared" })).toBeInTheDocument();
     expect(screen.getByTestId("stamp-cleared-oceania")).toHaveAttribute("data-earned", "false");
     expect(screen.getByTestId("stamp-cleared-oceania-progress")).toHaveTextContent(
@@ -106,7 +107,7 @@ describe("Stamps", () => {
     );
     const { unmount } = render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     const standing = await screen.findByTestId("stamps-standing");
-    expect(standing).toHaveTextContent("2 of 72 collected. 2 new stamps since you last looked.");
+    expect(standing).toHaveTextContent("2 of 73 collected. 2 new stamps since you last looked.");
     const oceania = screen.getByTestId("stamp-cleared-oceania");
     expect(oceania).toHaveAttribute("data-earned", "true");
     expect(within(oceania).getByText("New")).toBeInTheDocument();
@@ -127,7 +128,7 @@ describe("Stamps", () => {
     // The map forgotten, the stamp stays, no longer new.
     localStorage.removeItem(PLAYED_KEY);
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
-    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^2 of 72 collected\.$/);
+    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^2 of 73 collected\.$/);
     const kept = screen.getByTestId("stamp-cleared-oceania");
     expect(kept).toHaveAttribute("data-earned", "true");
     expect(within(kept).queryByText("New")).toBeNull();
@@ -140,7 +141,7 @@ describe("Stamps", () => {
     rememberOddDay("2026-11-10", { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" });
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(
-      "1 of 72 collected. 1 new stamp since you last looked.",
+      "1 of 73 collected. 1 new stamp since you last looked.",
     );
     expect(screen.getByRole("heading", { name: "Beat Atlas" })).toBeInTheDocument();
     const won = screen.getByTestId("stamp-beat-atlas-name-country");
@@ -192,7 +193,7 @@ describe("Stamps", () => {
     );
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(
-      "4 of 72 collected. 4 new stamps since you last looked.",
+      "4 of 73 collected. 4 new stamps since you last looked.",
     );
     expect(screen.getByRole("heading", { name: "Reading the clues" })).toBeInTheDocument();
     expect(screen.getByTestId("stamp-road-reader")).toHaveAttribute("data-earned", "true");
@@ -883,6 +884,25 @@ describe("Stamps", () => {
     );
     expect(screen.getByTestId("stamp-equator-navigator")).toHaveTextContent(
       "So far, on the 2 Atlas pinned, you put 1 right, Atlas 2",
+    );
+  });
+
+  it("shows North or south?'s Line crosser from the longest run, and links to both runs", async () => {
+    localStorage.setItem(BEST_HEMISPHERE_KEY, "9");
+    render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
+    expect(await screen.findByRole("heading", { name: "North or south?" })).toBeInTheDocument();
+    const intro = screen.getByTestId("stamps-hemisphere-intro");
+    expect(within(intro).getByRole("link", { name: "North or south?" })).toHaveAttribute(
+      "href",
+      "/north-or-south",
+    );
+    expect(within(intro).getByRole("link", { name: "today's run" })).toHaveAttribute(
+      "href",
+      "/north-or-south/daily",
+    );
+    expect(screen.getByTestId("stamp-hemi-line-crosser")).toHaveAttribute("data-earned", "false");
+    expect(screen.getByTestId("stamp-hemi-line-crosser-progress")).toHaveTextContent(
+      `9 of ${HEMI_RUN_STAMP} calls in a row`,
     );
   });
 });

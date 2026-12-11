@@ -107,13 +107,17 @@ const isSide = (v: unknown): v is Hemisphere => HEMISPHERES.includes(v as Hemisp
 const latitude = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= 90;
 
-/** How a kept day's run stands, from the kept day alone: its tally and how it ended. */
+/**
+ * How a kept day's run stands, from the kept day alone: its tally and how it ended. A run ends at
+ * its first miss, so any calls kept after one are not counted.
+ */
 export function hemiDayRun(day: HemiDay): DailyRun {
-  const results = hemiDayResults(day.calls);
+  const judged = hemiDayResults(day.calls);
+  const miss = judged.findIndex((r) => !r.correct);
+  const results = miss === -1 ? judged : judged.slice(0, miss + 1);
   const { streak, atlasRight, atlasPlayed } = hemisphereTotals(results);
-  const last = results.at(-1);
   const ended =
-    last && !last.correct
+    miss !== -1
       ? "miss"
       : day.dealt !== undefined && day.calls.length >= day.dealt
         ? "cleared"

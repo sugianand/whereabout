@@ -149,6 +149,16 @@ describe("hemiDayRun", () => {
     // A day kept without its deal's length can only end at a miss.
     expect(hemiDayRun({ calls }).ended).toBeNull();
   });
+
+  it("counts nothing kept after the miss that ended the run", () => {
+    const calls = [call("n1", "north"), call("s1", "north"), call("n2", "north")];
+    expect(hemiDayRun({ calls })).toEqual({
+      streak: 1,
+      atlasRight: 2,
+      atlasPlayed: 2,
+      ended: "miss",
+    });
+  });
 });
 
 describe("kept in the browser", () => {

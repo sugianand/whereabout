@@ -62,6 +62,8 @@ import { rememberSeaDay, type SeaDayCall } from "@/lib/game/seaDaily";
 import { keepSeaCall, seaSenseTotals, type SeaTally } from "@/lib/game/seaSense";
 import { BEST_EQUATOR_KEY, judgeEquator } from "@/lib/game/equator";
 import { rememberEquatorDay, type EquatorDayCall } from "@/lib/game/equatorDaily";
+import { BEST_HEMISPHERE_KEY } from "@/lib/game/hemisphere";
+import { rememberHemiDay, type HemiDayCall } from "@/lib/game/hemiDaily";
 import { keepLatCall, latSenseTotals, type LatTally } from "@/lib/game/latSense";
 import {
   EMPTY_TALLY as EMPTY_OVERRULE,
@@ -116,6 +118,8 @@ import {
   loadNextDoorSources,
   loadSeaSources,
   loadEquatorSources,
+  loadHemiSources,
+  HEMI_RUN_STAMP,
   loadKeptStamps,
   longestFullRun,
   nextStamp,
@@ -235,6 +239,7 @@ describe("readStamps", () => {
       "sea-tide-reader",
       "equator-sun-reader",
       "equator-navigator",
+      "hemi-line-crosser",
     ]);
     expect(stamps.every((s) => !s.earned)).toBe(true);
     // Every id read is one the store accepts.
@@ -2371,6 +2376,70 @@ describe("loadEquatorSources", () => {
       atlasRight: 2,
       rightWhereAtlas: 1,
     });
+  });
+});
+
+describe("North or south? stamps", () => {
+  const hemisphere = (bestRun: number) => sources({ hemisphere: { bestRun } });
+
+  it("lists Line crosser under North or south?, not earned in a fresh browser", () => {
+    const stamps = readStamps(sources()).filter((s) => s.group === "hemisphere");
+    expect(stamps.map((s) => s.id)).toEqual(["hemi-line-crosser"]);
+    expect(stamps[0]).toMatchObject({
+      earned: false,
+      progress: { have: 0, need: HEMI_RUN_STAMP, unit: ["call in a row", "calls in a row"] },
+    });
+  });
+
+  it("is earned by a run of the full length, and counts no further than it", () => {
+    const short = byId(readStamps(hemisphere(HEMI_RUN_STAMP - 1)), "hemi-line-crosser");
+    expect(short.earned).toBe(false);
+    expect(short.progress?.have).toBe(HEMI_RUN_STAMP - 1);
+    expect(byId(readStamps(hemisphere(HEMI_RUN_STAMP)), "hemi-line-crosser").earned).toBe(true);
+    expect(byId(readStamps(hemisphere(40)), "hemi-line-crosser").progress?.have).toBe(
+      HEMI_RUN_STAMP,
+    );
+  });
+});
+
+describe("loadHemiSources", () => {
+  beforeEach(() => localStorage.clear());
+
+  /** A northern photo at 40°N called `picked`; Atlas's pin north too. */
+  const call = (i: number, picked: HemiDayCall["picked"]): HemiDayCall => ({
+    id: `h${i}`,
+    picked,
+    lat: 40,
+    atlasLat: 42,
+  });
+
+  it("is empty in a fresh browser", () => {
+    expect(loadHemiSources()).toEqual({ bestRun: 0 });
+  });
+
+  it("takes the longest of the free best and today's runs, a run still going too", () => {
+    localStorage.setItem(BEST_HEMISPHERE_KEY, "4");
+    expect(loadHemiSources().bestRun).toBe(4);
+    rememberHemiDay(
+      TODAY,
+      Array.from({ length: 6 }, (_, i) => call(i, "north")),
+      40,
+    );
+    expect(loadHemiSources().bestRun).toBe(6);
+    // A day ended at a miss counts the calls before it.
+    rememberHemiDay("2026-11-08", [
+      ...Array.from({ length: 7 }, (_, i) => call(i, "north")),
+      call(7, "south"),
+    ]);
+    expect(loadHemiSources().bestRun).toBe(7);
+  });
+
+  it("judges a kept day again from its latitudes, not the side it says was right", () => {
+    rememberHemiDay(
+      TODAY,
+      Array.from({ length: 6 }, (_, i) => ({ ...call(i, "north"), lat: -40 })),
+    );
+    expect(loadHemiSources().bestRun).toBe(0);
   });
 });
 

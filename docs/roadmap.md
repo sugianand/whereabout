@@ -1310,8 +1310,12 @@ the equator. Still the static site with no accounts.
   streak game, called against Atlas when it pinned every photo shown, which adds a Beat Atlas
   stamp. Unit tests for the run, the stored deal length and Today's reading of it; Today's and
   Stamps' e2e full days seed it)
-- [ ] Web: North or south? on Your map and Stamps: how often you and Atlas call each hemisphere,
-  and a stamp for a long streak
+- [x] Web: North or south? stamps: Line crosser for 15 sides called right in a row in one run
+  (`hemiStamps` reads the longest run, the free runs' best or a kept day's streak, judged again
+  from its latitudes; `hemiDayRun` now counts no call kept after the miss that ended a run. The
+  group links to both runs. Unit tests for the stamp, its progress and the sources; component test
+  for the group, its links and the progress)
+- [ ] Web: North or south? on Your map: how often you and Atlas call each hemisphere right
 
 ## Beyond
 

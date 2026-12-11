@@ -25,6 +25,7 @@ import {
   loadNextDoorSources,
   loadSeaSources,
   loadEquatorSources,
+  loadHemiSources,
   loadSpotSources,
   loadTrustSources,
   nextStamp,
@@ -159,6 +160,7 @@ export default function Stamps({
       nextDoor: loadNextDoorSources(),
       sea: loadSeaSources(),
       equator: loadEquatorSources(),
+      hemisphere: loadHemiSources(),
     });
     const { stamps: collected, fresh } = keepStamps(stamps, today);
     // Units change only the closest pin's words, so a new stamp stays new across a switch.
@@ -521,6 +523,25 @@ export default function Stamps({
                   . Every photo you call is counted in{" "}
                   <Link href="/map" className="underline underline-offset-2 hover:text-chalk">
                     your sense of latitude on Your map
+                  </Link>
+                  .
+                </p>
+              )}
+              {group.id === "hemisphere" && (
+                <p className="mt-1 text-sm text-chalk-dim" data-testid="stamps-hemisphere-intro">
+                  From{" "}
+                  <Link
+                    href="/north-or-south"
+                    className="underline underline-offset-2 hover:text-chalk"
+                  >
+                    North or south?
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    href="/north-or-south/daily"
+                    className="underline underline-offset-2 hover:text-chalk"
+                  >
+                    today&apos;s run
                   </Link>
                   .
                 </p>

@@ -69,6 +69,8 @@
  * - How far from the equator? (`lib/game/equator.ts`): Sun reader for all `EQUATOR_PHOTOS` photos
  *   called right in one whole game, free or today's, and more right than Atlas over the photos it
  *   pinned, once at least `EQUATOR_STAMP_CALLS` calls are counted in your sense of latitude.
+ * - North or south? (`lib/game/hemisphere.ts`): Line crosser for `HEMI_RUN_STAMP` sides called
+ *   right in a row in one run, free or today's.
  *
  * The days every game keeps are the last `ARCHIVE_DAYS`, and the map's history is capped, so a
  * stamp could otherwise fade once its proof is gone. Each stamp is therefore written down under
@@ -152,6 +154,8 @@ import { loadSeaDays, seaDayDone, seaDayResults } from "@/lib/game/seaDaily";
 import { loadSeaCalls, seaSenseTotals, type SeaTally } from "@/lib/game/seaSense";
 import { EQUATOR_PHOTOS, equatorTotals, loadBestEquator } from "@/lib/game/equator";
 import { equatorDayDone, equatorDayResults, loadEquatorDays } from "@/lib/game/equatorDaily";
+import { loadBestHemisphere } from "@/lib/game/hemisphere";
+import { hemiDayRun, loadHemiDays } from "@/lib/game/hemiDaily";
 import { latSenseTotals, loadLatCalls, type LatTally } from "@/lib/game/latSense";
 import {
   emptyFooledRead,
@@ -320,6 +324,12 @@ export const EQUATOR_STAMP_CALLS = 40;
 export const EQUATOR_STAMP_IDS = ["equator-sun-reader", "equator-navigator"] as const;
 export type EquatorStampId = (typeof EQUATOR_STAMP_IDS)[number];
 
+/** Sides called right in a row in one North or south? run that earn a stamp. */
+export const HEMI_RUN_STAMP = 15;
+
+export const HEMI_STAMP_IDS = ["hemi-line-crosser"] as const;
+export type HemiStampId = (typeof HEMI_STAMP_IDS)[number];
+
 export type StampId =
   | BadgeId
   | ContinentStampId
@@ -345,7 +355,8 @@ export type StampId =
   | FindStampId
   | NextDoorStampId
   | SeaStampId
-  | EquatorStampId;
+  | EquatorStampId
+  | HemiStampId;
 
 export type StampGroup =
   | "badges"
@@ -369,7 +380,8 @@ export type StampGroup =
   | "find"
   | "next-door"
   | "sea"
-  | "equator";
+  | "equator"
+  | "hemisphere";
 
 export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "badges", title: "Badges" },
@@ -394,6 +406,7 @@ export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "next-door", title: "Next door" },
   { id: "sea", title: "How far to the sea?" },
   { id: "equator", title: "How far from the equator?" },
+  { id: "hemisphere", title: "North or south?" },
 ];
 
 /** How far along an unearned stamp is: `have` of `need`, counted in `unit`. */
@@ -469,6 +482,14 @@ export interface StampSources {
   sea?: SeaSources;
   /** What How far from the equator? keeps (`loadEquatorSources`); none played if not given. */
   equator?: EquatorSources;
+  /** What North or south? keeps (`loadHemiSources`); none played if not given. */
+  hemisphere?: HemiSources;
+}
+
+/** What North or south? keeps, for its stamps. */
+export interface HemiSources {
+  /** The longest run of right calls, free or today's. */
+  bestRun: number;
 }
 
 /** What How far from the equator? keeps, for its stamps. */
@@ -674,6 +695,7 @@ export const STAMP_IDS: readonly StampId[] = [
   ...NEXT_DOOR_STAMP_IDS,
   ...SEA_STAMP_IDS,
   ...EQUATOR_STAMP_IDS,
+  ...HEMI_STAMP_IDS,
 ];
 
 const KNOWN: ReadonlySet<string> = new Set(STAMP_IDS);
@@ -1792,6 +1814,7 @@ export function readStamps(sources: StampSources): Stamp[] {
     ...nextDoorStamps(sources),
     ...seaStamps(sources),
     ...equatorStamps(sources),
+    ...hemiStamps(sources),
   ];
 }
 
@@ -1988,6 +2011,37 @@ export function loadSeaSources(): SeaSources {
     mostRight: Math.max(loadBestSea(), ...days),
     calls: seaSenseTotals(loadSeaCalls()),
   };
+}
+
+/** North or south?'s stamp: Line crosser counts the longest run kept, free or today's. */
+function hemiStamps({ hemisphere }: StampSources): Stamp[] {
+  const bestRun = Math.min(hemisphere?.bestRun ?? 0, HEMI_RUN_STAMP);
+  return [
+    {
+      id: "hemi-line-crosser",
+      group: "hemisphere",
+      name: "Line crosser",
+      how: `Call ${HEMI_RUN_STAMP} photos' side of the equator right in a row in one North or south? run`,
+      icon: "🌐",
+      earned: bestRun >= HEMI_RUN_STAMP,
+      progress: {
+        have: bestRun,
+        need: HEMI_RUN_STAMP,
+        unit: ["call in a row", "calls in a row"],
+      },
+      note: null,
+    },
+  ];
+}
+
+/**
+ * What North or south? keeps in this browser, for `StampSources.hemisphere`: the free runs' best
+ * (kept after every right call, so a run left midway counts as far as it got), or the longest of
+ * today's runs kept, judged again from the latitudes each keeps.
+ */
+export function loadHemiSources(): HemiSources {
+  const days = Object.values(loadHemiDays()).map((d) => hemiDayRun(d).streak);
+  return { bestRun: Math.max(loadBestHemisphere(), ...days) };
 }
 
 /**
