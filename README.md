@@ -467,6 +467,8 @@ a kept day resumes only while its photos and latitudes are the page's own and on
 a miss. The share line is your streak as squares and Atlas's tally, naming no place or side.
 Stamps has a North or south? group: *Line crosser* for 15 sides called right in a row in one run,
 free or today's; a kept day is judged again from its latitudes and counts no call after its miss.
+*Pole star* is earned once Your sense of the hemispheres counts at least 40 calls and you put more
+right than Atlas on the photos it pinned; level is not ahead.
 Your map's *Your sense of the hemispheres* keeps every North or south? call, free or today's, once,
 as three side numbers: the photo's own side, yours and the side Atlas's pin lay on (the newest 400
 calls). It shows how often you and Atlas put each side right, and whether your misses lean north

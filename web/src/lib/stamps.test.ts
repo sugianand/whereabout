@@ -62,7 +62,8 @@ import { rememberSeaDay, type SeaDayCall } from "@/lib/game/seaDaily";
 import { keepSeaCall, seaSenseTotals, type SeaTally } from "@/lib/game/seaSense";
 import { BEST_EQUATOR_KEY, judgeEquator } from "@/lib/game/equator";
 import { rememberEquatorDay, type EquatorDayCall } from "@/lib/game/equatorDaily";
-import { BEST_HEMISPHERE_KEY } from "@/lib/game/hemisphere";
+import { BEST_HEMISPHERE_KEY, judgeHemisphere } from "@/lib/game/hemisphere";
+import { keepHemiCall } from "@/lib/game/hemiSense";
 import { rememberHemiDay, type HemiDayCall } from "@/lib/game/hemiDaily";
 import { keepLatCall, latSenseTotals, type LatTally } from "@/lib/game/latSense";
 import {
@@ -120,6 +121,7 @@ import {
   loadEquatorSources,
   loadHemiSources,
   HEMI_RUN_STAMP,
+  HEMI_STAMP_CALLS,
   loadKeptStamps,
   longestFullRun,
   nextStamp,
@@ -240,6 +242,7 @@ describe("readStamps", () => {
       "equator-sun-reader",
       "equator-navigator",
       "hemi-line-crosser",
+      "hemi-pole-star",
     ]);
     expect(stamps.every((s) => !s.earned)).toBe(true);
     // Every id read is one the store accepts.
@@ -2380,15 +2383,52 @@ describe("loadEquatorSources", () => {
 });
 
 describe("North or south? stamps", () => {
-  const hemisphere = (bestRun: number) => sources({ hemisphere: { bestRun } });
+  /** `calls` calls, Atlas pinning `played` of them; right on those, yours and its. */
+  const tally = (calls: number, played: number, you: number, atlas: number): LatTally => ({
+    calls,
+    right: you,
+    atlasPlayed: played,
+    atlasRight: atlas,
+    rightWhereAtlas: you,
+  });
+  const hemisphere = (bestRun: number, calls: LatTally = latSenseTotals([])) =>
+    sources({ hemisphere: { bestRun, calls } });
 
-  it("lists Line crosser under North or south?, not earned in a fresh browser", () => {
+  it("lists both under North or south?, none earned in a fresh browser", () => {
     const stamps = readStamps(sources()).filter((s) => s.group === "hemisphere");
-    expect(stamps.map((s) => s.id)).toEqual(["hemi-line-crosser"]);
+    expect(stamps.map((s) => s.id)).toEqual(["hemi-line-crosser", "hemi-pole-star"]);
     expect(stamps[0]).toMatchObject({
       earned: false,
       progress: { have: 0, need: HEMI_RUN_STAMP, unit: ["call in a row", "calls in a row"] },
     });
+    expect(stamps[1]).toMatchObject({
+      earned: false,
+      progress: { have: 0, need: HEMI_STAMP_CALLS, unit: ["photo called", "photos called"] },
+      note: null,
+    });
+  });
+
+  it("waits for 40 calls before Pole star, noting both sides so far", () => {
+    const stamp = byId(readStamps(hemisphere(0, tally(39, 30, 29, 25))), "hemi-pole-star");
+    expect(stamp.earned).toBe(false);
+    expect(toGo(stamp.progress!)).toBe("1 photo called to go");
+    expect(stamp.note).toBe("So far, on the 30 Atlas pinned, you put 29 right, Atlas 25");
+    expect(byId(readStamps(hemisphere(0, tally(3, 0, 0, 0))), "hemi-pole-star").note).toBeNull();
+  });
+
+  it("earns Pole star once you out-call Atlas over 40 photos, not when level or behind", () => {
+    const ahead = byId(readStamps(hemisphere(0, tally(40, 36, 34, 33))), "hemi-pole-star");
+    expect(ahead.earned).toBe(true);
+    expect(ahead.progress).toBeNull();
+    expect(ahead.note).toBe("Over 40 photos, on the 36 Atlas pinned, you put 34 right, Atlas 33");
+    const level = byId(readStamps(hemisphere(0, tally(44, 36, 33, 33))), "hemi-pole-star");
+    expect(level.earned).toBe(false);
+    expect(level.note).toBe(
+      "Over 44 photos, on the 36 Atlas pinned, you put 33 right, Atlas 33. Your map shows your sense of the hemispheres.",
+    );
+    expect(byId(readStamps(hemisphere(0, tally(50, 40, 30, 39))), "hemi-pole-star").earned).toBe(
+      false,
+    );
   });
 
   it("is earned by a run of the full length, and counts no further than it", () => {
@@ -2414,7 +2454,20 @@ describe("loadHemiSources", () => {
   });
 
   it("is empty in a fresh browser", () => {
-    expect(loadHemiSources()).toEqual({ bestRun: 0 });
+    expect(loadHemiSources()).toEqual({ bestRun: 0, calls: latSenseTotals([]) });
+  });
+
+  it("counts every call your sense of the hemispheres keeps", () => {
+    keepHemiCall(judgeHemisphere("a", "north", { lat: 40, atlasLat: 41 }));
+    keepHemiCall(judgeHemisphere("b", "north", { lat: -30, atlasLat: -28 }));
+    keepHemiCall(judgeHemisphere("c", "south", { lat: -12, atlasLat: null }));
+    expect(loadHemiSources().calls).toEqual({
+      calls: 3,
+      right: 2,
+      atlasPlayed: 2,
+      atlasRight: 2,
+      rightWhereAtlas: 1,
+    });
   });
 
   it("takes the longest of the free best and today's runs, a run still going too", () => {

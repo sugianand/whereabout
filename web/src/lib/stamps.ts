@@ -70,7 +70,9 @@
  *   called right in one whole game, free or today's, and more right than Atlas over the photos it
  *   pinned, once at least `EQUATOR_STAMP_CALLS` calls are counted in your sense of latitude.
  * - North or south? (`lib/game/hemisphere.ts`): Line crosser for `HEMI_RUN_STAMP` sides called
- *   right in a row in one run, free or today's.
+ *   right in a row in one run, free or today's, and Pole star for more right than Atlas over the
+ *   photos it pinned, once at least `HEMI_STAMP_CALLS` calls are counted in your sense of the
+ *   hemispheres on Your map.
  *
  * The days every game keeps are the last `ARCHIVE_DAYS`, and the map's history is capped, so a
  * stamp could otherwise fade once its proof is gone. Each stamp is therefore written down under
@@ -155,6 +157,7 @@ import { loadSeaCalls, seaSenseTotals, type SeaTally } from "@/lib/game/seaSense
 import { EQUATOR_PHOTOS, equatorTotals, loadBestEquator } from "@/lib/game/equator";
 import { equatorDayDone, equatorDayResults, loadEquatorDays } from "@/lib/game/equatorDaily";
 import { loadBestHemisphere } from "@/lib/game/hemisphere";
+import { loadHemiCalls } from "@/lib/game/hemiSense";
 import { hemiDayRun, loadHemiDays } from "@/lib/game/hemiDaily";
 import { latSenseTotals, loadLatCalls, type LatTally } from "@/lib/game/latSense";
 import {
@@ -327,7 +330,10 @@ export type EquatorStampId = (typeof EQUATOR_STAMP_IDS)[number];
 /** Sides called right in a row in one North or south? run that earn a stamp. */
 export const HEMI_RUN_STAMP = 15;
 
-export const HEMI_STAMP_IDS = ["hemi-line-crosser"] as const;
+/** North or south? calls counted before putting more right than Atlas earns a stamp. */
+export const HEMI_STAMP_CALLS = 40;
+
+export const HEMI_STAMP_IDS = ["hemi-line-crosser", "hemi-pole-star"] as const;
 export type HemiStampId = (typeof HEMI_STAMP_IDS)[number];
 
 export type StampId =
@@ -490,6 +496,8 @@ export interface StampSources {
 export interface HemiSources {
   /** The longest run of right calls, free or today's. */
   bestRun: number;
+  /** Every call, as your sense of the hemispheres on Your map counts them. */
+  calls: LatTally;
 }
 
 /** What How far from the equator? keeps, for its stamps. */
@@ -2013,9 +2021,26 @@ export function loadSeaSources(): SeaSources {
   };
 }
 
-/** North or south?'s stamp: Line crosser counts the longest run kept, free or today's. */
+/**
+ * North or south?'s stamps. Line crosser counts the longest run kept, free or today's. Pole star
+ * sets your right calls against Atlas's over the photos it pinned (it sits out a photo it never
+ * pinned), once enough calls are counted; level is not ahead.
+ */
 function hemiStamps({ hemisphere }: StampSources): Stamp[] {
   const bestRun = Math.min(hemisphere?.bestRun ?? 0, HEMI_RUN_STAMP);
+  const calls = hemisphere?.calls.calls ?? 0;
+  const you = hemisphere?.calls.rightWhereAtlas ?? 0;
+  const atlas = hemisphere?.calls.atlasRight ?? 0;
+  const atlasPlayed = hemisphere?.calls.atlasPlayed ?? 0;
+  const enough = calls >= HEMI_STAMP_CALLS;
+  const ahead = enough && you > atlas;
+  const n = (v: number) => v.toLocaleString("en-US");
+  const counts = `on the ${n(atlasPlayed)} Atlas pinned, you put ${n(you)} right, Atlas ${n(atlas)}`;
+  let note: string | null = null;
+  if (ahead) note = `Over ${n(calls)} photos, ${counts}`;
+  else if (enough) {
+    note = `Over ${n(calls)} photos, ${counts}. Your map shows your sense of the hemispheres.`;
+  } else if (atlasPlayed > 0) note = `So far, ${counts}`;
   return [
     {
       id: "hemi-line-crosser",
@@ -2031,17 +2056,33 @@ function hemiStamps({ hemisphere }: StampSources): Stamp[] {
       },
       note: null,
     },
+    {
+      id: "hemi-pole-star",
+      group: "hemisphere",
+      name: "Pole star",
+      how: `Call more photos' side right than Atlas over at least ${HEMI_STAMP_CALLS} North or south? photos, set against the ones it pinned`,
+      icon: "⭐",
+      earned: ahead,
+      progress: enough
+        ? null
+        : { have: calls, need: HEMI_STAMP_CALLS, unit: ["photo called", "photos called"] },
+      note,
+    },
   ];
 }
 
 /**
  * What North or south? keeps in this browser, for `StampSources.hemisphere`: the free runs' best
  * (kept after every right call, so a run left midway counts as far as it got), or the longest of
- * today's runs kept, judged again from the latitudes each keeps.
+ * today's runs kept, judged again from the latitudes each keeps, and every call as your sense of
+ * the hemispheres counts them.
  */
 export function loadHemiSources(): HemiSources {
   const days = Object.values(loadHemiDays()).map((d) => hemiDayRun(d).streak);
-  return { bestRun: Math.max(loadBestHemisphere(), ...days) };
+  return {
+    bestRun: Math.max(loadBestHemisphere(), ...days),
+    calls: latSenseTotals(loadHemiCalls()),
+  };
 }
 
 /**

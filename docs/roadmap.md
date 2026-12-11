@@ -1324,6 +1324,27 @@ the equator. Still the static site with no accounts.
   component tests for an empty log, junk, a full read and a missing side; e2e on desktop and phone
   plays a run and reads it back on Your map, once, after a reload; axe on the section)
 
+## Milestone 41 — North or south?: beat Atlas, and play it with friends
+
+North or south? grows the pieces the other games have: a stamp for out-calling Atlas, a
+friend's challenge, a harder deal near the line and a practice for the side you miss. Still the
+static site with no accounts.
+
+- [x] Web: North or south? stamp: Pole star for more sides called right than Atlas over at least
+  40 photos, set against the ones it pinned (`HEMI_STAMP_CALLS`; `loadHemiSources` reads your
+  sense of the hemispheres' totals, so every call counts once, free or today's; level is not
+  ahead. The group's intro links to Your map. Unit tests for the wait, the earn, level and behind
+  and the sources; component test for the stamp and the link)
+- [ ] Web: challenge a friend to North or south?: the same deal by link, the sender's run shown
+  after theirs, and *Send yours back*
+- [ ] Web: North or south? near the line: a run dealt only from photos inside the tropics, where
+  the sun and the seasons tell least, its best kept apart from the free runs'
+- [ ] Web: practise the side you miss in North or south?: a short run weighted to the side you
+  most often miss, from Your sense of the hemispheres
+- [ ] Web: North or south?'s answer names the clue it can: for a photo Atlas called on the wrong
+  side, how far its pin was from the equator, so a near-the-line slip reads differently from a
+  wild one
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New
