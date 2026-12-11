@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { isShortcut } from "@/lib/controls";
 import { runToday } from "@/lib/game/dailyRuns";
@@ -31,12 +39,24 @@ import {
   loadHemiDay,
   rememberHemiDay,
 } from "@/lib/game/hemiDaily";
+import {
+  HEMI_CHALLENGE_PARAM,
+  hemiChallengeLine,
+  hemiChallengeOrder,
+  hemiChallengeText,
+  hemiFriendWords,
+  hemiHeadToHead,
+  parseHemiChallenge,
+  type HemiChallenge,
+} from "@/lib/game/hemiChallenge";
 import { keepHemiCall } from "@/lib/game/hemiSense";
 import { placeholderUrl, sources } from "@/lib/photoSources";
+import { sendShare, type ShareOutcome } from "@/lib/share";
 
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult, ShareDay } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
+import { HeadToHeadButton } from "./HeadToHeadButton";
 
 type NorthOrSouthProps = {
   deck: Deck;
@@ -65,6 +85,27 @@ interface HemiDayOver {
 const KEY_SIDE: Record<string, Hemisphere> = Object.fromEntries(
   HEMISPHERES.map((side, i) => [String(i + 1), side]),
 );
+
+/** Why a challenge link was set aside for a fresh run. */
+export const HEMI_CHALLENGE_NOTICE = {
+  malformed: "That challenge link was cut short, so here's a fresh run instead.",
+  missing: "That challenge's photos aren't in the game any more, so here's a fresh run instead.",
+} as const;
+
+/** Take the challenge out of the address, so a reload deals a fresh run, not the old link. */
+function dropChallengeParam() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has(HEMI_CHALLENGE_PARAM)) return;
+  url.searchParams.delete(HEMI_CHALLENGE_PARAM);
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+const CHALLENGE_NOTE: Record<ShareOutcome, string> = {
+  shared: "Challenge sent.",
+  copied: "Challenge link copied. Whoever opens it plays this run's photos, in the same order.",
+  cancelled: "",
+  failed: "Couldn't copy the link. Your browser blocked the clipboard.",
+};
 
 /** "1 in a row", "4 in a row". */
 const inARow = (n: number) => `${n} in a row`;
@@ -103,31 +144,54 @@ export default function NorthOrSouth({
   // once it has ended, how it went, which shows instead of the game.
   const [day, setDay] = useState<string | null>(null);
   const [dayOver, setDayOver] = useState<HemiDayOver | null>(null);
+  // A friend's challenge this run answers (src/lib/game/hemiChallenge.ts), the notice when a link
+  // was set aside, and the seed this run was dealt from, which a challenge link carries.
+  const [challenge, setChallenge] = useState<HemiChallenge | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [seed, setSeed] = useState(0);
 
-  const start = useCallback(() => {
-    if (daily) {
-      const today = runToday(now?.());
-      const order = dailyHemiOrder(hemisphere, today);
-      const kept = hemiResume(order, loadHemiDay(today)?.calls, hemisphere);
-      const ended = hemiDayEnded(kept, order);
-      setDay(today);
-      if (ended) {
-        setDayOver({ results: hemiDayResults(kept), ended });
+  /** Deal a run; `fromLink` takes up a challenge the address carries, as the page opens. */
+  const start = useCallback(
+    (fromLink = false) => {
+      if (daily) {
+        const today = runToday(now?.());
+        const order = dailyHemiOrder(hemisphere, today);
+        const kept = hemiResume(order, loadHemiDay(today)?.calls, hemisphere);
+        const ended = hemiDayEnded(kept, order);
+        setDay(today);
+        if (ended) {
+          setDayOver({ results: hemiDayResults(kept), ended });
+          return;
+        }
+        dispatch({ type: "start", order, from: hemiDayResults(kept) });
         return;
       }
-      dispatch({ type: "start", order, from: hemiDayResults(kept) });
-      return;
-    }
-    const stored = loadBestHemisphere();
-    setBest(stored);
-    setBestBeforeRun(stored);
-    const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
-    dispatch({ type: "start", order: dealHemisphere(hemisphere, seed) });
-  }, [hemisphere, random, daily, now]);
+      const stored = loadBestHemisphere();
+      setBest(stored);
+      setBestBeforeRun(stored);
+      const value = fromLink
+        ? new URLSearchParams(window.location.search).get(HEMI_CHALLENGE_PARAM)
+        : null;
+      const linked = value === null ? null : parseHemiChallenge(value, hemisphere);
+      setNotice(linked && !linked.ok ? HEMI_CHALLENGE_NOTICE[linked.reason] : null);
+      if (linked?.ok) {
+        setChallenge(linked.challenge);
+        setSeed(linked.challenge.seed);
+        dispatch({ type: "start", order: hemiChallengeOrder(linked.challenge, hemisphere) });
+        return;
+      }
+      setChallenge(null);
+      dropChallengeParam();
+      const dealt = Math.floor((random ?? Math.random)() * 2 ** 32);
+      setSeed(dealt);
+      dispatch({ type: "start", order: dealHemisphere(hemisphere, dealt) });
+    },
+    [hemisphere, random, daily, now],
+  );
 
   // The run is dealt in the browser after hydration, never at build time.
   useEffect(() => {
-    const id = requestAnimationFrame(() => start());
+    const id = requestAnimationFrame(() => start(true));
     return () => cancelAnimationFrame(id);
   }, [start]);
 
@@ -193,13 +257,14 @@ export default function NorthOrSouth({
             after.order.length,
           );
         }
-      } else if (after.phase === "answered" && after.results.at(-1)!.correct) {
-        // Kept after every right call, so leaving mid-run keeps how far it got.
+      } else if (!challenge && after.phase === "answered" && after.results.at(-1)!.correct) {
+        // Kept after every right call, so leaving mid-run keeps how far it got. Never a friend's
+        // challenge: its photos may have been seen before, so it is played for the friend only.
         setBest(rememberHemisphere(hemisphereTotals(after.results).streak));
       }
       dispatch(action);
     },
-    [state, record, hemisphere, day],
+    [state, record, hemisphere, day, challenge],
   );
 
   // 1 and 2 make the call from the keyboard.
@@ -236,16 +301,22 @@ export default function NorthOrSouth({
             ? "North or south? needs photos from both sides of the equator to deal a run."
             : `${inARow(streak)}, every photo the run could deal.`}
         </p>
+        {challenge && !none && (
+          <p className="mt-2 text-chalk" data-testid="hemi-challenge-line">
+            {hemiChallengeLine(streak, challenge)}
+          </p>
+        )}
         <div className="mt-8 flex flex-wrap items-center gap-4">
           {!none && (
             <button
               type="button"
-              onClick={start}
+              onClick={() => start()}
               className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
             >
-              Play again
+              {challenge ? "Start a fresh run" : "Play again"}
             </button>
           )}
+          {!none && <ChallengeButton seed={seed} results={state.results} answering={challenge} />}
           <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
             Back to the main game
           </Link>
@@ -277,7 +348,9 @@ export default function NorthOrSouth({
           <p className="mt-1 text-sm text-chalk-dim">
             {day
               ? `North or south?, today's run (${day}): which side of the equator?`
-              : "North or south? Which side of the equator was it taken on?"}
+              : challenge
+                ? `A friend's challenge: ${inARow(challenge.streak)} to beat.`
+                : "North or south? Which side of the equator was it taken on?"}
           </p>
           <Link
             href={daily ? "/north-or-south" : "/north-or-south/daily"}
@@ -333,6 +406,12 @@ export default function NorthOrSouth({
         </div>
       )}
 
+      {notice && state.phase === "picking" && results.length === 0 && (
+        <p role="status" className="px-4 pb-2 text-center text-sm text-chalk-dim">
+          {notice}
+        </p>
+      )}
+
       {error && (
         <p role="alert" className="absolute inset-x-4 bottom-4 text-center text-sm text-flare">
           {error}
@@ -349,11 +428,24 @@ export default function NorthOrSouth({
             atlasTally={[totals.atlasRight, totals.atlasPlayed]}
             over={over}
             best={best}
-            newBest={over && totals.streak > bestBeforeRun}
+            newBest={!challenge && over && totals.streak > bestBeforeRun}
+            friend={
+              challenge
+                ? {
+                    words: hemiFriendWords(challenge, results.length - 1, answered.truth),
+                    line: over ? hemiChallengeLine(totals.streak, challenge) : null,
+                  }
+                : null
+            }
+            challenge={
+              over && !day ? (
+                <ChallengeButton seed={seed} results={results} answering={challenge} />
+              ) : null
+            }
             share={
               over && day ? (href: string) => hemiDailyShare(day, results, "miss", href) : null
             }
-            onNext={over ? start : () => dispatch({ type: "next" })}
+            onNext={over ? () => start() : () => dispatch({ type: "next" })}
           />
         </div>
       )}
@@ -474,6 +566,8 @@ function HemisphereCard({
   over,
   best,
   newBest,
+  friend,
+  challenge,
   share,
   onNext,
 }: {
@@ -484,6 +578,10 @@ function HemisphereCard({
   over: boolean;
   best: number;
   newBest: boolean;
+  /** On a friend's challenge: what they called here and, once the run is over, who won. */
+  friend: { words: string; line: string | null } | null;
+  /** A free run's Challenge a friend (or Send yours back), once it is over. */
+  challenge: ReactNode;
   /** Today's run's share line, once it is over: shown in place of the next button. */
   share: ((href: string) => string) | null;
   onNext: () => void;
@@ -510,10 +608,20 @@ function HemisphereCard({
       <p className="mt-2 text-sm text-chalk-dim">
         {`${hemisphereAtlasLine(result)} Atlas this run: ${atlasRight} of ${played}.`}
       </p>
+      {friend && (
+        <p className="text-sm text-chalk-dim" data-testid="hemi-friend">
+          {friend.words}
+        </p>
+      )}
       {over && share && (
         <p className="mt-2 text-chalk">{`Today's run is over: ${inARow(streak)}.`}</p>
       )}
-      {over && !share && (
+      {over && !share && friend?.line && (
+        <p className="mt-2 text-chalk" data-testid="hemi-challenge-line">
+          {`Run over: ${inARow(streak)}. ${friend.line}`}
+        </p>
+      )}
+      {over && !share && !friend && (
         <p className="mt-2 text-chalk">
           {`Run over: ${inARow(streak)}. `}
           {newBest ? "That's your new best!" : best > 0 ? `Your best is ${inARow(best)}.` : ""}
@@ -522,16 +630,63 @@ function HemisphereCard({
       {share ? (
         <ShareDay shareText={share} freeHref="/north-or-south" focus />
       ) : (
-        <button
-          ref={nextRef}
-          type="button"
-          onClick={onNext}
-          className="mt-3 rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
-        >
-          {over ? "Start a new run" : "Next photo"}
-        </button>
+        <div className="mt-3 flex flex-wrap items-start gap-3">
+          <button
+            ref={nextRef}
+            type="button"
+            onClick={onNext}
+            className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+          >
+            {over ? (friend ? "Start a fresh run" : "Start a new run") : "Next photo"}
+          </button>
+          {challenge}
+        </div>
       )}
     </section>
+  );
+}
+
+/**
+ * Challenge a friend from a finished free run (src/lib/game/hemiChallenge.ts): a link to the same
+ * photos in the same order, with your run to beat. Answering a challenge, it sends one back, with
+ * the head-to-head picture beside it.
+ */
+function ChallengeButton({
+  seed,
+  results,
+  answering,
+}: {
+  seed: number;
+  results: readonly HemisphereResult[];
+  answering: HemiChallenge | null;
+}) {
+  const [sent, setSent] = useState("");
+  const text = () => hemiChallengeText(seed, results, window.location.href, answering ?? undefined);
+  async function send() {
+    setSent(CHALLENGE_NOTE[await sendShare(text(), navigator)]);
+  }
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="flex flex-wrap gap-x-3 gap-y-2">
+        <button
+          type="button"
+          onClick={send}
+          className="rounded-full border-2 border-gold px-5 py-2.5 font-semibold text-gold transition hover:bg-gold/10"
+        >
+          {answering ? "Send yours back" : "Challenge a friend"}
+        </button>
+        {answering && (
+          <HeadToHeadButton
+            headToHead={hemiHeadToHead(results, answering, window.location.href)}
+            replyText={text}
+            onNote={setSent}
+          />
+        )}
+      </span>
+      <span role="status" className={sent ? "mt-1 text-xs text-chalk-dim" : "sr-only"}>
+        {sent}
+      </span>
+    </span>
   );
 }
 

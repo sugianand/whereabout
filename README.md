@@ -469,6 +469,12 @@ Stamps has a North or south? group: *Line crosser* for 15 sides called right in 
 free or today's; a kept day is judged again from its latitudes and counts no call after its miss.
 *Pole star* is earned once Your sense of the hemispheres counts at least 40 calls and you put more
 right than Atlas on the photos it pinned; level is not ahead.
+After a free run, *Challenge a friend* sends a link to the same photos in the same order: the ones
+you were shown up to your miss (at most 60), the run's seed and your streak, never a place or a
+side. Your friend sees what you called on each photo once they have called it, plays on past your
+miss through the rest of the seed's deal, and can *Send yours back* with a head-to-head picture. A
+challenge never counts as a best, and a link whose photos the game no longer deals is set aside
+for a fresh run.
 Your map's *Your sense of the hemispheres* keeps every North or south? call, free or today's, once,
 as three side numbers: the photo's own side, yours and the side Atlas's pin lay on (the newest 400
 calls). It shows how often you and Atlas put each side right, and whether your misses lean north

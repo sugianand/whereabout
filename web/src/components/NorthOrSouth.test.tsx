@@ -302,3 +302,106 @@ describe("HemiStrip", () => {
     expect(screen.queryByTestId("hemi-strip-atlas")).toBeNull();
   });
 });
+
+describe("a friend's North or south? challenge", () => {
+  // The friend called the first two of seed 0's deal right and missed the third.
+  const FRIEND = `${ORDER.slice(0, 3).join(".")}_0_2`;
+
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  function clipboard() {
+    const box = { sent: "" };
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (t: string) => void (box.sent = t) },
+      configurable: true,
+    });
+    return box;
+  }
+
+  function linked(value: string) {
+    window.history.replaceState(null, "", `/north-or-south?challenge=${value}&x=1`);
+    return setup();
+  }
+
+  /** Call the photo on screen, right or wrong, and return the answer card. */
+  async function call(n: number, right: boolean) {
+    await waitFor(() => expect(photoId()).toBe(ORDER[n]));
+    const truth = await truthOnScreen();
+    fireEvent.click(screen.getByTestId(`hemi-${right ? truth : other(truth)}`));
+    return { card: card(), truth };
+  }
+
+  it("deals the friend's run, shows their call once yours is in, and answers", async () => {
+    expect(ORDER.length).toBeGreaterThanOrEqual(5);
+    linked(FRIEND);
+    expect(await screen.findByText("A friend's challenge: 2 in a row to beat.")).toBeVisible();
+    // Four right, past where the friend's run ended, then a miss.
+    for (let n = 0; n < 5; n++) {
+      await waitFor(() => expect(photoId()).toBe(ORDER[n]));
+      expect(screen.queryByTestId("hemi-friend")).toBeNull();
+      const { card: c, truth } = await call(n, n < 4);
+      expect(within(c).getByTestId("hemi-friend")).toHaveTextContent(
+        n < 2
+          ? `Your friend called it ${truth}, and got it.`
+          : n === 2
+            ? `Your friend called it ${other(truth)}: wrong. Their run ended here, at 2 in a row.`
+            : "You're past your friend's 2 in a row.",
+      );
+      if (n < 4) fireEvent.click(within(c).getByRole("button", { name: "Next photo" }));
+    }
+    expect(screen.getByTestId("hemi-challenge-line")).toHaveTextContent(
+      "Run over: 4 in a row. You beat your friend's 2 in a row by 2.",
+    );
+    // A challenge's photos may have been seen, so it is played for the friend only.
+    expect(localStorage.getItem(BEST_HEMISPHERE_KEY)).toBeNull();
+
+    const box = clipboard();
+    fireEvent.click(within(card()).getByRole("button", { name: "Send yours back" }));
+    await waitFor(() => expect(screen.getByText(/Challenge link copied/)).toBeInTheDocument());
+    const lines = box.sent.split("\n");
+    expect(lines[0]).toMatch(/^Whereabout · North or south\?: I called 4 in a row\. Atlas got/);
+    expect(lines[1]).toBe("That beats your 2. Your turn to read the sun.");
+    expect(lines[2]).toBe(
+      `http://localhost:3000/north-or-south?challenge=${ORDER.slice(0, 5).join(".")}_0_4`,
+    );
+    expect(within(card()).getByRole("button", { name: "Share head to head" })).toBeVisible();
+
+    // A fresh run leaves the link behind.
+    fireEvent.click(within(card()).getByRole("button", { name: "Start a fresh run" }));
+    await waitFor(() =>
+      expect(
+        screen.getByText("North or south? Which side of the equator was it taken on?"),
+      ).toBeVisible(),
+    );
+    expect(window.location.search).toBe("?x=1");
+  });
+
+  it("says when a link is cut short or its photos have gone, and deals a fresh run", async () => {
+    linked(`${ORDER.slice(0, 3).join(".")}_0_0`);
+    expect(await screen.findByText(/That challenge link was cut short/)).toBeVisible();
+    await waitFor(() => expect(photoId()).toBe(ORDER[0]));
+    expect(window.location.search).toBe("?x=1");
+    cleanup();
+    linked("n1.gone_0_1");
+    expect(
+      await screen.findByText(/That challenge's photos aren't in the game any more/),
+    ).toBeVisible();
+  });
+
+  it("offers a challenge from the end of a free run, with the seed it was dealt from", async () => {
+    setup();
+    await call(0, true);
+    fireEvent.click(within(card()).getByRole("button", { name: "Next photo" }));
+    await call(1, false);
+    expect(screen.queryByTestId("hemi-friend")).toBeNull();
+    expect(within(card()).queryByRole("button", { name: "Share head to head" })).toBeNull();
+    const box = clipboard();
+    fireEvent.click(within(card()).getByRole("button", { name: "Challenge a friend" }));
+    await waitFor(() => expect(box.sent).not.toBe(""));
+    expect(box.sent.split("\n").slice(1)).toEqual([
+      "Same photos, same order: north or south of the equator, until your first miss.",
+      `http://localhost:3000/?challenge=${ORDER.slice(0, 2).join(".")}_0_1`,
+    ]);
+  });
+});

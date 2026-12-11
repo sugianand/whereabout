@@ -1335,8 +1335,11 @@ static site with no accounts.
   sense of the hemispheres' totals, so every call counts once, free or today's; level is not
   ahead. The group's intro links to Your map. Unit tests for the wait, the earn, level and behind
   and the sources; component test for the stamp and the link)
-- [ ] Web: challenge a friend to North or south?: the same deal by link, the sender's run shown
-  after theirs, and *Send yours back*
+- [x] Web: challenge a friend to North or south?: the same deal by link, the sender's run shown
+  after theirs, and *Send yours back* (`hemiChallenge.ts`: the link has Further North's shape, the
+  photos up to the miss, the seed and the streak; the friend plays on through the rest of the
+  seed's deal. Unit tests for the link, the order, the words and the head to head; component and
+  e2e tests for sending, answering and a link set aside)
 - [ ] Web: North or south? near the line: a run dealt only from photos inside the tropics, where
   the sun and the seasons tell least, its best kept apart from the free runs'
 - [ ] Web: practise the side you miss in North or south?: a short run weighted to the side you
