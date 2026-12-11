@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { isShortcut } from "@/lib/controls";
+import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import { formatLat, latStripPos } from "@/lib/game/equator";
 import {
@@ -20,9 +21,20 @@ import {
   type HemisphereMap,
   type HemisphereResult,
 } from "@/lib/game/hemisphere";
+import {
+  dailyHemiOrder,
+  hemiCall,
+  hemiDailyShare,
+  hemiDayEnded,
+  hemiDayResults,
+  hemiResume,
+  loadHemiDay,
+  rememberHemiDay,
+} from "@/lib/game/hemiDaily";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 
 import ControlsHelp from "./ControlsHelp";
+import { DailyRunResult, ShareDay } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
 
 type NorthOrSouthProps = {
@@ -33,7 +45,20 @@ type NorthOrSouthProps = {
   loadRecords?: (ids: string[]) => Promise<GameRecord[]>;
   /** For tests: the randomness that picks each run's seed. */
   random?: () => number;
+  /**
+   * Today's run (src/lib/game/hemiDaily.ts): dealt from the UTC date, one try a day, each call
+   * kept so a reload picks up at the next photo. It never touches the free runs' best.
+   */
+  daily?: boolean;
+  /** For tests: the clock that picks today's run. */
+  now?: () => Date;
 };
+
+/** Today's run once it has ended: its calls, and how it ended. */
+interface HemiDayOver {
+  results: readonly HemisphereResult[];
+  ended: "miss" | "cleared";
+}
 
 /** 1 calls north and 2 south, in the order the buttons show them. */
 const KEY_SIDE: Record<string, Hemisphere> = Object.fromEntries(
@@ -59,21 +84,45 @@ export function hemisphereAtlasLine(r: HemisphereResult): string {
  * the equator by tapping a side or pressing 1 or 2. A run plays on while the calls are right and
  * ends at the first miss; the best run is kept in this browser.
  */
-export default function NorthOrSouth({ deck, hemisphere, loadRecords, random }: NorthOrSouthProps) {
+export default function NorthOrSouth({
+  deck,
+  hemisphere,
+  loadRecords,
+  random,
+  daily = false,
+  now,
+}: NorthOrSouthProps) {
   const [state, dispatch] = useReducer(hemisphereReducer, initialHemisphere);
   const [best, setBest] = useState(0);
   // The best before this run, so its end can say when it was beaten.
   const [bestBeforeRun, setBestBeforeRun] = useState(0);
   const [records, setRecords] = useState<ReadonlyMap<string, GameRecord>>(() => new Map());
   const [error, setError] = useState<string | null>(null);
+  // Today's run: the day it was dealt for (kept when the clock passes midnight mid-run) and,
+  // once it has ended, how it went, which shows instead of the game.
+  const [day, setDay] = useState<string | null>(null);
+  const [dayOver, setDayOver] = useState<HemiDayOver | null>(null);
 
   const start = useCallback(() => {
+    if (daily) {
+      const today = runToday(now?.());
+      const order = dailyHemiOrder(hemisphere, today);
+      const kept = hemiResume(order, loadHemiDay(today)?.calls, hemisphere);
+      const ended = hemiDayEnded(kept, order);
+      setDay(today);
+      if (ended) {
+        setDayOver({ results: hemiDayResults(kept), ended });
+        return;
+      }
+      dispatch({ type: "start", order, from: hemiDayResults(kept) });
+      return;
+    }
     const stored = loadBestHemisphere();
     setBest(stored);
     setBestBeforeRun(stored);
     const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
     dispatch({ type: "start", order: dealHemisphere(hemisphere, seed) });
-  }, [hemisphere, random]);
+  }, [hemisphere, random, daily, now]);
 
   // The run is dealt in the browser after hydration, never at build time.
   useEffect(() => {
@@ -130,13 +179,23 @@ export default function NorthOrSouth({ deck, hemisphere, loadRecords, random }: 
       if (!entry) return;
       const action = { type: "picked", side, entry } as const;
       const after = hemisphereReducer(state, action);
-      // Kept after every right call, so leaving mid-run keeps how far it got.
-      if (after.phase === "answered" && after.results.at(-1)!.correct) {
+      if (day) {
+        // Today's run keeps every call the moment it is made, the miss that ends it too.
+        if (after.phase === "answered") {
+          rememberHemiDay(
+            day,
+            after.results.map((r) =>
+              hemiCall(r.id, r.picked, { lat: r.lat, atlasLat: r.atlasLat }),
+            ),
+          );
+        }
+      } else if (after.phase === "answered" && after.results.at(-1)!.correct) {
+        // Kept after every right call, so leaving mid-run keeps how far it got.
         setBest(rememberHemisphere(hemisphereTotals(after.results).streak));
       }
       dispatch(action);
     },
-    [state, record, hemisphere],
+    [state, record, hemisphere, day],
   );
 
   // 1 and 2 make the call from the keyboard.
@@ -151,6 +210,13 @@ export default function NorthOrSouth({ deck, hemisphere, loadRecords, random }: 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [ready, choose]);
+
+  if (day && dayOver) return <HemiDayResult day={day} over={dayOver} now={now} />;
+  if (day && state.phase === "cleared" && state.order.length > 0) {
+    return (
+      <HemiDayResult day={day} over={{ results: state.results, ended: "cleared" }} now={now} />
+    );
+  }
 
   if (state.phase === "cleared") {
     const none = state.order.length === 0;
@@ -205,8 +271,16 @@ export default function NorthOrSouth({ deck, hemisphere, loadRecords, random }: 
             Whereabout
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
-            North or south? Which side of the equator was it taken on?
+            {day
+              ? `North or south?, today's run (${day}): which side of the equator?`
+              : "North or south? Which side of the equator was it taken on?"}
           </p>
+          <Link
+            href={daily ? "/north-or-south" : "/north-or-south/daily"}
+            className="mt-0.5 inline-block text-sm text-gold underline underline-offset-2 hover:brightness-110"
+          >
+            {daily ? "Free runs" : "Today's run"}
+          </Link>
         </div>
         <div className="flex shrink-0 items-start gap-3">
           <GamesMenu screen="north-or-south" streakHref="/streak" />
@@ -216,10 +290,12 @@ export default function NorthOrSouth({ deck, hemisphere, loadRecords, random }: 
             <dd className="font-sign tabular text-3xl font-bold leading-none" aria-live="polite">
               {totals.streak}
             </dd>
-            <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
-              <dt>Best</dt>
-              <dd className="tabular">{best}</dd>
-            </div>
+            {!daily && (
+              <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
+                <dt>Best</dt>
+                <dd className="tabular">{best}</dd>
+              </div>
+            )}
           </dl>
         </div>
       </header>
@@ -270,6 +346,9 @@ export default function NorthOrSouth({ deck, hemisphere, loadRecords, random }: 
             over={over}
             best={best}
             newBest={over && totals.streak > bestBeforeRun}
+            share={
+              over && day ? (href: string) => hemiDailyShare(day, results, "miss", href) : null
+            }
             onNext={over ? start : () => dispatch({ type: "next" })}
           />
         </div>
@@ -391,6 +470,7 @@ function HemisphereCard({
   over,
   best,
   newBest,
+  share,
   onNext,
 }: {
   result: HemisphereResult;
@@ -400,6 +480,8 @@ function HemisphereCard({
   over: boolean;
   best: number;
   newBest: boolean;
+  /** Today's run's share line, once it is over: shown in place of the next button. */
+  share: ((href: string) => string) | null;
   onNext: () => void;
 }) {
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -424,20 +506,49 @@ function HemisphereCard({
       <p className="mt-2 text-sm text-chalk-dim">
         {`${hemisphereAtlasLine(result)} Atlas this run: ${atlasRight} of ${played}.`}
       </p>
-      {over && (
+      {over && share && (
+        <p className="mt-2 text-chalk">{`Today's run is over: ${inARow(streak)}.`}</p>
+      )}
+      {over && !share && (
         <p className="mt-2 text-chalk">
           {`Run over: ${inARow(streak)}. `}
           {newBest ? "That's your new best!" : best > 0 ? `Your best is ${inARow(best)}.` : ""}
         </p>
       )}
-      <button
-        ref={nextRef}
-        type="button"
-        onClick={onNext}
-        className="mt-3 rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
-      >
-        {over ? "Start a new run" : "Next photo"}
-      </button>
+      {share ? (
+        <ShareDay shareText={share} freeHref="/north-or-south" focus />
+      ) : (
+        <button
+          ref={nextRef}
+          type="button"
+          onClick={onNext}
+          className="mt-3 rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+        >
+          {over ? "Start a new run" : "Next photo"}
+        </button>
+      )}
     </section>
+  );
+}
+
+/** Today's North or south? once it has ended. */
+function HemiDayResult({ day, over, now }: { day: string; over: HemiDayOver; now?: () => Date }) {
+  const { streak, atlasRight, atlasPlayed } = hemisphereTotals(over.results);
+  const cleared = over.ended === "cleared";
+  return (
+    <DailyRunResult
+      game="North or south?"
+      day={day}
+      headline={cleared ? "You called every photo" : inARow(streak)}
+      summary={
+        (cleared
+          ? `${inARow(streak)}, every photo today's run could deal.`
+          : "That's today's run played.") +
+        (atlasPlayed > 0 ? ` Atlas got ${atlasRight} of the ${atlasPlayed} it called.` : "")
+      }
+      shareText={(href) => hemiDailyShare(day, over.results, over.ended, href)}
+      freeHref="/north-or-south"
+      now={now}
+    />
   );
 }

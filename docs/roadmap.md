@@ -1295,8 +1295,15 @@ the equator. Still the static site with no accounts.
   glance on a phone (`HemiStrip`, hidden from screen readers since the card says both latitudes.
   Component tests for the lit side, the marks, a mark near a pole and a photo Atlas never pinned;
   e2e on desktop and phone keeps the mark inside the card)
-- [ ] Web: today's North or south?: the same photos for everyone each UTC day, one try, kept
-  through a reload, a share line of squares spoiling no place, on Today
+- [x] Web: today's North or south?: the same photos for everyone each UTC day, one try, kept
+  through a reload, a share line of squares spoiling no place (`/north-or-south/daily`: the free
+  runs' fair-coin deal on a seed hashed from the UTC date. Each call is kept as the photo, the side
+  and the two latitudes it was judged on, judged again on reload, and a kept day resumes only
+  while its photos and latitudes are the page's own and only its last call is a miss
+  (`hemiResume`). Unit tests for the deal, the resume, the stored shape and the share; component
+  tests for a reload, the miss, a finished day, a forged day and a cleared one; e2e on desktop
+  and phone; axe on its first screen)
+- [ ] Web: today's North or south? on Today, set against Atlas for a Beat Atlas stamp
 - [ ] Web: North or south? on Your map and Stamps: how often you and Atlas call each hemisphere,
   and a stamp for a long streak
 

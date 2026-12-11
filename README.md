@@ -454,6 +454,16 @@ Stamps has a How far from the equator? group: *Sun reader* for all six photos ca
 whole game, free or today's, and *Navigator* for more right than Atlas over the photos it pinned,
 once at least 40 calls are counted in Your sense of latitude; a challenge counts toward the calls but
 not Sun reader.
+**North or south?** (at `/north-or-south`, in the Games menu) shows one photo at a time: was it
+taken north or south of the equator? Tap a side or press 1 or 2; the run plays on while the calls
+are right and ends at the first miss, with the best kept in your browser. Each photo's side is drawn
+by a fair coin, so always saying north is a guess although most catalog photos are north; photos
+within 1° of the equator are left out. Atlas calls the side its own pin is on.
+**Today's run** (at `/north-or-south/daily`) deals everyone the same photos on the same UTC day, one
+try a day. Each call is kept the moment it is made with the two latitudes it was judged on, so a
+reload picks up at the next photo; whether you and Atlas were right is judged again from those, and
+a kept day resumes only while its photos and latitudes are the page's own and only its last call is
+a miss. The share line is your streak as squares and Atlas's tally, naming no place or side.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down
