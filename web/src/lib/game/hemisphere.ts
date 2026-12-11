@@ -17,6 +17,7 @@
  */
 
 import { mulberry32, seededShuffle } from "./daily";
+import { EARTH_RADIUS_KM } from "../geo";
 import { LAT_EDGES_DEG } from "./equator";
 
 export const BEST_HEMISPHERE_KEY = "whereabout:hemisphere-best";
@@ -26,6 +27,8 @@ export const BEST_HEMI_TROPICS_KEY = "whereabout:hemisphere-tropics-best";
 export const HEMI_TROPICS_DEG = LAT_EDGES_DEG[0];
 /** A photo this close to the equator, in degrees, is too close to call. */
 export const HEMI_MARGIN_DEG = 1;
+/** A wrong side called from a pin this close to the equator, in degrees, is a slip, not a wild miss. */
+export const HEMI_SLIP_DEG = 5;
 
 export const HEMISPHERES = ["north", "south"] as const;
 export type Hemisphere = (typeof HEMISPHERES)[number];
@@ -38,6 +41,14 @@ export interface HemisphereEntry {
   atlasLat: number | null;
 }
 export type HemisphereMap = Readonly<Record<string, HemisphereEntry>>;
+
+/**
+ * How far a latitude lies from the equator along its meridian, in kilometres, to the nearest ten:
+ * kept latitudes are only good to a tenth of a degree (about 11 km).
+ */
+export function kmFromEquator(lat: number): number {
+  return Math.round((Math.abs(lat) * Math.PI * EARTH_RADIUS_KM) / 180 / 10) * 10;
+}
 
 /** The side of the equator a latitude is on; the line itself counts as north. */
 export function hemisphereOf(lat: number): Hemisphere {

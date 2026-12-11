@@ -278,7 +278,16 @@ describe("the answer's lines", () => {
     );
     const fooled = judgeHemisphere("n2", "north", MAP.n2);
     expect(hemisphereTruthLine(fooled)).toBe("12.5° N: north of the equator.");
-    expect(hemisphereAtlasLine(fooled)).toBe("Atlas called south, from its pin at 3.0° S, wrong.");
+    // Fooled from a pin near the line: a slip, told apart from a wild miss, in the player's units.
+    expect(hemisphereAtlasLine(fooled)).toBe(
+      "Atlas called south, from its pin at 3.0° S, wrong: a slip, its pin 330 km over the line.",
+    );
+    expect(hemisphereAtlasLine(fooled, "mi")).toBe(
+      "Atlas called south, from its pin at 3.0° S, wrong: a slip, its pin 205 mi over the line.",
+    );
+    expect(hemisphereAtlasLine(judgeHemisphere("x", "north", { lat: 40, atlasLat: -33.9 }))).toBe(
+      "Atlas called south, from its pin at 33.9° S, wrong: a wild miss, its pin 3,770 km over the line.",
+    );
     expect(hemisphereAtlasLine(judgeHemisphere("n3", "south", MAP.n3))).toBe(
       "Atlas never pinned this photo.",
     );

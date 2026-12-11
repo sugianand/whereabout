@@ -20,11 +20,13 @@ import {
   BEST_HEMI_TROPICS_KEY,
   HEMISPHERES,
   HEMI_NAME,
+  HEMI_SLIP_DEG,
   dealHemisphere,
   hemisphereOver,
   hemisphereReducer,
   hemisphereTotals,
   initialHemisphere,
+  kmFromEquator,
   loadBestHemisphere,
   rememberHemisphere,
   tropicsMap,
@@ -53,7 +55,10 @@ import {
   type HemiChallenge,
 } from "@/lib/game/hemiChallenge";
 import { keepHemiCall } from "@/lib/game/hemiSense";
+import { formatDistance } from "@/lib/geo";
 import { placeholderUrl, sources } from "@/lib/photoSources";
+import type { Units } from "@/lib/units";
+import { useUnits } from "@/lib/useUnits";
 import { sendShare, type ShareOutcome } from "@/lib/share";
 
 import ControlsHelp from "./ControlsHelp";
@@ -124,9 +129,15 @@ export function hemisphereTruthLine(r: HemisphereResult): string {
 }
 
 /** What Atlas called, from the side its own pin is on. */
-export function hemisphereAtlasLine(r: HemisphereResult): string {
+export function hemisphereAtlasLine(r: HemisphereResult, units: Units = "km"): string {
   if (r.atlas === null || r.atlasLat === null) return "Atlas never pinned this photo.";
-  return `Atlas called ${r.atlas}, from its pin at ${formatLat(r.atlasLat)}${r.atlas === r.truth ? ", and got it." : ", wrong."}`;
+  const head = `Atlas called ${r.atlas}, from its pin at ${formatLat(r.atlasLat)}`;
+  if (r.atlas === r.truth) return `${head}, and got it.`;
+  // A wrong side from a pin near the line is a slip; from far over it, Atlas was fooled outright.
+  const over = `its pin ${formatDistance(kmFromEquator(r.atlasLat), units)} over the line`;
+  return Math.abs(r.atlasLat) < HEMI_SLIP_DEG
+    ? `${head}, wrong: a slip, ${over}.`
+    : `${head}, wrong: a wild miss, ${over}.`;
 }
 
 /**
@@ -619,6 +630,7 @@ function HemisphereCard({
     nextRef.current?.focus({ preventScroll: true });
   }, []);
   const [atlasRight, played] = atlasTally;
+  const units = useUnits();
   return (
     <section
       aria-labelledby="hemi-verdict"
@@ -634,7 +646,7 @@ function HemisphereCard({
       <p className="text-sm text-chalk-dim">{place}</p>
       <HemiStrip result={result} />
       <p className="mt-2 text-sm text-chalk-dim">
-        {`${hemisphereAtlasLine(result)} Atlas this run: ${atlasRight} of ${played}.`}
+        {`${hemisphereAtlasLine(result, units)} Atlas this run: ${atlasRight} of ${played}.`}
       </p>
       {friend && (
         <p className="text-sm text-chalk-dim" data-testid="hemi-friend">

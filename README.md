@@ -458,7 +458,9 @@ not Sun reader.
 taken north or south of the equator? Tap a side or press 1 or 2; the run plays on while the calls
 are right and ends at the first miss, with the best kept in your browser. Each photo's side is drawn
 by a fair coin, so always saying north is a guess although most catalog photos are north; photos
-within 1° of the equator are left out. Atlas calls the side its own pin is on.
+within 1° of the equator are left out. Atlas calls the side its own pin is on. When it calls the
+wrong side, the answer says how far over the line its pin sat: under 5° is a slip, further a wild
+miss.
 **Near the line** (at `/north-or-south/near-the-line`, linked from the free runs) deals only the
 photos inside the tropics (under 23.4° either side), where the noon sun stands high on both sides
 and the seasons barely turn, so they tell least. Its best is kept apart from the free runs'.

@@ -1347,9 +1347,11 @@ static site with no accounts.
   on the page)
 - [ ] Web: practise the side you miss in North or south?: a short run weighted to the side you
   most often miss, from Your sense of the hemispheres
-- [ ] Web: North or south?'s answer names the clue it can: for a photo Atlas called on the wrong
+- [x] Web: North or south?'s answer names the clue it can: for a photo Atlas called on the wrong
   side, how far its pin was from the equator, so a near-the-line slip reads differently from a
-  wild one
+  wild one (`kmFromEquator` measures along the meridian to the nearest 10 km; a pin under
+  `HEMI_SLIP_DEG` (5°) from the line is a slip, any further a wild miss, in the player's units.
+  Unit tests for the distance; component tests for both words in km and miles)
 
 ## Beyond
 

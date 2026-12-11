@@ -9,6 +9,7 @@ import {
   dealHemisphere,
   hemisphereMap,
   hemisphereOf,
+  kmFromEquator,
   hemisphereOver,
   hemisphereReducer,
   hemisphereTotals,
@@ -218,5 +219,16 @@ describe("near the line", () => {
     const run = dealHemisphere(near, 1);
     expect(run.length).toBeGreaterThan(0);
     expect(run.every((id) => Math.abs(near[id].lat) < HEMI_TROPICS_DEG)).toBe(true);
+  });
+});
+
+describe("kmFromEquator", () => {
+  it("measures along the meridian, either side alike, to the nearest ten kilometres", () => {
+    expect(kmFromEquator(0)).toBe(0);
+    expect(kmFromEquator(3)).toBe(330);
+    expect(kmFromEquator(-3)).toBe(330);
+    expect(kmFromEquator(0.1)).toBe(10);
+    // A quarter of the way round a meridian: pole to equator, about 10,008 km.
+    expect(kmFromEquator(90)).toBe(10010);
   });
 });
