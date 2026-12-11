@@ -13,7 +13,7 @@ import {
 import type { CatalogPhoto } from "@/lib/game/types";
 import { gameFor } from "@/test/deck";
 
-import NorthOrSouth, { hemisphereAtlasLine, hemisphereTruthLine } from "./NorthOrSouth";
+import NorthOrSouth, { HemiStrip, hemisphereAtlasLine, hemisphereTruthLine } from "./NorthOrSouth";
 
 function record(id: string, lat: number, pinned: boolean): GameRecord {
   const photo: CatalogPhoto = {
@@ -165,5 +165,24 @@ describe("the answer's lines", () => {
     expect(hemisphereAtlasLine(judgeHemisphere("n3", "south", MAP.n3))).toBe(
       "Atlas never pinned this photo.",
     );
+  });
+});
+
+describe("HemiStrip", () => {
+  it("lights the photo's side, and marks the photo above the line and Atlas's pin below it", () => {
+    render(<HemiStrip result={judgeHemisphere("n2", "south", MAP.n2)} />);
+    const strip = screen.getByTestId("hemi-strip");
+    expect(strip).toHaveAttribute("aria-hidden", "true");
+    expect(strip.querySelector("[data-side='north']")!.className).toContain("bg-gold");
+    expect(strip.querySelector("[data-side='south']")!.className).not.toContain("bg-gold");
+    // 12.5° N sits just north of the middle; Atlas's pin at 3° S just south of it.
+    expect(screen.getByTestId("hemi-strip-photo").style.left).toBe(`${((12.5 + 90) / 180) * 100}%`);
+    expect(screen.getByTestId("hemi-strip-atlas").style.left).toBe(`${((-3 + 90) / 180) * 100}%`);
+  });
+
+  it("keeps a mark near a pole inside the strip, and leaves Atlas off a photo it never pinned", () => {
+    render(<HemiStrip result={judgeHemisphere("n3", "north", { lat: 89, atlasLat: null })} />);
+    expect(screen.getByTestId("hemi-strip-photo").style.left).toBe("94%");
+    expect(screen.queryByTestId("hemi-strip-atlas")).toBeNull();
   });
 });

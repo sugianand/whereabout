@@ -1290,6 +1290,11 @@ the equator. Still the static site with no accounts.
   Component tests for the deal, a run by tap and key, the miss, a new best, a cleared deck and an
   empty one; e2e on desktop and phone plays a run from the Games menu to its first miss and keeps
   the best; axe on its first screen)
+- [x] Web: North or south?'s answer draws a pole-to-pole strip with the photo's side lit, the
+  photo marked above the equator and Atlas's pin below, so how near the line a call was reads at a
+  glance on a phone (`HemiStrip`, hidden from screen readers since the card says both latitudes.
+  Component tests for the lit side, the marks, a mark near a pole and a photo Atlas never pinned;
+  e2e on desktop and phone keeps the mark inside the card)
 - [ ] Web: today's North or south?: the same photos for everyone each UTC day, one try, kept
   through a reload, a share line of squares spoiling no place, on Today
 - [ ] Web: North or south? on Your map and Stamps: how often you and Atlas call each hemisphere,

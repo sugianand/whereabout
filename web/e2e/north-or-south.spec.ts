@@ -62,6 +62,10 @@ test("North or south? opens from the Games menu, plays a run to the first miss a
     await expect(card.getByRole("heading")).toHaveText(n < 3 ? "Right" : "Wrong");
     await expect(card).toContainText(/\d+\.\d° [NS]: (north|south) of the equator\./);
     await expect(card).toContainText(/Atlas never pinned|Atlas called (north|south)/);
+    // The strip from pole to pole marks the photo's latitude, inside the card.
+    const mark = (await card.getByTestId("hemi-strip-photo").boundingBox())!;
+    expect(mark.x).toBeGreaterThanOrEqual(0);
+    expect(mark.x + mark.width).toBeLessThanOrEqual(width + 1);
     // The answer card fits the screen, with its button in reach.
     const box = (await card.boundingBox())!;
     expect(box.y).toBeGreaterThanOrEqual(0);

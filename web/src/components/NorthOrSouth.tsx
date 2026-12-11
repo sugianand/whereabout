@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 
 import { isShortcut } from "@/lib/controls";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
-import { formatLat } from "@/lib/game/equator";
+import { formatLat, latStripPos } from "@/lib/game/equator";
 import {
   HEMISPHERES,
   HEMI_NAME,
@@ -326,6 +326,63 @@ function HemispherePhoto({
   );
 }
 
+/**
+ * The answer drawn from pole to pole: the photo's side of the equator lit, the photo marked above
+ * the line and Atlas's pin below it, so how near the equator a call was reads at a glance on a
+ * phone. Hidden from screen readers, since the card says both latitudes.
+ */
+export function HemiStrip({ result }: { result: HemisphereResult }) {
+  const pct = (x: number) => `${x * 100}%`;
+  // Keep a mark's pill inside the card when the spot is near a pole.
+  const at = (lat: number) => pct(Math.min(0.94, Math.max(0.06, latStripPos(lat))));
+  return (
+    <div className="mt-3" aria-hidden="true" data-testid="hemi-strip">
+      <div className="relative h-14">
+        <span
+          data-testid="hemi-strip-photo"
+          className="absolute top-0 -translate-x-1/2 whitespace-nowrap rounded-full bg-gold px-1.5 py-px text-[11px] font-semibold text-ocean-deep"
+          style={{ left: at(result.lat) }}
+        >
+          Photo
+        </span>
+        <div className="absolute inset-x-0 top-1/2 flex h-3 -translate-y-1/2 overflow-hidden rounded-full">
+          {(["south", "north"] as const).map((side) => (
+            <span
+              key={side}
+              data-side={side}
+              className={`h-full w-1/2 ${side === "north" ? "border-l-2 border-chalk/60" : ""} ${side === result.truth ? "bg-gold/70" : "bg-chalk/15"}`}
+            />
+          ))}
+        </div>
+        <span
+          className="absolute top-1/2 h-5 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-gold"
+          style={{ left: pct(latStripPos(result.lat)) }}
+        />
+        {result.atlasLat !== null && (
+          <>
+            <span
+              className="absolute top-1/2 h-5 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-chalk"
+              style={{ left: pct(latStripPos(result.atlasLat)) }}
+            />
+            <span
+              data-testid="hemi-strip-atlas"
+              className="absolute bottom-0 -translate-x-1/2 whitespace-nowrap rounded-full bg-chalk px-1.5 py-px text-[11px] font-semibold text-ocean-deep"
+              style={{ left: at(result.atlasLat) }}
+            >
+              Atlas
+            </span>
+          </>
+        )}
+      </div>
+      <div className="flex justify-between text-xs text-chalk-dim">
+        <span>South Pole</span>
+        <span>Equator</span>
+        <span>North Pole</span>
+      </div>
+    </div>
+  );
+}
+
 function HemisphereCard({
   result,
   place,
@@ -363,6 +420,7 @@ function HemisphereCard({
       </h2>
       <p className="mt-1 text-chalk">{hemisphereTruthLine(result)}</p>
       <p className="text-sm text-chalk-dim">{place}</p>
+      <HemiStrip result={result} />
       <p className="mt-2 text-sm text-chalk-dim">
         {`${hemisphereAtlasLine(result)} Atlas this run: ${atlasRight} of ${played}.`}
       </p>
