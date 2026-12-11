@@ -20,6 +20,8 @@ import {
   judgeEquator,
   latBand,
   latSpan,
+  latStripPos,
+  latStripSegments,
   loadBestEquator,
   rememberEquator,
   type EquatorMap,
@@ -75,6 +77,44 @@ describe("latBand", () => {
     expect(formatLat(38.71)).toBe("38.7° N");
     expect(formatLat(-12)).toBe("12.0° S");
     expect(formatLat(0.02)).toBe("0.0°");
+  });
+});
+
+describe("the pole-to-pole strip", () => {
+  it("puts the South Pole at 0, the equator halfway and the North Pole at 1, clamping past the poles", () => {
+    expect(latStripPos(-90)).toBe(0);
+    expect(latStripPos(0)).toBe(0.5);
+    expect(latStripPos(90)).toBe(1);
+    expect(latStripPos(45)).toBe(0.75);
+    expect(latStripPos(-120)).toBe(0);
+    expect(latStripPos(95)).toBe(1);
+  });
+
+  it("cuts the strip at every band edge, each band once each side, mirrored about the equator", () => {
+    const segments = latStripSegments();
+    expect(segments.map((s) => s.band)).toEqual([...[...LAT_BANDS].reverse(), ...LAT_BANDS]);
+    expect(segments[0].from).toBe(0);
+    expect(segments.at(-1)!.to).toBe(1);
+    for (let i = 1; i < segments.length; i++) {
+      expect(segments[i].from).toBeCloseTo(segments[i - 1].to, 12);
+    }
+    for (let i = 0; i < 4; i++) {
+      const south = segments[3 - i];
+      const north = segments[4 + i];
+      expect(south.band).toBe(north.band);
+      expect(south.from).toBeCloseTo(1 - north.to, 12);
+    }
+    // Each edge falls where a photo at that latitude would sit.
+    expect(segments[5].from).toBeCloseTo(latStripPos(LAT_EDGES_DEG[0]), 12);
+    expect(segments[3].from).toBeCloseTo(latStripPos(-LAT_EDGES_DEG[0]), 12);
+  });
+
+  it("puts a photo's latitude inside a stretch of its own band", () => {
+    for (const lat of [-70, -40, -30, -5, 5, 30, 40, 70]) {
+      const x = latStripPos(lat);
+      const at = latStripSegments().find((s) => x >= s.from && x < s.to)!;
+      expect(at.band).toBe(latBand(lat));
+    }
   });
 });
 

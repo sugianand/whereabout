@@ -264,3 +264,33 @@ export function rememberEquator(right: number, photos: number): number {
   }
   return right;
 }
+
+/** Where a latitude sits on a pole-to-pole strip, 0 at the South Pole to 1 at the North Pole. */
+export function latStripPos(lat: number): number {
+  return (Math.min(90, Math.max(-90, lat)) + 90) / 180;
+}
+
+/** One stretch of the pole-to-pole strip: a band on one side of the equator. */
+export interface LatStripSegment {
+  band: LatBand;
+  /** Where the stretch starts and ends on the strip, 0 to 1 from the South Pole. */
+  from: number;
+  to: number;
+}
+
+/**
+ * The strip from the South Pole to the North Pole cut at every band edge: the four bands south of
+ * the equator, outermost first, then the same four north of it, so each band shows twice.
+ */
+export function latStripSegments(): LatStripSegment[] {
+  const edges = [0, ...LAT_EDGES_DEG, 90];
+  const north = LAT_BANDS.map((band, i) => ({
+    band,
+    from: latStripPos(edges[i]),
+    to: latStripPos(edges[i + 1]),
+  }));
+  const south = north
+    .map((s) => ({ band: s.band, from: 1 - s.to, to: 1 - s.from }))
+    .reverse();
+  return [...south, ...north];
+}

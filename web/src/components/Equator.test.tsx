@@ -7,6 +7,7 @@ import {
   EQUATOR_PHOTOS,
   LAT_BANDS,
   dealEquator,
+  judgeEquator,
   latBand,
   type EquatorMap,
   type LatBand,
@@ -22,7 +23,7 @@ import type { CatalogPhoto } from "@/lib/game/types";
 import { stubCanvas } from "@/test/canvas";
 import { gameFor } from "@/test/deck";
 
-import Equator from "./Equator";
+import Equator, { LatStrip } from "./Equator";
 
 function record(id: string, pinned: boolean): GameRecord {
   const photo: CatalogPhoto = {
@@ -212,6 +213,30 @@ describe("Equator", () => {
       expect(photo()).toHaveAttribute("data-photo", DAY_ORDER[0]);
       expect(screen.getByText("Photo 1 of 6")).toBeInTheDocument();
     });
+  });
+});
+
+describe("LatStrip", () => {
+  afterEach(cleanup);
+
+  it("lights the spot's band both sides of the equator and puts the photo and Atlas's pin where they lie", () => {
+    // 40.0° N is mid-latitudes; Atlas's pin at 12.0° S is in the tropics.
+    render(<LatStrip result={judgeEquator("p", "subtropics", { lat: 40, atlasLat: -12 })} />);
+    const strip = screen.getByTestId("lat-strip");
+    expect(strip).toHaveAttribute("aria-hidden", "true");
+    const lit = [...strip.querySelectorAll("[data-band]")].filter((el) =>
+      el.className.includes("bg-gold"),
+    );
+    expect(lit.map((el) => el.getAttribute("data-band"))).toEqual(["mid", "mid"]);
+    // South Pole at 0%, equator at 50%: 40° N sits at 72.2%, 12° S at 43.3%.
+    expect(parseFloat(screen.getByTestId("lat-strip-photo").style.left)).toBeCloseTo(72.22, 1);
+    expect(parseFloat(screen.getByTestId("lat-strip-atlas").style.left)).toBeCloseTo(43.33, 1);
+  });
+
+  it("draws no Atlas mark when it never pinned the photo, and keeps a polar mark on the card", () => {
+    render(<LatStrip result={judgeEquator("p", "high", { lat: -89, atlasLat: null })} />);
+    expect(screen.queryByTestId("lat-strip-atlas")).toBeNull();
+    expect(screen.getByTestId("lat-strip-photo").style.left).toBe("6%");
   });
 });
 

@@ -20,6 +20,8 @@ import {
   initialEquator,
   judgeEquator,
   latSpan,
+  latStripPos,
+  latStripSegments,
   loadBestEquator,
   rememberEquator,
   type EquatorMap,
@@ -520,6 +522,65 @@ export function LatBandRow({
   );
 }
 
+/**
+ * The answer drawn from pole to pole: the bands cut at their edges, the spot's own band lit on
+ * both sides of the equator, the photo's latitude above the line and Atlas's pin's below it, so how
+ * far off a call was reads at a glance. The card says both latitudes in words, so this is hidden
+ * from screen readers.
+ */
+export function LatStrip({ result }: { result: EquatorResult }) {
+  const pct = (x: number) => `${x * 100}%`;
+  // Keep a mark's pill inside the card when the spot is near a pole.
+  const at = (lat: number) => pct(Math.min(0.94, Math.max(0.06, latStripPos(lat))));
+  return (
+    <div className="mt-3" aria-hidden="true" data-testid="lat-strip">
+      <div className="relative h-14">
+        <span
+          data-testid="lat-strip-photo"
+          className="absolute top-0 -translate-x-1/2 whitespace-nowrap rounded-full bg-gold px-1.5 py-px text-[11px] font-semibold text-ocean-deep"
+          style={{ left: at(result.lat) }}
+        >
+          Photo
+        </span>
+        <div className="absolute inset-x-0 top-1/2 flex h-3 -translate-y-1/2 overflow-hidden rounded-full">
+          {latStripSegments().map((s, i) => (
+            <span
+              key={i}
+              data-band={s.band}
+              className={`h-full border-graticule ${i > 0 ? "border-l" : ""} ${s.band === result.truth ? "bg-gold/70" : i % 2 ? "bg-chalk/10" : "bg-chalk/20"}`}
+              style={{ width: pct(s.to - s.from) }}
+            />
+          ))}
+        </div>
+        <span
+          className="absolute top-1/2 h-5 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-gold"
+          style={{ left: pct(latStripPos(result.lat)) }}
+        />
+        {result.atlasLat !== null && (
+          <>
+            <span
+              className="absolute top-1/2 h-5 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-chalk"
+              style={{ left: pct(latStripPos(result.atlasLat)) }}
+            />
+            <span
+              data-testid="lat-strip-atlas"
+              className="absolute bottom-0 -translate-x-1/2 whitespace-nowrap rounded-full bg-chalk px-1.5 py-px text-[11px] font-semibold text-ocean-deep"
+              style={{ left: at(result.atlasLat) }}
+            >
+              Atlas
+            </span>
+          </>
+        )}
+      </div>
+      <div className="flex justify-between text-xs text-chalk-dim">
+        <span>South Pole</span>
+        <span>Equator</span>
+        <span>North Pole</span>
+      </div>
+    </div>
+  );
+}
+
 function EquatorCard({
   result,
   place,
@@ -559,6 +620,7 @@ function EquatorCard({
       <p className="mt-1 text-chalk">{equatorTruthLine(result)}</p>
       <p className="text-sm text-chalk-dim">{place}</p>
       <LatBandRow result={result} friend={friend?.call?.band ?? null} />
+      <LatStrip result={result} />
       <p className="mt-2 text-sm text-chalk-dim">
         {`${equatorAtlasLine(result)} Atlas this game: ${atlasRight} of ${played}.`}
       </p>

@@ -1268,8 +1268,13 @@ the equator. Still the static site with no accounts.
   nothing to practise. Unit tests for the pick, the ties and the deal; component tests for the
   link and a whole practice game; e2e on desktop and phone follows the link from Your map and plays
   it; axe on its screen)
-- [ ] Web: How far from the equator?'s answer draws a pole-to-pole strip with the band edges, the
+- [x] Web: How far from the equator?'s answer draws a pole-to-pole strip with the band edges, the
   photo's latitude and Atlas's pin's on it, so how far off a call was reads at a glance on a phone
+  (`latStripPos` and `latStripSegments` place a latitude and cut the strip at every band edge,
+  mirrored about the equator; `LatStrip` on the answer card lights the spot's band both sides and
+  marks the photo above the line and Atlas's pin below, hidden from screen readers since the card
+  says both latitudes. Unit tests for the placing and the cuts; component tests for the lit band,
+  the marks and a photo Atlas never pinned; e2e on desktop and phone keeps the mark on screen)
 - [ ] Web: North or south?: one photo at a time, call the hemisphere it was taken in, a run ending
   at the first miss with the best streak kept in the browser, Atlas's call from its own pin
 - [ ] Web: today's North or south?: the same photos for everyone each UTC day, one try, kept

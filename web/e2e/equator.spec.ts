@@ -68,6 +68,10 @@ test("How far from the equator? opens from the Games menu, plays six photos agai
     await expect(band.locator(`[data-band='${pick}']`)).toContainText("You");
     await expect(card).toContainText(/\d+\.\d° [NS]: |0\.0°: /);
     await expect(card).toContainText(/Atlas never pinned|Atlas's pin is at/);
+    // The strip from pole to pole marks the photo's latitude, inside the card.
+    const mark = (await card.getByTestId("lat-strip-photo").boundingBox())!;
+    expect(mark.x).toBeGreaterThanOrEqual(0);
+    expect(mark.x + mark.width).toBeLessThanOrEqual(width + 1);
     // The answer card fits the screen, with its button in reach.
     const box = (await card.boundingBox())!;
     expect(box.y).toBeGreaterThanOrEqual(0);
