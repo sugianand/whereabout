@@ -1,0 +1,216 @@
+/**
+ * North or south?: one photo at a time, and the player calls the side of the equator it was taken
+ * on. A run plays on while the calls are right and ends at the first miss; the best run is kept.
+ *
+ * The plainest latitude question there is, and still a real one: the sun sits in the north at
+ * noon south of the tropics, the seasons are flipped, and the cars, signs and plants that look
+ * alike from Sydney to Seattle rarely tell. Atlas calls the side its own pin is on.
+ *
+ * Most of the catalog lies north of the equator, so a deck in catalog proportion would pay a
+ * player who always says north. `dealHemisphere` flips a fair coin for each photo's side instead
+ * and draws from that side's shuffled pile; the deck ends when the coin lands on an empty pile, so
+ * every call in a run is a fair one. A photo within `HEMI_MARGIN_DEG` of the equator is left out:
+ * a few kilometres either side can't be told from a photo.
+ *
+ * The rules are a pure reducer, tested without photos. The best run is kept in this browser only,
+ * best effort.
+ */
+
+import { mulberry32, seededShuffle } from "./daily";
+
+export const BEST_HEMISPHERE_KEY = "whereabout:hemisphere-best";
+/** A photo this close to the equator, in degrees, is too close to call. */
+export const HEMI_MARGIN_DEG = 1;
+
+export const HEMISPHERES = ["north", "south"] as const;
+export type Hemisphere = (typeof HEMISPHERES)[number];
+
+export const HEMI_NAME: Record<Hemisphere, string> = { north: "North", south: "South" };
+
+/** Each dealable photo's latitude, and Atlas's pin's (null where it didn't pin), in degrees. */
+export interface HemisphereEntry {
+  lat: number;
+  atlasLat: number | null;
+}
+export type HemisphereMap = Readonly<Record<string, HemisphereEntry>>;
+
+/** The side of the equator a latitude is on; the line itself counts as north. */
+export function hemisphereOf(lat: number): Hemisphere {
+  return lat >= 0 ? "north" : "south";
+}
+
+/**
+ * The deck: every photo with a real latitude more than `HEMI_MARGIN_DEG` from the equator, with
+ * Atlas's pin's latitude where it pinned one. Latitudes are kept to a tenth of a degree.
+ */
+export function hemisphereMap(
+  photos: readonly { id: string; lat: number; atlasLat: number | null }[],
+): Record<string, HemisphereEntry> {
+  const tenth = (deg: number) => Math.round(deg * 10) / 10;
+  const real = (deg: number | null): deg is number =>
+    deg !== null && Number.isFinite(deg) && Math.abs(deg) <= 90;
+  return Object.fromEntries(
+    photos.flatMap((p) =>
+      real(p.lat) && Math.abs(p.lat) > HEMI_MARGIN_DEG
+        ? [[p.id, { lat: tenth(p.lat), atlasLat: real(p.atlasLat) ? tenth(p.atlasLat) : null }]]
+        : [],
+    ),
+  );
+}
+
+/**
+ * A run's photos for `seed`: each side's photos shuffled, then a fair coin for each photo's side,
+ * drawing from that side's pile until the coin lands on a side with none left. Pure in the seed.
+ * Empty when either side has no photos, since then there is nothing to call.
+ */
+export function dealHemisphere(map: HemisphereMap, seed: number): string[] {
+  const ids = Object.keys(map).sort();
+  const piles = HEMISPHERES.map((side, i) =>
+    seededShuffle(
+      ids.filter((id) => hemisphereOf(map[id].lat) === side),
+      (seed + i * 0x9e3779b9) >>> 0,
+    ),
+  );
+  if (piles.some((p) => p.length === 0)) return [];
+  const coin = mulberry32((seed ^ 0x27d4eb2f) >>> 0);
+  const out: string[] = [];
+  for (;;) {
+    const pile = piles[coin() < 0.5 ? 0 : 1];
+    if (pile.length === 0) return out;
+    out.push(pile.shift()!);
+  }
+}
+
+/** One photo as it was called. */
+export interface HemisphereResult {
+  id: string;
+  picked: Hemisphere;
+  truth: Hemisphere;
+  correct: boolean;
+  lat: number;
+  /** The side Atlas's pin is on and its latitude, or null if it sat the photo out. */
+  atlas: Hemisphere | null;
+  atlasLat: number | null;
+}
+
+/** Judge a call from the photo's entry. */
+export function judgeHemisphere(
+  id: string,
+  picked: Hemisphere,
+  entry: HemisphereEntry,
+): HemisphereResult {
+  const truth = hemisphereOf(entry.lat);
+  return {
+    id,
+    picked,
+    truth,
+    correct: picked === truth,
+    lat: entry.lat,
+    atlas: entry.atlasLat === null ? null : hemisphereOf(entry.atlasLat),
+    atlasLat: entry.atlasLat,
+  };
+}
+
+interface Run {
+  order: readonly string[];
+  results: readonly HemisphereResult[];
+}
+
+export type HemisphereState =
+  | { phase: "idle" }
+  /** The photo on screen is `order[results.length]`. */
+  | (Run & { phase: "picking" })
+  /** The answer to the last result is shown; a miss ends the run there. */
+  | (Run & { phase: "answered" })
+  /** Every photo in the deck called right. */
+  | (Run & { phase: "cleared" });
+
+export type HemisphereAction =
+  | {
+      type: "start";
+      order: readonly string[];
+      /** Right calls already made to pick up from (today's run): play goes on after them. */
+      from?: readonly HemisphereResult[];
+    }
+  | { type: "picked"; side: Hemisphere; entry: HemisphereEntry }
+  | { type: "next" };
+
+export const initialHemisphere: HemisphereState = { phase: "idle" };
+
+export function hemisphereReducer(
+  state: HemisphereState,
+  action: HemisphereAction,
+): HemisphereState {
+  switch (action.type) {
+    case "start": {
+      const results = action.from ?? [];
+      return results.length >= action.order.length
+        ? { phase: "cleared", order: action.order, results }
+        : { phase: "picking", order: action.order, results };
+    }
+    case "picked": {
+      if (state.phase !== "picking") return state;
+      const result = judgeHemisphere(state.order[state.results.length], action.side, action.entry);
+      return { ...state, phase: "answered", results: [...state.results, result] };
+    }
+    case "next": {
+      // A miss ends the run; only a new "start" plays on.
+      if (state.phase !== "answered" || !state.results.at(-1)!.correct) return state;
+      return state.results.length >= state.order.length
+        ? { ...state, phase: "cleared" }
+        : { ...state, phase: "picking" };
+    }
+  }
+}
+
+/** True once the run has ended, by a miss or by calling every photo. */
+export function hemisphereOver(state: HemisphereState): boolean {
+  return (
+    state.phase === "cleared" ||
+    (state.phase === "answered" && !state.results.at(-1)!.correct)
+  );
+}
+
+/** A run's tally: your streak of right calls, and Atlas's right calls of the photos it pinned. */
+export function hemisphereTotals(results: readonly HemisphereResult[]) {
+  return {
+    streak: results.filter((r) => r.correct).length,
+    atlasRight: results.filter((r) => r.atlas !== null && r.atlas === r.truth).length,
+    atlasPlayed: results.filter((r) => r.atlas !== null).length,
+  };
+}
+
+function storage(): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** The best run this browser has kept, or 0 when none is stored or it can't be read. */
+export function loadBestHemisphere(): number {
+  try {
+    const raw = storage()?.getItem(BEST_HEMISPHERE_KEY);
+    if (!raw) return 0;
+    const value: unknown = JSON.parse(raw);
+    return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Keep `streak` if it beats the stored best, and return the best after that. Called after every
+ * right call, so a player who leaves mid-run keeps how far they got.
+ */
+export function rememberHemisphere(streak: number): number {
+  const best = loadBestHemisphere();
+  if (streak <= best) return best;
+  try {
+    storage()?.setItem(BEST_HEMISPHERE_KEY, JSON.stringify(streak));
+  } catch {
+    // Private mode or full storage: the run still counts for this visit.
+  }
+  return streak;
+}

@@ -15,6 +15,7 @@ import { kmToSea, type Coastline } from "@/lib/seaDistance";
 import { continentMap } from "./clueMix";
 import { buildDeck, gameRecords } from "./deck";
 import { equatorMap } from "./equator";
+import { hemisphereMap } from "./hemisphere";
 import { fooledIds } from "./fooledAtlas";
 import { hedgeIds } from "./hedge";
 import { matchCountries } from "./matchUp";
@@ -173,6 +174,18 @@ export const bundledSea = seaMap(
  * (`equatorMap`); photos too near a band's edge are left out.
  */
 export const bundledEquator = equatorMap(
+  bundledRecords.map((r) => ({
+    id: r.photo.id,
+    lat: r.photo.lat,
+    atlasLat: r.atlas ? r.atlas.lat : null,
+  })),
+);
+
+/**
+ * The photos North or south? can deal, each with its latitude and Atlas's pin's
+ * (`hemisphereMap`); photos within a degree of the equator are left out.
+ */
+export const bundledHemisphere = hemisphereMap(
   bundledRecords.map((r) => ({
     id: r.photo.id,
     lat: r.photo.lat,

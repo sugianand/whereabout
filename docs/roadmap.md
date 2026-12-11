@@ -1275,6 +1275,13 @@ the equator. Still the static site with no accounts.
   marks the photo above the line and Atlas's pin below, hidden from screen readers since the card
   says both latitudes. Unit tests for the placing and the cuts; component tests for the lit band,
   the marks and a photo Atlas never pinned; e2e on desktop and phone keeps the mark on screen)
+- [x] Web: North or south?'s rules: a fair deal and a run that ends at the first miss
+  (`hemisphereMap` leaves out photos within a degree of the equator; `dealHemisphere` flips a fair
+  coin for each photo's side, so a player who always says north gains nothing from a catalog that
+  leans north, and ends the deck when the coin lands on an empty side; `hemisphereReducer` plays on
+  while calls are right, Atlas calls the side its pin is on, and the best run is kept in the
+  browser. `bundledHemisphere` is the deck. Unit tests for the deck, the coin's fairness on a
+  lopsided deck, the run, Atlas's call and the best)
 - [ ] Web: North or south?: one photo at a time, call the hemisphere it was taken in, a run ending
   at the first miss with the best streak kept in the browser, Atlas's call from its own pin
 - [ ] Web: today's North or south?: the same photos for everyone each UTC day, one try, kept
