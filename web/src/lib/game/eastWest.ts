@@ -20,6 +20,13 @@ import { seededShuffle } from "./daily";
 import { fairCoinDeal } from "./hemisphere";
 
 export const BEST_EAST_WEST_KEY = "whereabout:east-west-best";
+/** Near Greenwich's best, kept apart from the free runs': a harder deal is its own record. */
+export const BEST_EW_GREENWICH_KEY = "whereabout:east-west-greenwich-best";
+/**
+ * Near Greenwich deals only photos closer to the prime meridian than this, in degrees: Western
+ * Europe and West Africa, where Britain, Spain and Ghana sit west and France and Nigeria east.
+ */
+export const GREENWICH_NEAR_DEG = 15;
 /** A photo this close to the prime meridian or the 180th meridian, in degrees, is too close to call. */
 export const MERIDIAN_MARGIN_DEG = 1;
 /**
@@ -92,6 +99,13 @@ export function eastWestMap(
         ? [[p.id, { lng: tenth(p.lng), atlasLng: real(p.atlasLng) ? tenth(p.atlasLng) : null }]]
         : [],
     ),
+  );
+}
+
+/** Near Greenwich's deck: the photos closer to the prime meridian than `GREENWICH_NEAR_DEG`. */
+export function greenwichMap(map: EastWestMap): Record<string, EastWestEntry> {
+  return Object.fromEntries(
+    Object.entries(map).filter(([, e]) => Math.abs(e.lng) < GREENWICH_NEAR_DEG),
   );
 }
 
@@ -209,10 +223,13 @@ function storage(): Storage | null {
   }
 }
 
-/** The best run this browser has kept, or 0 when none is stored or it can't be read. */
-export function loadBestEastWest(): number {
+/**
+ * The best run this browser has kept under `key` (the free runs', or Near Greenwich's), or 0 when
+ * none is stored or it can't be read.
+ */
+export function loadBestEastWest(key: string = BEST_EAST_WEST_KEY): number {
   try {
-    const raw = storage()?.getItem(BEST_EAST_WEST_KEY);
+    const raw = storage()?.getItem(key);
     if (!raw) return 0;
     const value: unknown = JSON.parse(raw);
     return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 0;
@@ -225,11 +242,11 @@ export function loadBestEastWest(): number {
  * Keep `streak` if it beats the stored best, and return the best after that. Called after every
  * right call, so a player who leaves mid-run keeps how far they got.
  */
-export function rememberEastWest(streak: number): number {
-  const best = loadBestEastWest();
+export function rememberEastWest(streak: number, key: string = BEST_EAST_WEST_KEY): number {
+  const best = loadBestEastWest(key);
   if (streak <= best) return best;
   try {
-    storage()?.setItem(BEST_EAST_WEST_KEY, JSON.stringify(streak));
+    storage()?.setItem(key, JSON.stringify(streak));
   } catch {
     // Private mode or full storage: the run still counts for this visit.
   }

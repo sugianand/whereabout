@@ -76,6 +76,7 @@ const FIRST_SCREENS = [
   "./north-or-south/near-the-line",
   "./north-or-south/practice",
   "./east-or-west",
+  "./east-or-west/near-greenwich",
   "./bullseye/daily",
   "./spot-the-clue/daily",
   "./trust-atlas/daily",

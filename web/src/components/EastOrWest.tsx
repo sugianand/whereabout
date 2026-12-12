@@ -7,6 +7,9 @@ import { isShortcut } from "@/lib/controls";
 import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import {
+  BEST_EAST_WEST_KEY,
+  BEST_EW_GREENWICH_KEY,
+  GREENWICH_NEAR_DEG,
   MERIDIAN_SIDES,
   MERIDIAN_SIDE_NAME,
   MERIDIAN_SLIP_DEG,
@@ -14,6 +17,7 @@ import {
   eastWestOver,
   eastWestReducer,
   eastWestTotals,
+  greenwichMap,
   initialEastWest,
   lngStripPos,
   loadBestEastWest,
@@ -53,6 +57,11 @@ type EastOrWestProps = {
    * so a reload picks up at the next photo. It never touches the free runs' best.
    */
   daily?: boolean;
+  /**
+   * Near Greenwich: runs dealt only from photos within `GREENWICH_NEAR_DEG` of the prime meridian,
+   * where Britain, Spain and Ghana sit west and France and Nigeria east, with a best of their own.
+   */
+  nearGreenwich?: boolean;
   /** For tests: the clock that picks today's run. */
   now?: () => Date;
 };
@@ -99,12 +108,19 @@ export function eastWestAtlasLine(r: EastWestResult): string {
  */
 export default function EastOrWest({
   deck,
-  eastWest,
+  eastWest: catalog,
   loadRecords,
   random,
   daily = false,
+  nearGreenwich = false,
   now,
 }: EastOrWestProps) {
+  // The deck this page deals from: the whole catalog, or near Greenwich only the photos close to it.
+  const eastWest = useMemo(
+    () => (nearGreenwich ? greenwichMap(catalog) : catalog),
+    [catalog, nearGreenwich],
+  );
+  const bestKey = nearGreenwich ? BEST_EW_GREENWICH_KEY : BEST_EAST_WEST_KEY;
   const [state, dispatch] = useReducer(eastWestReducer, initialEastWest);
   const [best, setBest] = useState(0);
   // The best before this run, so its end can say when it was beaten.
@@ -130,12 +146,12 @@ export default function EastOrWest({
       dispatch({ type: "start", order, from: ewDayResults(kept) });
       return;
     }
-    const stored = loadBestEastWest();
+    const stored = loadBestEastWest(bestKey);
     setBest(stored);
     setBestBeforeRun(stored);
     const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
     dispatch({ type: "start", order: dealEastWest(eastWest, seed) });
-  }, [eastWest, random, daily, now]);
+  }, [eastWest, random, daily, now, bestKey]);
 
   // The run is dealt in the browser after hydration, never at build time.
   useEffect(() => {
@@ -203,11 +219,11 @@ export default function EastOrWest({
         }
       } else if (after.phase === "answered" && after.results.at(-1)!.correct) {
         // Kept after every right call, so leaving mid-run keeps how far it got.
-        setBest(rememberEastWest(eastWestTotals(after.results).streak));
+        setBest(rememberEastWest(eastWestTotals(after.results).streak, bestKey));
       }
       dispatch(action);
     },
-    [state, record, eastWest, day],
+    [state, record, eastWest, day, bestKey],
   );
 
   // 1 and 2 make the call from the keyboard.
@@ -283,14 +299,27 @@ export default function EastOrWest({
           <p className="mt-1 text-sm text-chalk-dim">
             {day
               ? `East or west?, today's run (${day}): which side of Greenwich?`
-              : "East or west? Which side of Greenwich was it taken on?"}
+              : nearGreenwich
+                ? `East or west? near Greenwich: every photo is within ${GREENWICH_NEAR_DEG}° of the meridian.`
+                : "East or west? Which side of Greenwich was it taken on?"}
           </p>
-          <Link
-            href={daily ? "/east-or-west" : "/east-or-west/daily"}
-            className="mt-0.5 inline-block text-sm text-gold underline underline-offset-2 hover:brightness-110"
-          >
-            {daily ? "Free runs" : "Today's run"}
-          </Link>
+          <span className="mt-0.5 flex flex-wrap gap-x-3 text-sm">
+            {(daily || nearGreenwich
+              ? [["/east-or-west", "Free runs"]]
+              : [
+                  ["/east-or-west/daily", "Today's run"],
+                  ["/east-or-west/near-greenwich", "Near Greenwich"],
+                ]
+            ).map(([href, label]) => (
+              <Link
+                key={href}
+                href={href}
+                className="text-gold underline underline-offset-2 hover:brightness-110"
+              >
+                {label}
+              </Link>
+            ))}
+          </span>
         </div>
         <div className="flex shrink-0 items-start gap-3">
           <GamesMenu screen="east-or-west" streakHref="/streak" />

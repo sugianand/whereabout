@@ -17,6 +17,9 @@ import {
   rememberEastWest,
   type EastWestMap,
   type EastWestState,
+  BEST_EW_GREENWICH_KEY,
+  GREENWICH_NEAR_DEG,
+  greenwichMap,
   nearestMeridian,
 } from "./eastWest";
 import { fairCoinDeal } from "./hemisphere";
@@ -214,5 +217,33 @@ describe("nearestMeridian", () => {
 
   it("holds an out-of-range longitude to the 180th", () => {
     expect(nearestMeridian(190)).toEqual({ meridian: "antimeridian", deg: 0 });
+  });
+});
+
+describe("near Greenwich", () => {
+  it("keeps only the photos closer to the prime meridian than the bar", () => {
+    const map = {
+      madrid: { lng: -3.7, atlasLng: -8.6 },
+      lagos: { lng: 3.4, atlasLng: null },
+      edge: { lng: -GREENWICH_NEAR_DEG, atlasLng: 0 },
+      cairo: { lng: 31.2, atlasLng: 29 },
+      fiji: { lng: 178.4, atlasLng: -179 },
+    };
+    expect(Object.keys(greenwichMap(map)).sort()).toEqual(["lagos", "madrid"]);
+  });
+
+  it("leaves the catalog photos on both sides of Greenwich to deal", () => {
+    const near = greenwichMap(bundledEastWest);
+    const sides = new Set(Object.values(near).map((e) => meridianSideOf(e.lng)));
+    expect(sides).toEqual(new Set(["west", "east"]));
+    expect(dealEastWest(near, 1).length).toBeGreaterThan(1);
+  });
+
+  it("keeps its best apart from the free runs'", () => {
+    expect(rememberEastWest(3, BEST_EW_GREENWICH_KEY)).toBe(3);
+    expect(loadBestEastWest(BEST_EW_GREENWICH_KEY)).toBe(3);
+    expect(loadBestEastWest()).toBe(0);
+    expect(rememberEastWest(1)).toBe(1);
+    expect(loadBestEastWest(BEST_EW_GREENWICH_KEY)).toBe(3);
   });
 });

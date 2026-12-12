@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameRecord } from "@/lib/game/deck";
 import {
   BEST_EAST_WEST_KEY,
+  BEST_EW_GREENWICH_KEY,
   dealEastWest,
   judgeEastWest,
   meridianSideOf,
@@ -237,6 +238,50 @@ describe("EastOrWest, today's run", () => {
     expect(screen.getByRole("link", { name: "Today's run" })).toHaveAttribute(
       "href",
       "/east-or-west/daily",
+    );
+  });
+});
+
+describe("East or west? near Greenwich", () => {
+  it("deals only the photos near the prime meridian and keeps a best of its own", async () => {
+    const game = gameFor(RECORDS);
+    render(
+      <EastOrWest
+        deck={game.deck}
+        eastWest={MAP}
+        loadRecords={game.loadRecords}
+        random={() => 0}
+        nearGreenwich
+      />,
+    );
+    expect(
+      screen.getByText("East or west? near Greenwich: every photo is within 15° of the meridian."),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Free runs" })).toHaveAttribute(
+      "href",
+      "/east-or-west",
+    );
+    expect(screen.queryByRole("link", { name: "Near Greenwich" })).toBeNull();
+    const seen: string[] = [];
+    for (;;) {
+      const truth = await truthOnScreen();
+      seen.push(photoId()!);
+      fireEvent.click(screen.getByTestId(`ew-${truth}`));
+      fireEvent.click(within(card()).getByRole("button", { name: "Next photo" }));
+      if (screen.queryByText("You called every photo")) break;
+    }
+    // w1 (3.7° W), w2 (1.5° W) and e1 (2.4° E) are the only photos within 15° of Greenwich.
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((id) => ["w1", "w2", "e1"].includes(id))).toBe(true);
+    expect(localStorage.getItem(BEST_EW_GREENWICH_KEY)).toBe(String(seen.length));
+    expect(localStorage.getItem(BEST_EAST_WEST_KEY)).toBeNull();
+  });
+
+  it("is linked from the free runs", async () => {
+    setup();
+    expect(screen.getByRole("link", { name: "Near Greenwich" })).toHaveAttribute(
+      "href",
+      "/east-or-west/near-greenwich",
     );
   });
 });

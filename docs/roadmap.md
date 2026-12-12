@@ -1413,9 +1413,12 @@ friend's challenge. Still the static site with no accounts.
   (`nearestMeridian` measures in degrees of longitude, since the deck keeps no pin latitude to
   turn them into kilometres; under `MERIDIAN_SLIP_DEG` (5°) is a slip. Unit tests for the nearer
   line and its distance; component tests for both words at each line)
-- [ ] Web: East or west? near Greenwich: a run dealt only from photos within 15° of the prime
+- [x] Web: East or west? near Greenwich: a run dealt only from photos within 15° of the prime
   meridian, Western Europe and West Africa, where the side is hardest to tell, its best kept apart
-  from the free runs'
+  from the free runs' (`greenwichMap` keeps the photos under `GREENWICH_NEAR_DEG`;
+  `BEST_EW_GREENWICH_KEY`; `/east-or-west/near-greenwich`, linked from the free runs. Unit tests
+  for the deck, both sides left in the catalog's and the separate best; component and e2e tests
+  for the deal, the best and the links; axe on the page)
 - [ ] Web: your sense of the meridian on Your map: each side called right beside Atlas, from every
   East or west? call, free or today's, and which way your misses lean
 - [ ] Web: East or west? stamp for more sides called right than Atlas over at least 40 photos,
