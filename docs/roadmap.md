@@ -1392,7 +1392,11 @@ accounts.
   call is a miss (`ewResume`). Unit tests for the deal, the resume, the stored shape and the share;
   component tests for a reload, the miss, a finished day, a forged day and a cleared one; e2e on
   desktop and phone; axe on its first screen)
-- [ ] Web: today's East or west? on Today, set against Atlas for a Beat Atlas stamp
+- [x] Web: today's East or west? on Today, set against Atlas for a Beat Atlas stamp (`ewDayRun`
+  reads a kept day's streak, Atlas's tally and how it ended from its calls, judged again. Today
+  lists it from 2026-12-13 as a streak game, called against Atlas when it pinned every photo shown,
+  which adds a Beat Atlas stamp. Unit tests for Today's reading of it; Today's and Stamps' e2e full
+  days seed it)
 - [x] Web: East or west? stamp: Meridian walker for 15 sides called right in a row in one run
   (`eastWestStamps` reads the free runs' best through `loadEastWestSources`; today's runs join it
   when they land. The group links to the game. Unit tests for the stamp, its progress and its

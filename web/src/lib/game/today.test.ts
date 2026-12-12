@@ -26,6 +26,7 @@ import { rememberNextDoorDay, type NextDoorDayTap } from "./nextDoorDaily";
 import { rememberSeaDay, type SeaDayCall } from "./seaDaily";
 import { rememberEquatorDay, type EquatorDayCall } from "./equatorDaily";
 import { rememberHemiDay, type HemiDayCall } from "./hemiDaily";
+import { rememberEwDay, type EwDayCall } from "./ewDaily";
 import { secondRound } from "./secondOpinion";
 import type { PbpResult } from "./photoByPhoto";
 import { hotAtlas, hotPin, hotRound } from "./hotCold";
@@ -506,6 +507,17 @@ const HEMI_GAME: HemiDayCall[] = [
   { id: "h3", picked: "north", lat: -33, atlasLat: -30 },
 ];
 
+/**
+ * A whole East or west? day: three western photos called right, then an eastern one called west;
+ * Atlas's pin is on the right side of all four but the second.
+ */
+const EW_GAME: EwDayCall[] = [
+  { id: "w0", picked: "west", lng: -74, atlasLng: -70 },
+  { id: "w1", picked: "west", lng: -9.1, atlasLng: 2.3 },
+  { id: "w2", picked: "west", lng: -46.6, atlasLng: -43 },
+  { id: "w3", picked: "west", lng: 2.4, atlasLng: 2.2 },
+];
+
 /** Finish one game joined later on `day`, as it writes its own store. */
 const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   "line-up": (day) => rememberLineDay(day, { results: Array<RowResult>(5).fill(ROW) }),
@@ -537,6 +549,7 @@ const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   "to-the-sea": (day) => rememberSeaDay(day, SEA_GAME),
   equator: (day) => rememberEquatorDay(day, EQUATOR_GAME),
   "north-or-south": (day) => rememberHemiDay(day, HEMI_GAME, 40),
+  "east-or-west": (day) => rememberEwDay(day, EW_GAME, 40),
 };
 
 /** Every daily game finished on `day` but `except`, each as it writes its own store. */
@@ -1318,6 +1331,55 @@ describe("today's North or south? on Today", () => {
 
   it("has a Beat Atlas game of its own", () => {
     expect(VERSUS_GAMES.some((g) => g.id === "north-or-south")).toBe(true);
+  });
+});
+
+describe("today's East or west? on Today", () => {
+  const DAY_IN = "2026-12-13";
+  const AT = new Date(`${DAY_IN}T12:00:00Z`);
+  const game = () => todayGames(DAY_IN, IDS, AT).find((g) => g.id === "east-or-west")!;
+
+  it("reads the run from its kept calls, and calls it against Atlas's pins", () => {
+    expect(todayGames("2026-12-12", IDS, AT).some((g) => g.id === "east-or-west")).toBe(false);
+    expect(game()).toMatchObject({
+      status: "new",
+      line: "Not started",
+      href: "/east-or-west/daily",
+    });
+    rememberEwDay(DAY_IN, EW_GAME.slice(0, 2), 40);
+    expect(game()).toMatchObject({
+      status: "going",
+      line: "2 photos in a row so far",
+      atlas: "1 of 2",
+      versus: null,
+    });
+    // Three right and the miss: four photos, every one pinned by Atlas too.
+    finishJoined["east-or-west"]!(DAY_IN);
+    expect(game()).toMatchObject({
+      status: "done",
+      line: "3 photos in a row",
+      atlas: "3 of 4",
+      versus: { you: 3, atlas: 3, unit: "right", call: "level" },
+    });
+  });
+
+  it("finishes a run that called every photo dealt", () => {
+    rememberEwDay(DAY_IN, EW_GAME.slice(0, 3), 3);
+    expect(game()).toMatchObject({ status: "done", line: "3 photos in a row, every photo" });
+  });
+
+  it("judges the kept calls again, so a stored side can't lift the streak", () => {
+    rememberEwDay(DAY_IN, [{ ...EW_GAME[0], lng: 74 }], 40);
+    expect(game()).toMatchObject({ status: "done", line: "0 photos in a row" });
+  });
+
+  it("sets no score against Atlas's when it didn't pin a photo", () => {
+    rememberEwDay(DAY_IN, [{ ...EW_GAME[0], atlasLng: null }, ...EW_GAME.slice(1)], 40);
+    expect(game()).toMatchObject({ status: "done", atlas: "2 of 3", versus: null });
+  });
+
+  it("has a Beat Atlas game of its own", () => {
+    expect(VERSUS_GAMES.some((g) => g.id === "east-or-west")).toBe(true);
   });
 });
 

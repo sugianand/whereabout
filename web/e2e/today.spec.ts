@@ -311,6 +311,12 @@ test("full days count up on a calendar that fits the screen", async ({ page }) =
         calls: [{ id: "h0", picked: "north", lat: -33, atlasLat: -30 }],
         dealt: 40,
       });
+      // And East or west? from 2026-12-13 on: a run ended at its first photo, a western one
+      // called east.
+      keep("whereabout:east-west-daily", {
+        calls: [{ id: "w0", picked: "east", lng: -74, atlasLng: -70 }],
+        dealt: 40,
+      });
     },
     { full: [before(1), before(2)], partly: before(3) },
   );

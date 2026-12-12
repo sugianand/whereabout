@@ -494,8 +494,9 @@ side, and photos within 1° of Greenwich or the 180th meridian are left out. The
 longitude, Atlas's call from its own pin, and a strip from the 180th meridian round to the 180th
 with the photo marked above and Atlas's pin below. Stamps has an East or west? group:
 *Meridian walker* for 15 sides called right in a row in one run.
-**Today's run** (at `/east-or-west/daily`) deals everyone the same photos on the same UTC day, one
-try a day, kept through a reload the same way as North or south?'s: each call with the two
+**Today's run** (at `/east-or-west/daily`, on Today from 2026-12-13 and set against Atlas when it
+pinned every photo you were shown, which adds a Beat Atlas stamp) deals everyone the same photos on
+the same UTC day, one try a day, kept through a reload the same way as North or south?'s: each call with the two
 longitudes it was judged on, judged again on reload. The share line is your streak as squares and
 Atlas's tally, naming no place or side.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to

@@ -208,6 +208,7 @@ describe("readStamps", () => {
       "beat-atlas-to-the-sea",
       "beat-atlas-equator",
       "beat-atlas-north-or-south",
+      "beat-atlas-east-or-west",
       "road-reader",
       "climate-reader",
       "ground-reader",

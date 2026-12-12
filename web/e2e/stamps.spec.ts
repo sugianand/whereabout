@@ -232,6 +232,12 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
         calls: [{ id: "h0", picked: "north", lat: -33, atlasLat: -30 }],
         dealt: 40,
       });
+      // And East or west? from 2026-12-13 on: a run ended at its first photo, a western one
+      // called east, which Atlas called right, so no Beat Atlas stamp.
+      keep("whereabout:east-west-daily", {
+        calls: [{ id: "w0", picked: "east", lng: -74, atlasLng: -70 }],
+        dealt: 40,
+      });
     },
     { played: [pin("p1", "AU", 900), pin("p2", "NZ", 120), pin("p3", "PF", 3000)], day: yesterday },
   );
