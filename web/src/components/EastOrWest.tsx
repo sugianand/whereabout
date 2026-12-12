@@ -38,6 +38,7 @@ import {
   rememberEwDay,
 } from "@/lib/game/ewDaily";
 import { formatLongitude } from "@/lib/game/lineUp";
+import { keepMeridianCall } from "@/lib/game/meridianSense";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 
 import ControlsHelp from "./ControlsHelp";
@@ -208,6 +209,8 @@ export default function EastOrWest({
       if (!entry) return;
       const action = { type: "picked", side, entry } as const;
       const after = eastWestReducer(state, action);
+      // Every call feeds Your sense of the meridian on Your map, kept once as it is made.
+      if (after.phase === "answered") keepMeridianCall(after.results.at(-1)!);
       if (day) {
         // Today's run keeps every call the moment it is made, the miss that ends it too.
         if (after.phase === "answered") {

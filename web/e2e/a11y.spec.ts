@@ -367,6 +367,17 @@ for (const colorScheme of ["dark", "light"] as const) {
       await expectAccessible(page, "your sense of the hemispheres");
     });
 
+    // Your sense of the meridian on Your map after one East or west? call.
+    test("your sense of the meridian passes axe after an East or west? call", async ({ page }) => {
+      await page.goto("./east-or-west");
+      await expect(page.getByTestId("ew-west")).toBeEnabled();
+      await page.keyboard.press("1");
+      await expect(page.getByRole("button", { name: /Next photo|Start a new run/ })).toBeVisible();
+      await page.goto("./map");
+      await expect(page.getByTestId("meridian-sense-line")).toBeVisible();
+      await expectAccessible(page, "your sense of the meridian");
+    });
+
     // Push your luck's names screen, then its answer over the globe after a banked continent.
     test("push your luck passes axe on its names, its answer and When to stop", async ({
       page,

@@ -9,6 +9,7 @@ import HemiSense from "@/components/HemiSense";
 import HedgeOdds from "@/components/HedgeOdds";
 import HeadToHeadLog from "@/components/HeadToHeadLog";
 import MatchMixUps from "@/components/MatchMixUps";
+import MeridianSense from "@/components/MeridianSense";
 import LatSense from "@/components/LatSense";
 import LuckStops from "@/components/LuckStops";
 import MixUps from "@/components/MixUps";
@@ -90,6 +91,7 @@ export default function YourMapPage() {
       <SeaSense counts={seaBandCounts(bundledSea)} />
       <LatSense counts={latBandCounts(bundledEquator)} />
       <HemiSense />
+      <MeridianSense />
       <HeadToHeadLog />
     </main>
   );

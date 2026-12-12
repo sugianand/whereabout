@@ -1419,8 +1419,16 @@ friend's challenge. Still the static site with no accounts.
   `BEST_EW_GREENWICH_KEY`; `/east-or-west/near-greenwich`, linked from the free runs. Unit tests
   for the deck, both sides left in the catalog's and the separate best; component and e2e tests
   for the deal, the best and the links; axe on the page)
-- [ ] Web: your sense of the meridian on Your map: each side called right beside Atlas, from every
+- [x] Web: your sense of the meridian on Your map: each side called right beside Atlas, from every
   East or west? call, free or today's, and which way your misses lean
+  (`web/src/lib/game/meridianSense.ts`: every call, free, near Greenwich or today's, is kept once
+  as it is made, as three side numbers (the photo's, yours, Atlas's pin's or null), newest 400;
+  never a photo, a place or a longitude. `MeridianSense` on Your map sets each side's right calls
+  beside Atlas's, says who tells east from west better on the photos Atlas pinned, and which way
+  the misses lean, reading them with latitude's tallies. Unit tests for the log, the sides, the
+  lean and the verdict; component tests for an empty log, junk, a full read and a missing side;
+  e2e on desktop and phone plays a run and reads it back on Your map, once, after a reload; axe on
+  the section)
 - [ ] Web: East or west? stamp for more sides called right than Atlas over at least 40 photos,
   from your sense of the meridian's totals
 - [ ] Web: challenge a friend to East or west?: the same deal by link, the sender's run shown
