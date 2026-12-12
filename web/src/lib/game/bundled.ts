@@ -14,6 +14,7 @@ import { kmToSea, type Coastline } from "@/lib/seaDistance";
 
 import { continentMap } from "./clueMix";
 import { buildDeck, gameRecords } from "./deck";
+import { eastWestMap } from "./eastWest";
 import { equatorMap } from "./equator";
 import { hemisphereMap } from "./hemisphere";
 import { fooledIds } from "./fooledAtlas";
@@ -190,5 +191,17 @@ export const bundledHemisphere = hemisphereMap(
     id: r.photo.id,
     lat: r.photo.lat,
     atlasLat: r.atlas ? r.atlas.lat : null,
+  })),
+);
+
+/**
+ * The photos East or west? can deal, each with its longitude and Atlas's pin's (`eastWestMap`);
+ * photos within a degree of Greenwich or the 180th meridian are left out.
+ */
+export const bundledEastWest = eastWestMap(
+  bundledRecords.map((r) => ({
+    id: r.photo.id,
+    lng: r.photo.lng,
+    atlasLng: r.atlas ? r.atlas.lng : null,
   })),
 );

@@ -1358,6 +1358,29 @@ static site with no accounts.
   `HEMI_SLIP_DEG` (5°) from the line is a slip, any further a wild miss, in the player's units.
   Unit tests for the distance; component tests for both words in km and miles)
 
+## Milestone 42 — East or west?
+
+North or south?'s twin along the other axis: call which side of the prime meridian a photo was
+taken on. The Americas against the rest is easy; Spain, Britain, Ghana and Morocco west of
+Greenwich while France and Nigeria sit east are what end a run. Still the static site with no
+accounts.
+
+- [x] Web: East or west?'s rules: a fair deal and a run that ends at the first miss
+  (`web/src/lib/game/eastWest.ts`: `eastWestMap` leaves out photos within a degree of Greenwich
+  or the 180th meridian; `dealEastWest` flips the same fair coin as North or south?, now shared as
+  `fairCoinDeal`, so a catalog two thirds east pays nothing to a player who always says east;
+  `eastWestReducer` plays on while calls are right, Atlas calls the side its pin is on, and the
+  best run is kept in the browser. `bundledEastWest` is the deck. Unit tests for the deck, both
+  meridians' margins, the coin's fairness on a lopsided deck, the run, Atlas's call and the best)
+- [ ] Web: East or west?: one photo at a time at `/east-or-west`, West or East by tap or 1 and 2,
+  the answer giving the longitude, the side and Atlas's call from its pin, a miss ending the run;
+  the best in the Games menu. Component and e2e tests on desktop and phone; axe on its first screen
+- [ ] Web: East or west?'s answer draws a strip from the 180th meridian round to the 180th with
+  Greenwich lit, the photo marked above and Atlas's pin below, so a near miss reads at a glance
+- [ ] Web: today's East or west?: the same photos for everyone each UTC day, one try, kept through
+  a reload, a share line of squares spoiling no place, listed on Today against Atlas
+- [ ] Web: East or west? stamp: Meridian walker for 15 sides called right in a row in one run
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

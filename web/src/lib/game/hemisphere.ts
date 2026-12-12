@@ -97,11 +97,22 @@ export function dealHemisphere(map: HemisphereMap, seed: number): string[] {
       (seed + i * 0x9e3779b9) >>> 0,
     ),
   );
-  if (piles.some((p) => p.length === 0)) return [];
+  return fairCoinDeal(piles, seed);
+}
+
+/**
+ * Deal from two already shuffled piles by a fair coin seeded from `seed`, one photo per flip,
+ * until the coin lands on an empty pile. Empty when either pile starts empty. Shared by the
+ * two-sided streak games (North or south?, East or west?) so a lopsided catalog never pays a
+ * player who always calls the bigger side. The piles are not changed.
+ */
+export function fairCoinDeal(piles: readonly (readonly string[])[], seed: number): string[] {
+  if (piles.length !== 2 || piles.some((p) => p.length === 0)) return [];
+  const left = piles.map((p) => [...p]);
   const coin = mulberry32((seed ^ 0x27d4eb2f) >>> 0);
   const out: string[] = [];
   for (;;) {
-    const pile = piles[coin() < 0.5 ? 0 : 1];
+    const pile = left[coin() < 0.5 ? 0 : 1];
     if (pile.length === 0) return out;
     out.push(pile.shift()!);
   }

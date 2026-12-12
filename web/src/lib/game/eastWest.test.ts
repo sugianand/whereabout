@@ -1,0 +1,178 @@
+import { afterEach, describe, expect, it } from "vitest";
+
+import { bundledById, bundledEastWest } from "./bundled";
+import {
+  BEST_EAST_WEST_KEY,
+  MERIDIAN_MARGIN_DEG,
+  dealEastWest,
+  eastWestMap,
+  eastWestOver,
+  eastWestReducer,
+  eastWestTotals,
+  initialEastWest,
+  judgeEastWest,
+  loadBestEastWest,
+  meridianSideOf,
+  rememberEastWest,
+  type EastWestMap,
+  type EastWestState,
+} from "./eastWest";
+import { fairCoinDeal } from "./hemisphere";
+
+/** A deck with `west` photos west of Greenwich and `east` east of it. */
+function deck(west: number, east: number, atlasLng: number | null = 10): EastWestMap {
+  return Object.fromEntries([
+    ...Array.from({ length: west }, (_, i) => [`w${i}`, { lng: -10 - (i % 160), atlasLng }]),
+    ...Array.from({ length: east }, (_, i) => [`e${i}`, { lng: 10 + (i % 160), atlasLng }]),
+  ]);
+}
+
+afterEach(() => localStorage.clear());
+
+const resultsOf = (state: EastWestState) => ("results" in state ? state.results : []);
+
+describe("meridianSideOf", () => {
+  it("calls Greenwich itself east and everything west of it west", () => {
+    expect(meridianSideOf(0)).toBe("east");
+    expect(meridianSideOf(2.35)).toBe("east");
+    expect(meridianSideOf(-0.1)).toBe("west");
+    expect(meridianSideOf(-74)).toBe("west");
+    expect(meridianSideOf(179.9)).toBe("east");
+    expect(meridianSideOf(-179.9)).toBe("west");
+  });
+});
+
+describe("eastWestMap", () => {
+  it("leaves out photos near either meridian or with no real longitude, and rounds to a tenth", () => {
+    const map = eastWestMap([
+      { id: "greenwich", lng: -MERIDIAN_MARGIN_DEG + 0.1, atlasLng: 5 },
+      { id: "edge", lng: MERIDIAN_MARGIN_DEG, atlasLng: 5 },
+      { id: "fiji", lng: 179.5, atlasLng: 5 },
+      { id: "samoaEdge", lng: -(180 - MERIDIAN_MARGIN_DEG), atlasLng: 5 },
+      { id: "bad", lng: Number.NaN, atlasLng: 5 },
+      { id: "off", lng: 200, atlasLng: 5 },
+      { id: "ok", lng: -3.703_8, atlasLng: 2.352_2 },
+      { id: "unpinned", lng: 151.21, atlasLng: null },
+      { id: "badPin", lng: -70, atlasLng: Number.NEGATIVE_INFINITY },
+    ]);
+    expect(map).toEqual({
+      ok: { lng: -3.7, atlasLng: 2.4 },
+      unpinned: { lng: 151.2, atlasLng: null },
+      badPin: { lng: -70, atlasLng: null },
+    });
+  });
+
+  it("finds photos on both sides of Greenwich in the bundled catalog", () => {
+    const ids = Object.keys(bundledEastWest);
+    for (const id of ids) {
+      expect(bundledEastWest[id].lng).toBeCloseTo(bundledById.get(id)!.photo.lng, 1);
+    }
+    const west = ids.filter((id) => bundledEastWest[id].lng < 0).length;
+    expect(west).toBeGreaterThan(10);
+    expect(ids.length - west).toBeGreaterThan(10);
+  });
+});
+
+describe("fairCoinDeal", () => {
+  it("leaves the piles it is given untouched", () => {
+    const piles = [["a", "b"], ["c"]];
+    fairCoinDeal(piles, 3);
+    expect(piles).toEqual([["a", "b"], ["c"]]);
+  });
+});
+
+describe("dealEastWest", () => {
+  it("is pure in the seed and never deals a photo twice", () => {
+    const map = deck(30, 30);
+    const a = dealEastWest(map, 7);
+    expect(dealEastWest(map, 7)).toEqual(a);
+    expect(new Set(a).size).toBe(a.length);
+    expect(a.length).toBeGreaterThan(0);
+  });
+
+  it("flips a fair coin for each photo's side, however lopsided the deck", () => {
+    // Two east photos to every west one, as the catalog leans, still deals about half west.
+    const map = deck(300, 600);
+    let west = 0;
+    let dealt = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const run = dealEastWest(map, seed);
+      dealt += run.length;
+      west += run.filter((id) => id.startsWith("w")).length;
+    }
+    expect(west / dealt).toBeGreaterThan(0.4);
+    expect(west / dealt).toBeLessThan(0.6);
+  });
+
+  it("deals nothing when one side has no photos to call", () => {
+    expect(dealEastWest(deck(20, 0), 1)).toEqual([]);
+    expect(dealEastWest(deck(0, 20), 1)).toEqual([]);
+    expect(dealEastWest({}, 1)).toEqual([]);
+  });
+});
+
+describe("the run", () => {
+  const map = deck(3, 3);
+  const order = ["w0", "e0", "w1"];
+  const start = () => eastWestReducer(initialEastWest, { type: "start", order });
+  const pick = (state: EastWestState, side: "west" | "east") =>
+    eastWestReducer(state, { type: "picked", side, entry: map[order[resultsOf(state).length]] });
+
+  it("plays on after each right call and clears the deck when every call is right", () => {
+    let state = start();
+    for (const side of ["west", "east", "west"] as const) {
+      state = pick(state, side);
+      expect(state.phase).toBe("answered");
+      expect(eastWestOver(state)).toBe(false);
+      state = eastWestReducer(state, { type: "next" });
+    }
+    expect(state.phase).toBe("cleared");
+    expect(eastWestOver(state)).toBe(true);
+    expect(eastWestTotals(resultsOf(state)).streak).toBe(3);
+  });
+
+  it("ends the run at the first miss, and ignores a call or a next after it", () => {
+    let state = pick(start(), "west");
+    state = eastWestReducer(state, { type: "next" });
+    state = pick(state, "west");
+    expect(eastWestOver(state)).toBe(true);
+    expect(eastWestReducer(state, { type: "next" })).toBe(state);
+    expect(pick(state, "east")).toBe(state);
+    expect(eastWestTotals(resultsOf(state)).streak).toBe(1);
+  });
+
+  it("starts an empty deck already over", () => {
+    const state = eastWestReducer(initialEastWest, { type: "start", order: [] });
+    expect(eastWestOver(state)).toBe(true);
+  });
+});
+
+describe("Atlas's call", () => {
+  it("is the side its pin is on, and counts only the photos it pinned", () => {
+    const right = judgeEastWest("a", "west", { lng: -3.7, atlasLng: -8.6 });
+    const wrong = judgeEastWest("b", "east", { lng: -1.5, atlasLng: 2.3 });
+    const sat = judgeEastWest("c", "east", { lng: 30, atlasLng: null });
+    expect(right.atlas).toBe("west");
+    expect(wrong.atlas).toBe("east");
+    expect(wrong.truth).toBe("west");
+    expect(sat.atlas).toBeNull();
+    expect(eastWestTotals([right, wrong, sat])).toEqual({
+      streak: 2,
+      atlasRight: 1,
+      atlasPlayed: 2,
+    });
+  });
+});
+
+describe("the best run", () => {
+  it("keeps only a longer run, and reads junk as no best", () => {
+    expect(loadBestEastWest()).toBe(0);
+    expect(rememberEastWest(4)).toBe(4);
+    expect(rememberEastWest(2)).toBe(4);
+    expect(loadBestEastWest()).toBe(4);
+    localStorage.setItem(BEST_EAST_WEST_KEY, '"lots"');
+    expect(loadBestEastWest()).toBe(0);
+    localStorage.setItem(BEST_EAST_WEST_KEY, "{");
+    expect(loadBestEastWest()).toBe(0);
+  });
+});
