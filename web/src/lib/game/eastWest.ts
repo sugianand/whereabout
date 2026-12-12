@@ -130,7 +130,8 @@ export type EastWestState =
   | (Run & { phase: "cleared" });
 
 export type EastWestAction =
-  | { type: "start"; order: readonly string[] }
+  /** `from`: calls already made on `order` (today's run picking up after a reload). */
+  | { type: "start"; order: readonly string[]; from?: readonly EastWestResult[] }
   | { type: "picked"; side: MeridianSide; entry: EastWestEntry }
   | { type: "next" };
 
@@ -138,10 +139,12 @@ export const initialEastWest: EastWestState = { phase: "idle" };
 
 export function eastWestReducer(state: EastWestState, action: EastWestAction): EastWestState {
   switch (action.type) {
-    case "start":
-      return action.order.length === 0
-        ? { phase: "cleared", order: [], results: [] }
-        : { phase: "picking", order: action.order, results: [] };
+    case "start": {
+      const results = action.from ?? [];
+      return results.length >= action.order.length
+        ? { phase: "cleared", order: action.order, results }
+        : { phase: "picking", order: action.order, results };
+    }
     case "picked": {
       if (state.phase !== "picking") return state;
       const result = judgeEastWest(state.order[state.results.length], action.side, action.entry);

@@ -10,6 +10,7 @@ import {
   type EastWestMap,
   type MeridianSide,
 } from "@/lib/game/eastWest";
+import { EW_DAILY_KEY, dailyEwOrder, ewCall } from "@/lib/game/ewDaily";
 import type { CatalogPhoto } from "@/lib/game/types";
 import { gameFor } from "@/test/deck";
 
@@ -130,6 +131,113 @@ describe("EastOrWest", () => {
       await screen.findByRole("heading", { name: "No photos to play yet" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Play again" })).toBeNull();
+  });
+});
+
+describe("EastOrWest, today's run", () => {
+  const DAY = "2026-12-12";
+  const now = () => new Date(`${DAY}T18:48:00Z`);
+  const order = dailyEwOrder(MAP, DAY);
+  const daySide = (n: number) => meridianSideOf(MAP[order[n]].lng);
+  const kept = () => JSON.parse(localStorage.getItem(EW_DAILY_KEY)!)[DAY];
+
+  function play() {
+    const game = gameFor(RECORDS);
+    return render(
+      <EastOrWest deck={game.deck} eastWest={MAP} loadRecords={game.loadRecords} daily now={now} />,
+    );
+  }
+
+  it("deals the day's photos, picks the run back up after a reload, and ends on a miss", async () => {
+    expect(order.length).toBeGreaterThanOrEqual(2);
+    const first = play();
+    await truthOnScreen();
+    expect(photoId()).toBe(order[0]);
+    expect(screen.getByText(/today's run \(2026-12-12\)/)).toBeInTheDocument();
+    expect(screen.queryByText("Best")).toBeNull();
+    expect(screen.getByRole("link", { name: "Free runs" })).toHaveAttribute(
+      "href",
+      "/east-or-west",
+    );
+    fireEvent.click(screen.getByTestId(`ew-${daySide(0)}`));
+    await screen.findByRole("button", { name: "Next photo" });
+    expect(kept().calls).toEqual([ewCall(order[0], daySide(0), MAP[order[0]])]);
+    first.unmount();
+
+    // A reload carries on at the next photo, with the streak so far: no fresh start.
+    play();
+    await truthOnScreen();
+    expect(photoId()).toBe(order[1]);
+    expect(streak()).toHaveTextContent("1");
+
+    fireEvent.click(screen.getByTestId(`ew-${other(daySide(1))}`));
+    expect(within(card()).getByRole("heading")).toHaveTextContent("Wrong");
+    expect(card()).toHaveTextContent("Today's run is over: 1 in a row.");
+    expect(within(card()).queryByRole("button", { name: "Start a new run" })).toBeNull();
+    expect(within(card()).getByRole("link", { name: "Play a free run" })).toHaveAttribute(
+      "href",
+      "/east-or-west",
+    );
+    expect(kept().calls).toHaveLength(2);
+    // Today's run never touches the free runs' best.
+    expect(localStorage.getItem(BEST_EAST_WEST_KEY)).toBeNull();
+
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    fireEvent.click(within(card()).getByRole("button", { name: "Share today's run" }));
+    expect(await within(card()).findByText("Result copied. Paste it anywhere.")).toBeVisible();
+    const text = writeText.mock.calls[0][0] as string;
+    expect(text).toMatch(/^Whereabout · East or west\? · 2026-12-12\n🧭 1 photo in a row\n🟩🟥\n/);
+    for (const r of RECORDS) {
+      expect(text).not.toContain(r.photo.id);
+      expect(text).not.toContain(r.photo.place);
+    }
+  });
+
+  it("shows the day's result instead of dealing it again once it has ended", async () => {
+    const calls = [ewCall(order[0], daySide(0), MAP[order[0]])];
+    calls.push(ewCall(order[1], other(daySide(1)), MAP[order[1]]));
+    localStorage.setItem(EW_DAILY_KEY, JSON.stringify({ [DAY]: { calls } }));
+    play();
+    expect(await screen.findByRole("heading", { name: "1 in a row" })).toBeInTheDocument();
+    expect(
+      screen.getByText(/That's today's run played\..*The next run is dealt in 5h 12m\./),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Share today's run" })).toHaveFocus();
+    expect(screen.queryByTestId("ew-west")).toBeNull();
+  });
+
+  it("starts the day afresh when the kept calls aren't the day's own", async () => {
+    const forged = { ...ewCall(order[0], daySide(0), MAP[order[0]]), lng: 0.5 };
+    localStorage.setItem(EW_DAILY_KEY, JSON.stringify({ [DAY]: { calls: [forged] } }));
+    play();
+    await truthOnScreen();
+    expect(photoId()).toBe(order[0]);
+    expect(streak()).toHaveTextContent("0");
+  });
+
+  it("calls every photo the day deals, then shows the day as cleared", async () => {
+    play();
+    for (let n = 0; n < order.length; n++) {
+      await waitFor(() => expect(photoId()).toBe(order[n]));
+      await truthOnScreen();
+      fireEvent.click(screen.getByTestId(`ew-${daySide(n)}`));
+      fireEvent.click(await screen.findByRole("button", { name: "Next photo" }));
+    }
+    expect(
+      await screen.findByRole("heading", { name: "You called every photo" }),
+    ).toBeInTheDocument();
+    expect(kept().calls).toHaveLength(order.length);
+  });
+
+  it("links the free runs to today's run", async () => {
+    setup();
+    await truthOnScreen();
+    expect(screen.getByRole("link", { name: "Today's run" })).toHaveAttribute(
+      "href",
+      "/east-or-west/daily",
+    );
   });
 });
 

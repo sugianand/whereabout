@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { isShortcut } from "@/lib/controls";
+import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import {
   MERIDIAN_SIDES,
@@ -20,10 +21,21 @@ import {
   type EastWestResult,
   type MeridianSide,
 } from "@/lib/game/eastWest";
+import {
+  dailyEwOrder,
+  ewCall,
+  ewDailyShare,
+  ewDayEnded,
+  ewDayResults,
+  ewResume,
+  loadEwDay,
+  rememberEwDay,
+} from "@/lib/game/ewDaily";
 import { formatLongitude } from "@/lib/game/lineUp";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 
 import ControlsHelp from "./ControlsHelp";
+import { DailyRunResult, ShareDay } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
 
 type EastOrWestProps = {
@@ -34,7 +46,20 @@ type EastOrWestProps = {
   loadRecords?: (ids: string[]) => Promise<GameRecord[]>;
   /** For tests: the randomness that picks each run's seed. */
   random?: () => number;
+  /**
+   * Today's run (src/lib/game/ewDaily.ts): dealt from the UTC date, one try a day, each call kept
+   * so a reload picks up at the next photo. It never touches the free runs' best.
+   */
+  daily?: boolean;
+  /** For tests: the clock that picks today's run. */
+  now?: () => Date;
 };
+
+/** Today's run once it has ended: its calls, and how it ended. */
+interface EwDayOver {
+  results: readonly EastWestResult[];
+  ended: "miss" | "cleared";
+}
 
 /** 1 calls west and 2 east, in the order the buttons show them: west on the left, as on a map. */
 const KEY_SIDE: Record<string, MeridianSide> = Object.fromEntries(
@@ -61,21 +86,45 @@ export function eastWestAtlasLine(r: EastWestResult): string {
  * meridian by tapping a side or pressing 1 or 2. A run plays on while the calls are right and ends
  * at the first miss; the best run is kept in this browser.
  */
-export default function EastOrWest({ deck, eastWest, loadRecords, random }: EastOrWestProps) {
+export default function EastOrWest({
+  deck,
+  eastWest,
+  loadRecords,
+  random,
+  daily = false,
+  now,
+}: EastOrWestProps) {
   const [state, dispatch] = useReducer(eastWestReducer, initialEastWest);
   const [best, setBest] = useState(0);
   // The best before this run, so its end can say when it was beaten.
   const [bestBeforeRun, setBestBeforeRun] = useState(0);
   const [records, setRecords] = useState<ReadonlyMap<string, GameRecord>>(() => new Map());
   const [error, setError] = useState<string | null>(null);
+  // Today's run: the day it was dealt for (kept when the clock passes midnight mid-run) and,
+  // once it has ended, how it went, which shows instead of the game.
+  const [day, setDay] = useState<string | null>(null);
+  const [dayOver, setDayOver] = useState<EwDayOver | null>(null);
 
   const start = useCallback(() => {
+    if (daily) {
+      const today = runToday(now?.());
+      const order = dailyEwOrder(eastWest, today);
+      const kept = ewResume(order, loadEwDay(today)?.calls, eastWest);
+      const ended = ewDayEnded(kept, order);
+      setDay(today);
+      if (ended) {
+        setDayOver({ results: ewDayResults(kept), ended });
+        return;
+      }
+      dispatch({ type: "start", order, from: ewDayResults(kept) });
+      return;
+    }
     const stored = loadBestEastWest();
     setBest(stored);
     setBestBeforeRun(stored);
     const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
     dispatch({ type: "start", order: dealEastWest(eastWest, seed) });
-  }, [eastWest, random]);
+  }, [eastWest, random, daily, now]);
 
   // The run is dealt in the browser after hydration, never at build time.
   useEffect(() => {
@@ -132,13 +181,22 @@ export default function EastOrWest({ deck, eastWest, loadRecords, random }: East
       if (!entry) return;
       const action = { type: "picked", side, entry } as const;
       const after = eastWestReducer(state, action);
-      // Kept after every right call, so leaving mid-run keeps how far it got.
-      if (after.phase === "answered" && after.results.at(-1)!.correct) {
+      if (day) {
+        // Today's run keeps every call the moment it is made, the miss that ends it too.
+        if (after.phase === "answered") {
+          rememberEwDay(
+            day,
+            after.results.map((r) => ewCall(r.id, r.picked, { lng: r.lng, atlasLng: r.atlasLng })),
+            after.order.length,
+          );
+        }
+      } else if (after.phase === "answered" && after.results.at(-1)!.correct) {
+        // Kept after every right call, so leaving mid-run keeps how far it got.
         setBest(rememberEastWest(eastWestTotals(after.results).streak));
       }
       dispatch(action);
     },
-    [state, record, eastWest],
+    [state, record, eastWest, day],
   );
 
   // 1 and 2 make the call from the keyboard.
@@ -153,6 +211,11 @@ export default function EastOrWest({ deck, eastWest, loadRecords, random }: East
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [ready, choose]);
+
+  if (day && dayOver) return <EwDayResult day={day} over={dayOver} now={now} />;
+  if (day && state.phase === "cleared" && state.order.length > 0) {
+    return <EwDayResult day={day} over={{ results: state.results, ended: "cleared" }} now={now} />;
+  }
 
   if (state.phase === "cleared") {
     const none = state.order.length === 0;
@@ -207,8 +270,16 @@ export default function EastOrWest({ deck, eastWest, loadRecords, random }: East
             Whereabout
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
-            East or west? Which side of Greenwich was it taken on?
+            {day
+              ? `East or west?, today's run (${day}): which side of Greenwich?`
+              : "East or west? Which side of Greenwich was it taken on?"}
           </p>
+          <Link
+            href={daily ? "/east-or-west" : "/east-or-west/daily"}
+            className="mt-0.5 inline-block text-sm text-gold underline underline-offset-2 hover:brightness-110"
+          >
+            {daily ? "Free runs" : "Today's run"}
+          </Link>
         </div>
         <div className="flex shrink-0 items-start gap-3">
           <GamesMenu screen="east-or-west" streakHref="/streak" />
@@ -218,10 +289,12 @@ export default function EastOrWest({ deck, eastWest, loadRecords, random }: East
             <dd className="font-sign tabular text-3xl font-bold leading-none" aria-live="polite">
               {totals.streak}
             </dd>
-            <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
-              <dt>Best</dt>
-              <dd className="tabular">{best}</dd>
-            </div>
+            {!daily && (
+              <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
+                <dt>Best</dt>
+                <dd className="tabular">{best}</dd>
+              </div>
+            )}
           </dl>
         </div>
       </header>
@@ -272,6 +345,7 @@ export default function EastOrWest({ deck, eastWest, loadRecords, random }: East
             over={over}
             best={best}
             newBest={over && totals.streak > bestBeforeRun}
+            share={over && day ? (href: string) => ewDailyShare(day, results, "miss", href) : null}
             onNext={over ? () => start() : () => dispatch({ type: "next" })}
           />
         </div>
@@ -394,6 +468,7 @@ function EastWestCard({
   over,
   best,
   newBest,
+  share,
   onNext,
 }: {
   result: EastWestResult;
@@ -403,6 +478,8 @@ function EastWestCard({
   over: boolean;
   best: number;
   newBest: boolean;
+  /** Today's run's share line, once it is over: shown in place of the next button. */
+  share: ((href: string) => string) | null;
   onNext: () => void;
 }) {
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -427,22 +504,51 @@ function EastWestCard({
       <p className="mt-2 text-sm text-chalk-dim">
         {`${eastWestAtlasLine(result)} Atlas this run: ${atlasRight} of ${played}.`}
       </p>
-      {over && (
+      {over && share && (
+        <p className="mt-2 text-chalk">{`Today's run is over: ${inARow(streak)}.`}</p>
+      )}
+      {over && !share && (
         <p className="mt-2 text-chalk">
           {`Run over: ${inARow(streak)}. `}
           {newBest ? "That's your new best!" : best > 0 ? `Your best is ${inARow(best)}.` : ""}
         </p>
       )}
-      <div className="mt-3 flex flex-wrap items-start gap-3">
-        <button
-          ref={nextRef}
-          type="button"
-          onClick={onNext}
-          className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
-        >
-          {over ? "Start a new run" : "Next photo"}
-        </button>
-      </div>
+      {share ? (
+        <ShareDay shareText={share} freeHref="/east-or-west" focus />
+      ) : (
+        <div className="mt-3 flex flex-wrap items-start gap-3">
+          <button
+            ref={nextRef}
+            type="button"
+            onClick={onNext}
+            className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+          >
+            {over ? "Start a new run" : "Next photo"}
+          </button>
+        </div>
+      )}
     </section>
+  );
+}
+
+/** Today's East or west? once it has ended. */
+function EwDayResult({ day, over, now }: { day: string; over: EwDayOver; now?: () => Date }) {
+  const { streak, atlasRight, atlasPlayed } = eastWestTotals(over.results);
+  const cleared = over.ended === "cleared";
+  return (
+    <DailyRunResult
+      game="East or west?"
+      day={day}
+      headline={cleared ? "You called every photo" : inARow(streak)}
+      summary={
+        (cleared
+          ? `${inARow(streak)}, every photo today's run could deal.`
+          : "That's today's run played.") +
+        (atlasPlayed > 0 ? ` Atlas got ${atlasRight} of the ${atlasPlayed} it called.` : "")
+      }
+      shareText={(href) => ewDailyShare(day, over.results, over.ended, href)}
+      freeHref="/east-or-west"
+      now={now}
+    />
   );
 }

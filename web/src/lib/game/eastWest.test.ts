@@ -157,6 +157,18 @@ describe("the run", () => {
     const state = eastWestReducer(initialEastWest, { type: "start", order: [] });
     expect(eastWestOver(state)).toBe(true);
   });
+
+  it("picks up from calls already made, at the next photo or cleared when none are left", () => {
+    const made = [judgeEastWest("w0", "west", map.w0)];
+    const state = eastWestReducer(initialEastWest, { type: "start", order, from: made });
+    expect(state.phase).toBe("picking");
+    expect(pick(state, "east").phase).toBe("answered");
+    expect(eastWestTotals(resultsOf(pick(state, "east"))).streak).toBe(2);
+    const all = order.map((id) => judgeEastWest(id, id[0] === "w" ? "west" : "east", map[id]));
+    expect(eastWestReducer(initialEastWest, { type: "start", order, from: all }).phase).toBe(
+      "cleared",
+    );
+  });
 });
 
 describe("Atlas's call", () => {

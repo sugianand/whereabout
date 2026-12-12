@@ -1384,8 +1384,15 @@ accounts.
   says both longitudes. Unit tests for the position; component tests for the lit side, the marks,
   a mark near the 180th meridian and a photo Atlas never pinned; e2e on desktop and phone keeps
   the mark inside the card)
-- [ ] Web: today's East or west?: the same photos for everyone each UTC day, one try, kept through
-  a reload, a share line of squares spoiling no place, listed on Today against Atlas
+- [x] Web: today's East or west?: the same photos for everyone each UTC day, one try, kept through
+  a reload, a share line of squares spoiling no place (`/east-or-west/daily`: the free runs'
+  fair-coin deal on a seed hashed from the UTC date. Each call is kept as the photo, the side and
+  the two longitudes it was judged on, with how many photos the day dealt, judged again on reload,
+  and a kept day resumes only while its photos and longitudes are the page's own and only its last
+  call is a miss (`ewResume`). Unit tests for the deal, the resume, the stored shape and the share;
+  component tests for a reload, the miss, a finished day, a forged day and a cleared one; e2e on
+  desktop and phone; axe on its first screen)
+- [ ] Web: today's East or west? on Today, set against Atlas for a Beat Atlas stamp
 - [x] Web: East or west? stamp: Meridian walker for 15 sides called right in a row in one run
   (`eastWestStamps` reads the free runs' best through `loadEastWestSources`; today's runs join it
   when they land. The group links to the game. Unit tests for the stamp, its progress and its

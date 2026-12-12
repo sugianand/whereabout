@@ -89,3 +89,64 @@ test("East or west? opens from the Games menu, plays a run to the first miss aga
   await expect(page.getByTestId("best-east-or-west")).toHaveText("Best: 3 in a row");
   expect(errors).toEqual([]);
 });
+
+test("today's East or west? deals the day once, keeps each call through a reload, and shares squares", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const today = new Date().toISOString().slice(0, 10);
+  const { width, height } = page.viewportSize()!;
+
+  await page.goto("./east-or-west");
+  await page.getByRole("link", { name: "Today's run" }).click();
+  await expect(page.getByText(`East or west?, today's run (${today})`)).toBeVisible();
+  await expect(page.getByText("Best")).toHaveCount(0);
+
+  // One right call, then a reload picks up at the next photo with the streak kept.
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  const first = await page.getByTestId("ew-photo").getAttribute("data-photo");
+  await page.getByTestId(`ew-${await sideOnScreen(page)}`).click();
+  await expect(card.getByRole("heading")).toHaveText("Right");
+  await page.reload();
+  await expect(page.getByText("Streak").locator("xpath=following-sibling::dd")).toHaveText("1");
+  await sideOnScreen(page);
+  await expect(page.getByTestId("ew-photo")).not.toHaveAttribute("data-photo", first!);
+
+  // Then a miss ends the day, with the share in place of a new run.
+  await page.getByTestId(`ew-${other(await sideOnScreen(page))}`).click();
+  await expect(card.getByRole("heading")).toHaveText("Wrong");
+  await expect(card).toContainText("Today's run is over: 1 in a row.");
+  await expect(card.getByRole("button", { name: "Start a new run" })).toHaveCount(0);
+  await expect(card.getByRole("button", { name: "Share today's run" })).toBeVisible();
+  const box = (await card.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+  expect(box.y + box.height).toBeLessThanOrEqual(height + 1);
+
+  // A reload shows the day's result, never the photos again.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "1 in a row" })).toBeVisible();
+  await expect(page.getByText(/The next run is dealt in \d+/)).toBeVisible();
+  await expect(page.getByTestId("ew-west")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    width,
+  );
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (t: string) => void ((window as unknown as { sent: string }).sent = t),
+      },
+      configurable: true,
+    });
+  });
+  await page.getByRole("button", { name: "Share today's run" }).click();
+  await expect(page.getByText("Result copied. Paste it anywhere.")).toBeVisible();
+  const sent = await page.evaluate(() => (window as unknown as { sent: string }).sent);
+  expect(sent).toContain(`Whereabout · East or west? · ${today}\n🧭 1 photo in a row\n🟩🟥\n`);
+  expect(sent).toMatch(/\/whereabout\/east-or-west\/daily\/?$/);
+  // Today's run never touches the free runs' best.
+  expect(await page.evaluate(() => localStorage.getItem("whereabout:east-west-best"))).toBe(null);
+  expect(errors).toEqual([]);
+});
