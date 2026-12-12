@@ -62,9 +62,10 @@ import { rememberSeaDay, type SeaDayCall } from "@/lib/game/seaDaily";
 import { keepSeaCall, seaSenseTotals, type SeaTally } from "@/lib/game/seaSense";
 import { BEST_EQUATOR_KEY, judgeEquator } from "@/lib/game/equator";
 import { rememberEquatorDay, type EquatorDayCall } from "@/lib/game/equatorDaily";
-import { BEST_EAST_WEST_KEY } from "@/lib/game/eastWest";
+import { BEST_EAST_WEST_KEY, judgeEastWest } from "@/lib/game/eastWest";
 import { BEST_HEMISPHERE_KEY, judgeHemisphere } from "@/lib/game/hemisphere";
 import { keepHemiCall } from "@/lib/game/hemiSense";
+import { keepMeridianCall } from "@/lib/game/meridianSense";
 import { rememberHemiDay, type HemiDayCall } from "@/lib/game/hemiDaily";
 import { keepLatCall, latSenseTotals, type LatTally } from "@/lib/game/latSense";
 import {
@@ -124,6 +125,7 @@ import {
   HEMI_RUN_STAMP,
   loadEastWestSources,
   EAST_WEST_RUN_STAMP,
+  EAST_WEST_STAMP_CALLS,
   HEMI_STAMP_CALLS,
   loadKeptStamps,
   longestFullRun,
@@ -248,6 +250,7 @@ describe("readStamps", () => {
       "hemi-line-crosser",
       "hemi-pole-star",
       "ew-meridian-walker",
+      "ew-chronometer",
     ]);
     expect(stamps.every((s) => !s.earned)).toBe(true);
     // Every id read is one the store accepts.
@@ -2702,15 +2705,52 @@ describe("countriesByContinent", () => {
 });
 
 describe("East or west? stamps", () => {
-  const eastWest = (bestRun: number) => sources({ eastWest: { bestRun } });
+  /** `calls` calls, Atlas pinning `played` of them; right on those, yours and its. */
+  const tally = (calls: number, played: number, you: number, atlas: number): LatTally => ({
+    calls,
+    right: you,
+    atlasPlayed: played,
+    atlasRight: atlas,
+    rightWhereAtlas: you,
+  });
+  const eastWest = (bestRun: number, calls: LatTally = latSenseTotals([])) =>
+    sources({ eastWest: { bestRun, calls } });
 
-  it("lists Meridian walker under East or west?, not earned in a fresh browser", () => {
+  it("lists both under East or west?, none earned in a fresh browser", () => {
     const stamps = readStamps(sources()).filter((s) => s.group === "eastWest");
-    expect(stamps.map((s) => s.id)).toEqual(["ew-meridian-walker"]);
+    expect(stamps.map((s) => s.id)).toEqual(["ew-meridian-walker", "ew-chronometer"]);
     expect(stamps[0]).toMatchObject({
       earned: false,
       progress: { have: 0, need: EAST_WEST_RUN_STAMP, unit: ["call in a row", "calls in a row"] },
     });
+    expect(stamps[1]).toMatchObject({
+      earned: false,
+      progress: { have: 0, need: EAST_WEST_STAMP_CALLS, unit: ["photo called", "photos called"] },
+      note: null,
+    });
+  });
+
+  it("waits for 40 calls before Chronometer, noting both sides so far", () => {
+    const stamp = byId(readStamps(eastWest(0, tally(39, 30, 29, 25))), "ew-chronometer");
+    expect(stamp.earned).toBe(false);
+    expect(toGo(stamp.progress!)).toBe("1 photo called to go");
+    expect(stamp.note).toBe("So far, on the 30 Atlas pinned, you put 29 right, Atlas 25");
+    expect(byId(readStamps(eastWest(0, tally(3, 0, 0, 0))), "ew-chronometer").note).toBeNull();
+  });
+
+  it("earns Chronometer once you out-call Atlas over 40 photos, not when level or behind", () => {
+    const ahead = byId(readStamps(eastWest(0, tally(40, 36, 34, 33))), "ew-chronometer");
+    expect(ahead.earned).toBe(true);
+    expect(ahead.progress).toBeNull();
+    expect(ahead.note).toBe("Over 40 photos, on the 36 Atlas pinned, you put 34 right, Atlas 33");
+    const level = byId(readStamps(eastWest(0, tally(44, 36, 33, 33))), "ew-chronometer");
+    expect(level.earned).toBe(false);
+    expect(level.note).toBe(
+      "Over 44 photos, on the 36 Atlas pinned, you put 33 right, Atlas 33. Your map shows your sense of the meridian.",
+    );
+    expect(byId(readStamps(eastWest(0, tally(50, 40, 30, 39))), "ew-chronometer").earned).toBe(
+      false,
+    );
   });
 
   it("is earned by a run of the full length, and counts no further than it", () => {
@@ -2728,9 +2768,22 @@ describe("loadEastWestSources", () => {
   beforeEach(() => localStorage.clear());
 
   it("is empty in a fresh browser, and reads the free runs' best", () => {
-    expect(loadEastWestSources()).toEqual({ bestRun: 0 });
+    expect(loadEastWestSources()).toEqual({ bestRun: 0, calls: latSenseTotals([]) });
     localStorage.setItem(BEST_EAST_WEST_KEY, "7");
-    expect(loadEastWestSources()).toEqual({ bestRun: 7 });
+    expect(loadEastWestSources().bestRun).toBe(7);
+  });
+
+  it("counts every call your sense of the meridian keeps", () => {
+    keepMeridianCall(judgeEastWest("a", "west", { lng: -70, atlasLng: -72 }));
+    keepMeridianCall(judgeEastWest("b", "west", { lng: 30, atlasLng: 28 }));
+    keepMeridianCall(judgeEastWest("c", "east", { lng: 100, atlasLng: null }));
+    expect(loadEastWestSources().calls).toEqual({
+      calls: 3,
+      right: 2,
+      atlasPlayed: 2,
+      atlasRight: 2,
+      rightWhereAtlas: 1,
+    });
   });
 
   it("counts nothing from a malformed best", () => {

@@ -1429,8 +1429,12 @@ friend's challenge. Still the static site with no accounts.
   lean and the verdict; component tests for an empty log, junk, a full read and a missing side;
   e2e on desktop and phone plays a run and reads it back on Your map, once, after a reload; axe on
   the section)
-- [ ] Web: East or west? stamp for more sides called right than Atlas over at least 40 photos,
-  from your sense of the meridian's totals
+- [x] Web: East or west? stamp for more sides called right than Atlas over at least 40 photos,
+  from your sense of the meridian's totals (Chronometer: `EAST_WEST_STAMP_CALLS`;
+  `loadEastWestSources` reads your sense of the meridian's totals, so every call counts once,
+  free, near Greenwich or today's; level is not ahead. The group's intro links to Your map. Unit
+  tests for the wait, the earn, level and behind and the sources; component test for the stamp
+  and the link)
 - [ ] Web: challenge a friend to East or west?: the same deal by link, the sender's run shown
   after theirs, and *Send yours back*
 

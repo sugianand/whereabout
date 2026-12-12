@@ -74,7 +74,9 @@
  *   photos it pinned, once at least `HEMI_STAMP_CALLS` calls are counted in your sense of the
  *   hemispheres on Your map.
  * - East or west? (`lib/game/eastWest.ts`): Meridian walker for `EAST_WEST_RUN_STAMP` sides of
- *   Greenwich called right in a row in one run.
+ *   Greenwich called right in a row in one run, and Chronometer for more right than Atlas over the
+ *   photos it pinned, once at least `EAST_WEST_STAMP_CALLS` calls are counted in your sense of the
+ *   meridian on Your map.
  *
  * The days every game keeps are the last `ARCHIVE_DAYS`, and the map's history is capped, so a
  * stamp could otherwise fade once its proof is gone. Each stamp is therefore written down under
@@ -159,6 +161,7 @@ import { loadSeaCalls, seaSenseTotals, type SeaTally } from "@/lib/game/seaSense
 import { EQUATOR_PHOTOS, equatorTotals, loadBestEquator } from "@/lib/game/equator";
 import { equatorDayDone, equatorDayResults, loadEquatorDays } from "@/lib/game/equatorDaily";
 import { loadBestEastWest } from "@/lib/game/eastWest";
+import { loadMeridianCalls } from "@/lib/game/meridianSense";
 import { loadBestHemisphere } from "@/lib/game/hemisphere";
 import { loadHemiCalls } from "@/lib/game/hemiSense";
 import { hemiDayRun, loadHemiDays } from "@/lib/game/hemiDaily";
@@ -342,7 +345,10 @@ export type HemiStampId = (typeof HEMI_STAMP_IDS)[number];
 /** Sides of Greenwich called right in a row in one East or west? run that earn a stamp. */
 export const EAST_WEST_RUN_STAMP = 15;
 
-export const EAST_WEST_STAMP_IDS = ["ew-meridian-walker"] as const;
+/** East or west? calls counted before putting more right than Atlas earns a stamp. */
+export const EAST_WEST_STAMP_CALLS = 40;
+
+export const EAST_WEST_STAMP_IDS = ["ew-meridian-walker", "ew-chronometer"] as const;
 export type EastWestStampId = (typeof EAST_WEST_STAMP_IDS)[number];
 
 export type StampId =
@@ -510,6 +516,8 @@ export interface StampSources {
 export interface EastWestSources {
   /** The longest run of right calls. */
   bestRun: number;
+  /** Every call, as your sense of the meridian on Your map counts them. */
+  calls: LatTally;
 }
 
 /** What North or south? keeps, for its stamps. */
@@ -2093,9 +2101,26 @@ function hemiStamps({ hemisphere }: StampSources): Stamp[] {
   ];
 }
 
-/** East or west?'s stamp: Meridian walker counts the longest run kept. */
+/**
+ * East or west?'s stamps. Meridian walker counts the longest run kept. Chronometer sets your right
+ * calls against Atlas's over the photos it pinned (it sits out a photo it never pinned), once
+ * enough calls are counted; level is not ahead.
+ */
 function eastWestStamps({ eastWest }: StampSources): Stamp[] {
   const bestRun = Math.min(eastWest?.bestRun ?? 0, EAST_WEST_RUN_STAMP);
+  const calls = eastWest?.calls.calls ?? 0;
+  const you = eastWest?.calls.rightWhereAtlas ?? 0;
+  const atlas = eastWest?.calls.atlasRight ?? 0;
+  const atlasPlayed = eastWest?.calls.atlasPlayed ?? 0;
+  const enough = calls >= EAST_WEST_STAMP_CALLS;
+  const ahead = enough && you > atlas;
+  const n = (v: number) => v.toLocaleString("en-US");
+  const counts = `on the ${n(atlasPlayed)} Atlas pinned, you put ${n(you)} right, Atlas ${n(atlas)}`;
+  let note: string | null = null;
+  if (ahead) note = `Over ${n(calls)} photos, ${counts}`;
+  else if (enough) {
+    note = `Over ${n(calls)} photos, ${counts}. Your map shows your sense of the meridian.`;
+  } else if (atlasPlayed > 0) note = `So far, ${counts}`;
   return [
     {
       id: "ew-meridian-walker",
@@ -2111,15 +2136,28 @@ function eastWestStamps({ eastWest }: StampSources): Stamp[] {
       },
       note: null,
     },
+    {
+      id: "ew-chronometer",
+      group: "eastWest",
+      name: "Chronometer",
+      how: `Call more photos' side right than Atlas over at least ${EAST_WEST_STAMP_CALLS} East or west? photos, set against the ones it pinned`,
+      icon: "⏱️",
+      earned: ahead,
+      progress: enough
+        ? null
+        : { have: calls, need: EAST_WEST_STAMP_CALLS, unit: ["photo called", "photos called"] },
+      note,
+    },
   ];
 }
 
 /**
  * What East or west? keeps in this browser, for `StampSources.eastWest`: the free runs' best, kept
- * after every right call, so a run left midway counts as far as it got.
+ * after every right call, so a run left midway counts as far as it got, and every call as your
+ * sense of the meridian counts them.
  */
 export function loadEastWestSources(): EastWestSources {
-  return { bestRun: loadBestEastWest() };
+  return { bestRun: loadBestEastWest(), calls: latSenseTotals(loadMeridianCalls()) };
 }
 
 /**

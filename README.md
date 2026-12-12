@@ -493,7 +493,9 @@ the run ends at the first miss and the best is kept in your browser. A fair coin
 side, and photos within 1° of Greenwich or the 180th meridian are left out. The answer gives the
 longitude, Atlas's call from its own pin, and a strip from the 180th meridian round to the 180th
 with the photo marked above and Atlas's pin below. Stamps has an East or west? group:
-*Meridian walker* for 15 sides called right in a row in one run.
+*Meridian walker* for 15 sides called right in a row in one run, and *Chronometer*, earned once
+Your sense of the meridian counts at least 40 calls and you put more right than Atlas on the
+photos it pinned; level is not ahead.
 **Today's run** (at `/east-or-west/daily`, on Today from 2026-12-13 and set against Atlas when it
 pinned every photo you were shown, which adds a Beat Atlas stamp) deals everyone the same photos on
 the same UTC day, one try a day, kept through a reload the same way as North or south?'s: each call with the two

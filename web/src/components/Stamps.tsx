@@ -561,6 +561,10 @@ export default function Stamps({
                   >
                     East or west?
                   </Link>
+                  . Every photo you call is counted in{" "}
+                  <Link href="/map" className="underline underline-offset-2 hover:text-chalk">
+                    your sense of the meridian on Your map
+                  </Link>
                   .
                 </p>
               )}
