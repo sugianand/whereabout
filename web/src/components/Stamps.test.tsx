@@ -31,6 +31,7 @@ import { keepNextDoorRound } from "@/lib/game/nextDoorSense";
 import { BEST_SEA_KEY, judgeSea } from "@/lib/game/toTheSea";
 import { keepSeaCall } from "@/lib/game/seaSense";
 import { BEST_EQUATOR_KEY, judgeEquator } from "@/lib/game/equator";
+import { BEST_EAST_WEST_KEY } from "@/lib/game/eastWest";
 import { BEST_HEMISPHERE_KEY } from "@/lib/game/hemisphere";
 import { keepLatCall } from "@/lib/game/latSense";
 import { PBP_CALLS_KEY } from "@/lib/game/pbpCalls";
@@ -43,7 +44,7 @@ import { QUICK_RECORD_KEY } from "@/lib/game/quickRecord";
 import { rememberOddDay } from "@/lib/game/oddDaily";
 import { PLAYED_KEY } from "@/lib/playedMap";
 import { RECORD_KEY } from "@/lib/playerRecord";
-import { HEMI_RUN_STAMP, STAMPS_KEY } from "@/lib/stamps";
+import { EAST_WEST_RUN_STAMP, HEMI_RUN_STAMP, STAMPS_KEY } from "@/lib/stamps";
 import { TOUR_KEY } from "@/lib/tour";
 
 import Stamps from "./Stamps";
@@ -68,7 +69,7 @@ beforeEach(() => localStorage.clear());
 describe("Stamps", () => {
   it("shows every stamp uncollected on a first visit, with the next one up", async () => {
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
-    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^0 of 74 collected\.$/);
+    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^0 of 75 collected\.$/);
     expect(screen.getByRole("heading", { name: "Continents cleared" })).toBeInTheDocument();
     expect(screen.getByTestId("stamp-cleared-oceania")).toHaveAttribute("data-earned", "false");
     expect(screen.getByTestId("stamp-cleared-oceania-progress")).toHaveTextContent(
@@ -107,7 +108,7 @@ describe("Stamps", () => {
     );
     const { unmount } = render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     const standing = await screen.findByTestId("stamps-standing");
-    expect(standing).toHaveTextContent("2 of 74 collected. 2 new stamps since you last looked.");
+    expect(standing).toHaveTextContent("2 of 75 collected. 2 new stamps since you last looked.");
     const oceania = screen.getByTestId("stamp-cleared-oceania");
     expect(oceania).toHaveAttribute("data-earned", "true");
     expect(within(oceania).getByText("New")).toBeInTheDocument();
@@ -128,7 +129,7 @@ describe("Stamps", () => {
     // The map forgotten, the stamp stays, no longer new.
     localStorage.removeItem(PLAYED_KEY);
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
-    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^2 of 74 collected\.$/);
+    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^2 of 75 collected\.$/);
     const kept = screen.getByTestId("stamp-cleared-oceania");
     expect(kept).toHaveAttribute("data-earned", "true");
     expect(within(kept).queryByText("New")).toBeNull();
@@ -141,7 +142,7 @@ describe("Stamps", () => {
     rememberOddDay("2026-11-10", { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" });
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(
-      "1 of 74 collected. 1 new stamp since you last looked.",
+      "1 of 75 collected. 1 new stamp since you last looked.",
     );
     expect(screen.getByRole("heading", { name: "Beat Atlas" })).toBeInTheDocument();
     const won = screen.getByTestId("stamp-beat-atlas-name-country");
@@ -193,7 +194,7 @@ describe("Stamps", () => {
     );
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(
-      "4 of 74 collected. 4 new stamps since you last looked.",
+      "4 of 75 collected. 4 new stamps since you last looked.",
     );
     expect(screen.getByRole("heading", { name: "Reading the clues" })).toBeInTheDocument();
     expect(screen.getByTestId("stamp-road-reader")).toHaveAttribute("data-earned", "true");
@@ -907,6 +908,21 @@ describe("Stamps", () => {
     expect(screen.getByTestId("stamp-hemi-line-crosser")).toHaveAttribute("data-earned", "false");
     expect(screen.getByTestId("stamp-hemi-line-crosser-progress")).toHaveTextContent(
       `9 of ${HEMI_RUN_STAMP} calls in a row`,
+    );
+  });
+
+  it("shows East or west?'s Meridian walker from the best run, and links to the game", async () => {
+    localStorage.setItem(BEST_EAST_WEST_KEY, "6");
+    render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
+    expect(await screen.findByRole("heading", { name: "East or west?" })).toBeInTheDocument();
+    const intro = screen.getByTestId("stamps-east-west-intro");
+    expect(within(intro).getByRole("link", { name: "East or west?" })).toHaveAttribute(
+      "href",
+      "/east-or-west",
+    );
+    expect(screen.getByTestId("stamp-ew-meridian-walker")).toHaveAttribute("data-earned", "false");
+    expect(screen.getByTestId("stamp-ew-meridian-walker-progress")).toHaveTextContent(
+      `6 of ${EAST_WEST_RUN_STAMP} calls in a row`,
     );
   });
 });

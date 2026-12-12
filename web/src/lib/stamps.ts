@@ -73,6 +73,8 @@
  *   right in a row in one run, free or today's, and Pole star for more right than Atlas over the
  *   photos it pinned, once at least `HEMI_STAMP_CALLS` calls are counted in your sense of the
  *   hemispheres on Your map.
+ * - East or west? (`lib/game/eastWest.ts`): Meridian walker for `EAST_WEST_RUN_STAMP` sides of
+ *   Greenwich called right in a row in one run.
  *
  * The days every game keeps are the last `ARCHIVE_DAYS`, and the map's history is capped, so a
  * stamp could otherwise fade once its proof is gone. Each stamp is therefore written down under
@@ -156,6 +158,7 @@ import { loadSeaDays, seaDayDone, seaDayResults } from "@/lib/game/seaDaily";
 import { loadSeaCalls, seaSenseTotals, type SeaTally } from "@/lib/game/seaSense";
 import { EQUATOR_PHOTOS, equatorTotals, loadBestEquator } from "@/lib/game/equator";
 import { equatorDayDone, equatorDayResults, loadEquatorDays } from "@/lib/game/equatorDaily";
+import { loadBestEastWest } from "@/lib/game/eastWest";
 import { loadBestHemisphere } from "@/lib/game/hemisphere";
 import { loadHemiCalls } from "@/lib/game/hemiSense";
 import { hemiDayRun, loadHemiDays } from "@/lib/game/hemiDaily";
@@ -336,6 +339,12 @@ export const HEMI_STAMP_CALLS = 40;
 export const HEMI_STAMP_IDS = ["hemi-line-crosser", "hemi-pole-star"] as const;
 export type HemiStampId = (typeof HEMI_STAMP_IDS)[number];
 
+/** Sides of Greenwich called right in a row in one East or west? run that earn a stamp. */
+export const EAST_WEST_RUN_STAMP = 15;
+
+export const EAST_WEST_STAMP_IDS = ["ew-meridian-walker"] as const;
+export type EastWestStampId = (typeof EAST_WEST_STAMP_IDS)[number];
+
 export type StampId =
   | BadgeId
   | ContinentStampId
@@ -362,7 +371,8 @@ export type StampId =
   | NextDoorStampId
   | SeaStampId
   | EquatorStampId
-  | HemiStampId;
+  | HemiStampId
+  | EastWestStampId;
 
 export type StampGroup =
   | "badges"
@@ -387,7 +397,8 @@ export type StampGroup =
   | "next-door"
   | "sea"
   | "equator"
-  | "hemisphere";
+  | "hemisphere"
+  | "eastWest";
 
 export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "badges", title: "Badges" },
@@ -413,6 +424,7 @@ export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "sea", title: "How far to the sea?" },
   { id: "equator", title: "How far from the equator?" },
   { id: "hemisphere", title: "North or south?" },
+  { id: "eastWest", title: "East or west?" },
 ];
 
 /** How far along an unearned stamp is: `have` of `need`, counted in `unit`. */
@@ -490,6 +502,14 @@ export interface StampSources {
   equator?: EquatorSources;
   /** What North or south? keeps (`loadHemiSources`); none played if not given. */
   hemisphere?: HemiSources;
+  /** What East or west? keeps (`loadEastWestSources`); none played if not given. */
+  eastWest?: EastWestSources;
+}
+
+/** What East or west? keeps, for its stamps. */
+export interface EastWestSources {
+  /** The longest run of right calls. */
+  bestRun: number;
 }
 
 /** What North or south? keeps, for its stamps. */
@@ -704,6 +724,7 @@ export const STAMP_IDS: readonly StampId[] = [
   ...SEA_STAMP_IDS,
   ...EQUATOR_STAMP_IDS,
   ...HEMI_STAMP_IDS,
+  ...EAST_WEST_STAMP_IDS,
 ];
 
 const KNOWN: ReadonlySet<string> = new Set(STAMP_IDS);
@@ -1823,6 +1844,7 @@ export function readStamps(sources: StampSources): Stamp[] {
     ...seaStamps(sources),
     ...equatorStamps(sources),
     ...hemiStamps(sources),
+    ...eastWestStamps(sources),
   ];
 }
 
@@ -2069,6 +2091,35 @@ function hemiStamps({ hemisphere }: StampSources): Stamp[] {
       note,
     },
   ];
+}
+
+/** East or west?'s stamp: Meridian walker counts the longest run kept. */
+function eastWestStamps({ eastWest }: StampSources): Stamp[] {
+  const bestRun = Math.min(eastWest?.bestRun ?? 0, EAST_WEST_RUN_STAMP);
+  return [
+    {
+      id: "ew-meridian-walker",
+      group: "eastWest",
+      name: "Meridian walker",
+      how: `Call ${EAST_WEST_RUN_STAMP} photos' side of Greenwich right in a row in one East or west? run`,
+      icon: "🧭",
+      earned: bestRun >= EAST_WEST_RUN_STAMP,
+      progress: {
+        have: bestRun,
+        need: EAST_WEST_RUN_STAMP,
+        unit: ["call in a row", "calls in a row"],
+      },
+      note: null,
+    },
+  ];
+}
+
+/**
+ * What East or west? keeps in this browser, for `StampSources.eastWest`: the free runs' best, kept
+ * after every right call, so a run left midway counts as far as it got.
+ */
+export function loadEastWestSources(): EastWestSources {
+  return { bestRun: loadBestEastWest() };
 }
 
 /**

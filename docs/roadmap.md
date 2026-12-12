@@ -1386,7 +1386,10 @@ accounts.
   the mark inside the card)
 - [ ] Web: today's East or west?: the same photos for everyone each UTC day, one try, kept through
   a reload, a share line of squares spoiling no place, listed on Today against Atlas
-- [ ] Web: East or west? stamp: Meridian walker for 15 sides called right in a row in one run
+- [x] Web: East or west? stamp: Meridian walker for 15 sides called right in a row in one run
+  (`eastWestStamps` reads the free runs' best through `loadEastWestSources`; today's runs join it
+  when they land. The group links to the game. Unit tests for the stamp, its progress and its
+  source; component test for the group, its link and the progress)
 
 ## Beyond
 

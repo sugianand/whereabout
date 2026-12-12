@@ -487,6 +487,13 @@ or south. Never a photo, a place or a latitude is kept.
 Once you have missed a call, *Practise the side you miss* (at `/north-or-south/practice`) deals a
 run of up to 10 photos, each from the side you miss most seven times in ten, so the other side
 still turns up. A practice run never counts as a best.
+**East or west?** (at `/east-or-west`, in the Games menu) is its twin along the other axis: was a
+photo taken west or east of Greenwich? Tap a side or press 1 or 2 (west on the left, as on a map);
+the run ends at the first miss and the best is kept in your browser. A fair coin draws each photo's
+side, and photos within 1° of Greenwich or the 180th meridian are left out. The answer gives the
+longitude, Atlas's call from its own pin, and a strip from the 180th meridian round to the 180th
+with the photo marked above and Atlas's pin below. Stamps has an East or west? group:
+*Meridian walker* for 15 sides called right in a row in one run.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

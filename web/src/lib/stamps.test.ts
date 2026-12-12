@@ -62,6 +62,7 @@ import { rememberSeaDay, type SeaDayCall } from "@/lib/game/seaDaily";
 import { keepSeaCall, seaSenseTotals, type SeaTally } from "@/lib/game/seaSense";
 import { BEST_EQUATOR_KEY, judgeEquator } from "@/lib/game/equator";
 import { rememberEquatorDay, type EquatorDayCall } from "@/lib/game/equatorDaily";
+import { BEST_EAST_WEST_KEY } from "@/lib/game/eastWest";
 import { BEST_HEMISPHERE_KEY, judgeHemisphere } from "@/lib/game/hemisphere";
 import { keepHemiCall } from "@/lib/game/hemiSense";
 import { rememberHemiDay, type HemiDayCall } from "@/lib/game/hemiDaily";
@@ -121,6 +122,8 @@ import {
   loadEquatorSources,
   loadHemiSources,
   HEMI_RUN_STAMP,
+  loadEastWestSources,
+  EAST_WEST_RUN_STAMP,
   HEMI_STAMP_CALLS,
   loadKeptStamps,
   longestFullRun,
@@ -243,6 +246,7 @@ describe("readStamps", () => {
       "equator-navigator",
       "hemi-line-crosser",
       "hemi-pole-star",
+      "ew-meridian-walker",
     ]);
     expect(stamps.every((s) => !s.earned)).toBe(true);
     // Every id read is one the store accepts.
@@ -2693,5 +2697,43 @@ describe("countriesByContinent", () => {
       Oceania: ["AU", "NZ"],
       Europe: ["FR"],
     });
+  });
+});
+
+describe("East or west? stamps", () => {
+  const eastWest = (bestRun: number) => sources({ eastWest: { bestRun } });
+
+  it("lists Meridian walker under East or west?, not earned in a fresh browser", () => {
+    const stamps = readStamps(sources()).filter((s) => s.group === "eastWest");
+    expect(stamps.map((s) => s.id)).toEqual(["ew-meridian-walker"]);
+    expect(stamps[0]).toMatchObject({
+      earned: false,
+      progress: { have: 0, need: EAST_WEST_RUN_STAMP, unit: ["call in a row", "calls in a row"] },
+    });
+  });
+
+  it("is earned by a run of the full length, and counts no further than it", () => {
+    const short = byId(readStamps(eastWest(EAST_WEST_RUN_STAMP - 1)), "ew-meridian-walker");
+    expect(short.earned).toBe(false);
+    expect(short.progress?.have).toBe(EAST_WEST_RUN_STAMP - 1);
+    expect(byId(readStamps(eastWest(EAST_WEST_RUN_STAMP)), "ew-meridian-walker").earned).toBe(true);
+    expect(byId(readStamps(eastWest(40)), "ew-meridian-walker").progress?.have).toBe(
+      EAST_WEST_RUN_STAMP,
+    );
+  });
+});
+
+describe("loadEastWestSources", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("is empty in a fresh browser, and reads the free runs' best", () => {
+    expect(loadEastWestSources()).toEqual({ bestRun: 0 });
+    localStorage.setItem(BEST_EAST_WEST_KEY, "7");
+    expect(loadEastWestSources()).toEqual({ bestRun: 7 });
+  });
+
+  it("counts nothing from a malformed best", () => {
+    localStorage.setItem(BEST_EAST_WEST_KEY, '"lots"');
+    expect(loadEastWestSources().bestRun).toBe(0);
   });
 });
