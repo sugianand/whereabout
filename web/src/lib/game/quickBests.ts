@@ -28,6 +28,7 @@ import { loadBestOdd } from "./oddOneOut";
 import { GROUND_PHOTOS, loadBestGround } from "./onTheGround";
 import { EQUATOR_PHOTOS, loadBestEquator } from "./equator";
 import { loadBestHemisphere } from "./hemisphere";
+import { loadBestEastWest } from "./eastWest";
 import { loadBestFooled } from "./fooledAtlas";
 import { loadBestHedge } from "./hedge";
 import { MATCH_MAX, loadBestMatch } from "./matchUp";
@@ -72,6 +73,7 @@ export const QUICK_MODES = [
   "to-the-sea",
   "equator",
   "north-or-south",
+  "east-or-west",
   "name-country",
   "line-up",
   "close-up",
@@ -137,6 +139,8 @@ export interface QuickBests {
   equator: number | null;
   /** The longest run of hemispheres called right. */
   "north-or-south": number | null;
+  /** The longest run of sides of Greenwich called right. */
+  "east-or-west": number | null;
   /** The longest run of countries named. */
   "name-country": number | null;
   /** The most photos put in place in a whole game. */
@@ -178,6 +182,7 @@ export const NO_BESTS: QuickBests = {
   "to-the-sea": null,
   equator: null,
   "north-or-south": null,
+  "east-or-west": null,
   "name-country": null,
   "line-up": null,
   "close-up": null,
@@ -232,6 +237,7 @@ export function loadQuickBests(): QuickBests {
     "to-the-sea": positive(loadBestSea()),
     equator: positive(loadBestEquator()),
     "north-or-south": positive(loadBestHemisphere()),
+    "east-or-west": positive(loadBestEastWest()),
     "name-country": positive(loadBestName()),
     "line-up": positive(loadBestLine()),
     "close-up": positive(loadBestClose()),
@@ -322,6 +328,7 @@ export function bestLine(mode: QuickMode, bests: QuickBests): string | null {
     }
     case "further-north":
     case "north-or-south":
+    case "east-or-west":
     case "fooled-atlas":
     case "odd-one-out":
     case "which-way":

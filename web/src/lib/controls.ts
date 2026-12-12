@@ -51,6 +51,7 @@ export type HelpScreen =
   | "to-the-sea"
   | "equator"
   | "north-or-south"
+  | "east-or-west"
   | "name-country"
   | "line-up"
   | "close-up"
@@ -513,6 +514,28 @@ export const CONTROLS: Record<HelpScreen, readonly ControlGroup[]> = {
       ],
     },
   ],
+  "east-or-west": [
+    {
+      title: "East or west?",
+      controls: [
+        {
+          id: "pick",
+          does: "Call the side of Greenwich the photo was taken on: west (1) or east (2)",
+          keys: [k("1"), k("2")],
+          mouse: "Click West or East",
+          touch: "Tap West or East",
+        },
+        {
+          id: "next",
+          does: "Next photo, or a new run after a miss, from the answer",
+          keys: [k("Enter")],
+          mouse: "Next photo",
+          touch: "Next photo",
+        },
+        HELP,
+      ],
+    },
+  ],
   "north-or-south": [
     {
       title: "North or south?",
@@ -936,6 +959,7 @@ export const SCREEN_TITLES: Record<HelpScreen, string> = {
   "to-the-sea": "Controls for How far to the sea?",
   equator: "Controls for How far from the equator?",
   "north-or-south": "Controls for North or south?",
+  "east-or-west": "Controls for East or west?",
   "name-country": "Controls for Name the country",
   "line-up": "Controls for Line them up",
   "close-up": "Controls for Close-up",

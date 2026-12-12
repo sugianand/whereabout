@@ -1372,9 +1372,12 @@ accounts.
   `eastWestReducer` plays on while calls are right, Atlas calls the side its pin is on, and the
   best run is kept in the browser. `bundledEastWest` is the deck. Unit tests for the deck, both
   meridians' margins, the coin's fairness on a lopsided deck, the run, Atlas's call and the best)
-- [ ] Web: East or west?: one photo at a time at `/east-or-west`, West or East by tap or 1 and 2,
+- [x] Web: East or west?: one photo at a time at `/east-or-west`, West or East by tap or 1 and 2,
   the answer giving the longitude, the side and Atlas's call from its pin, a miss ending the run;
-  the best in the Games menu. Component and e2e tests on desktop and phone; axe on its first screen
+  the best in the Games menu (`EastOrWest`, west on the left as on a map; the best is kept after
+  every right call and shows on its Games menu card and in the controls sheet. Component tests for
+  the deal, a run by tap and key, the miss, a new best and an empty deck; e2e on desktop and phone
+  plays a run from the Games menu to its first miss and keeps the best; axe on its first screen)
 - [ ] Web: East or west?'s answer draws a strip from the 180th meridian round to the 180th with
   Greenwich lit, the photo marked above and Atlas's pin below, so a near miss reads at a glance
 - [ ] Web: today's East or west?: the same photos for everyone each UTC day, one try, kept through

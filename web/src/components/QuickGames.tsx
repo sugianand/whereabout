@@ -143,6 +143,11 @@ const BLURBS: Record<QuickMode, { name: string; blurb: string }> = {
     blurb:
       "One photo and four bands of latitude, from the tropics to the high latitudes: how far from the equator was it taken? Six photos against Atlas's own pins.",
   },
+  "east-or-west": {
+    name: "East or west?",
+    blurb:
+      "One photo, two answers: was it taken east or west of Greenwich? Call photos until your first miss, against Atlas's own pins.",
+  },
   "north-or-south": {
     name: "North or south?",
     blurb:
@@ -325,6 +330,7 @@ export default function QuickGames({
           "to-the-sea",
           "equator",
           "north-or-south",
+          "east-or-west",
           "name-country",
           "line-up",
           "close-up",
