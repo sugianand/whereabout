@@ -247,11 +247,39 @@ describe("the answer's words", () => {
     expect(eastWestTruthLine(madrid)).toBe("4° W: west of Greenwich.");
     expect(eastWestAtlasLine(madrid)).toBe("Atlas called west, from its pin at 9° W, and got it.");
     const fooled = judgeEastWest("w2", "west", MAP.w2);
-    expect(eastWestAtlasLine(fooled)).toBe("Atlas called east, from its pin at 2° E, wrong.");
+    expect(eastWestAtlasLine(fooled)).toBe(
+      "Atlas called east, from its pin at 2° E, wrong: a slip, its pin 2.3° past Greenwich.",
+    );
     const unpinned = judgeEastWest("w3", "west", MAP.w3);
     expect(eastWestAtlasLine(unpinned)).toBe("Atlas never pinned this photo.");
     expect(eastWestTruthLine(judgeEastWest("e2", "east", MAP.e2))).toBe(
       "140° E: east of Greenwich.",
+    );
+  });
+});
+
+describe("Atlas's wrong side", () => {
+  const call = (lng: number, atlasLng: number) =>
+    eastWestAtlasLine(judgeEastWest("x", "west", { lng, atlasLng }));
+
+  it("calls a pin a few degrees over Greenwich a slip, and one far over it a wild miss", () => {
+    expect(call(-8.6, 4.9)).toBe(
+      "Atlas called east, from its pin at 5° E, wrong: a slip, its pin 4.9° past Greenwich.",
+    );
+    expect(call(-8.6, 5)).toBe(
+      "Atlas called east, from its pin at 5° E, wrong: a wild miss, its pin 5.0° past Greenwich.",
+    );
+    expect(call(-74, 31.2)).toBe(
+      "Atlas called east, from its pin at 31° E, wrong: a wild miss, its pin 31° past Greenwich.",
+    );
+  });
+
+  it("measures a pin near the 180th meridian from that line, not from Greenwich", () => {
+    expect(call(-178.2, 178.4)).toBe(
+      "Atlas called east, from its pin at 178° E, wrong: a slip, its pin 1.6° past the 180th meridian.",
+    );
+    expect(call(150, -120)).toBe(
+      "Atlas called west, from its pin at 120° W, wrong: a wild miss, its pin 60° past the 180th meridian.",
     );
   });
 });

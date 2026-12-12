@@ -1402,6 +1402,27 @@ accounts.
   when they land. The group links to the game. Unit tests for the stamp, its progress and its
   source; component test for the group, its link and the progress)
 
+## Milestone 43 — East or west?: beat Atlas, and play it with friends
+
+East or west? grows the pieces North or south? has: words for how far Atlas slipped, a harder
+deal near Greenwich, your sense of the meridian on Your map, a stamp for out-calling Atlas and a
+friend's challenge. Still the static site with no accounts.
+
+- [x] Web: East or west?'s answer tells a slip from a wild miss when Atlas calls the wrong side:
+  how far its pin was past the meridian it crossed, Greenwich or the 180th, whichever is nearer
+  (`nearestMeridian` measures in degrees of longitude, since the deck keeps no pin latitude to
+  turn them into kilometres; under `MERIDIAN_SLIP_DEG` (5°) is a slip. Unit tests for the nearer
+  line and its distance; component tests for both words at each line)
+- [ ] Web: East or west? near Greenwich: a run dealt only from photos within 15° of the prime
+  meridian, Western Europe and West Africa, where the side is hardest to tell, its best kept apart
+  from the free runs'
+- [ ] Web: your sense of the meridian on Your map: each side called right beside Atlas, from every
+  East or west? call, free or today's, and which way your misses lean
+- [ ] Web: East or west? stamp for more sides called right than Atlas over at least 40 photos,
+  from your sense of the meridian's totals
+- [ ] Web: challenge a friend to East or west?: the same deal by link, the sender's run shown
+  after theirs, and *Send yours back*
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

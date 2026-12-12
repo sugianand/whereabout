@@ -22,6 +22,11 @@ import { fairCoinDeal } from "./hemisphere";
 export const BEST_EAST_WEST_KEY = "whereabout:east-west-best";
 /** A photo this close to the prime meridian or the 180th meridian, in degrees, is too close to call. */
 export const MERIDIAN_MARGIN_DEG = 1;
+/**
+ * A wrong side called from a pin this close to the meridian it crossed, in degrees of longitude,
+ * is a slip, not a wild miss.
+ */
+export const MERIDIAN_SLIP_DEG = 5;
 
 export const MERIDIAN_SIDES = ["west", "east"] as const;
 export type MeridianSide = (typeof MERIDIAN_SIDES)[number];
@@ -38,6 +43,22 @@ export type EastWestMap = Readonly<Record<string, EastWestEntry>>;
 /** The side of the prime meridian a longitude is on; Greenwich itself counts as east. */
 export function meridianSideOf(lng: number): MeridianSide {
   return lng >= 0 ? "east" : "west";
+}
+
+/** The two lines a longitude can be on the wrong side of: Greenwich and the 180th meridian. */
+export type Meridian = "greenwich" | "antimeridian";
+
+/**
+ * The meridian a longitude lies nearer to, Greenwich or the 180th, and how far from it in degrees
+ * of longitude to a tenth. A pin in Fiji at 179° E is 1° from the 180th, not 179° from Greenwich:
+ * the side it calls flips at whichever line it is near.
+ */
+export function nearestMeridian(lng: number): { meridian: Meridian; deg: number } {
+  const off = Math.min(180, Math.abs(lng));
+  const tenth = (deg: number) => Math.round(deg * 10) / 10;
+  return off <= 90
+    ? { meridian: "greenwich", deg: tenth(off) }
+    : { meridian: "antimeridian", deg: tenth(180 - off) };
 }
 
 /**
@@ -102,7 +123,11 @@ export interface EastWestResult {
 }
 
 /** Judge a call from the photo's entry. */
-export function judgeEastWest(id: string, picked: MeridianSide, entry: EastWestEntry): EastWestResult {
+export function judgeEastWest(
+  id: string,
+  picked: MeridianSide,
+  entry: EastWestEntry,
+): EastWestResult {
   const truth = meridianSideOf(entry.lng);
   return {
     id,

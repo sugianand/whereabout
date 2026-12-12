@@ -17,6 +17,7 @@ import {
   rememberEastWest,
   type EastWestMap,
   type EastWestState,
+  nearestMeridian,
 } from "./eastWest";
 import { fairCoinDeal } from "./hemisphere";
 
@@ -198,5 +199,20 @@ describe("the best run", () => {
     expect(loadBestEastWest()).toBe(0);
     localStorage.setItem(BEST_EAST_WEST_KEY, "{");
     expect(loadBestEastWest()).toBe(0);
+  });
+});
+
+describe("nearestMeridian", () => {
+  it("measures from Greenwich up to 90° either side, and from the 180th beyond", () => {
+    expect(nearestMeridian(2.34)).toEqual({ meridian: "greenwich", deg: 2.3 });
+    expect(nearestMeridian(-0.5)).toEqual({ meridian: "greenwich", deg: 0.5 });
+    expect(nearestMeridian(90)).toEqual({ meridian: "greenwich", deg: 90 });
+    expect(nearestMeridian(-90.5)).toEqual({ meridian: "antimeridian", deg: 89.5 });
+    expect(nearestMeridian(179.2)).toEqual({ meridian: "antimeridian", deg: 0.8 });
+    expect(nearestMeridian(-180)).toEqual({ meridian: "antimeridian", deg: 0 });
+  });
+
+  it("holds an out-of-range longitude to the 180th", () => {
+    expect(nearestMeridian(190)).toEqual({ meridian: "antimeridian", deg: 0 });
   });
 });

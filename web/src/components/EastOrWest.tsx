@@ -9,6 +9,7 @@ import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import {
   MERIDIAN_SIDES,
   MERIDIAN_SIDE_NAME,
+  MERIDIAN_SLIP_DEG,
   dealEastWest,
   eastWestOver,
   eastWestReducer,
@@ -16,6 +17,7 @@ import {
   initialEastWest,
   lngStripPos,
   loadBestEastWest,
+  nearestMeridian,
   rememberEastWest,
   type EastWestMap,
   type EastWestResult,
@@ -74,11 +76,20 @@ export function eastWestTruthLine(r: EastWestResult): string {
   return `${formatLongitude(r.lng)}: ${r.truth} of Greenwich.`;
 }
 
+/** Degrees of longitude past a meridian: a tenth under 10°, whole degrees beyond. */
+const formatDegrees = (deg: number) => `${deg < 10 ? deg.toFixed(1) : Math.round(deg)}°`;
+
 /** What Atlas called, from the side its own pin is on. */
 export function eastWestAtlasLine(r: EastWestResult): string {
   if (r.atlas === null || r.atlasLng === null) return "Atlas never pinned this photo.";
   const head = `Atlas called ${r.atlas}, from its pin at ${formatLongitude(r.atlasLng)}`;
-  return r.atlas === r.truth ? `${head}, and got it.` : `${head}, wrong.`;
+  if (r.atlas === r.truth) return `${head}, and got it.`;
+  // A wrong side from a pin just over a line is a slip; from far over it, Atlas was fooled outright.
+  const { meridian, deg } = nearestMeridian(r.atlasLng);
+  const past = `its pin ${formatDegrees(deg)} past ${meridian === "greenwich" ? "Greenwich" : "the 180th meridian"}`;
+  return deg < MERIDIAN_SLIP_DEG
+    ? `${head}, wrong: a slip, ${past}.`
+    : `${head}, wrong: a wild miss, ${past}.`;
 }
 
 /**
