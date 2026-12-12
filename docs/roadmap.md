@@ -1378,8 +1378,12 @@ accounts.
   every right call and shows on its Games menu card and in the controls sheet. Component tests for
   the deal, a run by tap and key, the miss, a new best and an empty deck; e2e on desktop and phone
   plays a run from the Games menu to its first miss and keeps the best; axe on its first screen)
-- [ ] Web: East or west?'s answer draws a strip from the 180th meridian round to the 180th with
-  Greenwich lit, the photo marked above and Atlas's pin below, so a near miss reads at a glance
+- [x] Web: East or west?'s answer draws a strip from the 180th meridian round to the 180th with
+  the photo's side of Greenwich lit, the photo marked above and Atlas's pin below, so a near miss
+  reads at a glance (`MeridianStrip` on `lngStripPos`, hidden from screen readers since the card
+  says both longitudes. Unit tests for the position; component tests for the lit side, the marks,
+  a mark near the 180th meridian and a photo Atlas never pinned; e2e on desktop and phone keeps
+  the mark inside the card)
 - [ ] Web: today's East or west?: the same photos for everyone each UTC day, one try, kept through
   a reload, a share line of squares spoiling no place, listed on Today against Atlas
 - [ ] Web: East or west? stamp: Meridian walker for 15 sides called right in a row in one run

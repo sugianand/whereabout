@@ -40,6 +40,15 @@ export function meridianSideOf(lng: number): MeridianSide {
   return lng >= 0 ? "east" : "west";
 }
 
+/**
+ * Where a longitude sits on the strip drawn from the 180th meridian round through Greenwich to
+ * the 180th again: 0 at 180° W, a half at Greenwich, 1 at 180° E. Out-of-range values are held to
+ * the ends.
+ */
+export function lngStripPos(lng: number): number {
+  return (Math.min(180, Math.max(-180, lng)) + 180) / 360;
+}
+
 /** True when a longitude is close enough to Greenwich or the 180th meridian to be a coin toss. */
 function nearMeridian(lng: number): boolean {
   return Math.abs(lng) <= MERIDIAN_MARGIN_DEG || Math.abs(lng) >= 180 - MERIDIAN_MARGIN_DEG;

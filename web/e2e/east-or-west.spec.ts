@@ -65,6 +65,10 @@ test("East or west? opens from the Games menu, plays a run to the first miss aga
     await expect(card.getByRole("heading")).toHaveText(n < 3 ? "Right" : "Wrong");
     await expect(card).toContainText(/\d+° [EW]: (east|west) of Greenwich\./);
     await expect(card).toContainText(/Atlas never pinned|Atlas called (east|west)/);
+    // The strip from the 180th meridian round to the 180th marks the photo, inside the card.
+    const mark = (await card.getByTestId("ew-strip-photo").boundingBox())!;
+    expect(mark.x).toBeGreaterThanOrEqual(0);
+    expect(mark.x + mark.width).toBeLessThanOrEqual(width + 1);
     // The answer card fits the screen, with its button in reach.
     const box = (await card.boundingBox())!;
     expect(box.y).toBeGreaterThanOrEqual(0);

@@ -13,6 +13,7 @@ import {
   eastWestReducer,
   eastWestTotals,
   initialEastWest,
+  lngStripPos,
   loadBestEastWest,
   rememberEastWest,
   type EastWestMap,
@@ -327,6 +328,64 @@ function EastWestPhoto({
   );
 }
 
+/**
+ * The answer drawn from the 180th meridian round to the 180th: the photo's side of Greenwich lit,
+ * the photo marked above the strip and Atlas's pin below it, so a call a few degrees from
+ * Greenwich reads differently from one in Japan. Hidden from screen readers, since the card says
+ * both longitudes.
+ */
+export function MeridianStrip({ result }: { result: EastWestResult }) {
+  const pct = (x: number) => `${x * 100}%`;
+  // Keep a mark's pill inside the card when the spot is near the 180th meridian.
+  const at = (lng: number) => pct(Math.min(0.94, Math.max(0.06, lngStripPos(lng))));
+  return (
+    <div className="mt-3" aria-hidden="true" data-testid="ew-strip">
+      <div className="relative h-14">
+        <span
+          data-testid="ew-strip-photo"
+          className="absolute top-0 -translate-x-1/2 whitespace-nowrap rounded-full bg-gold px-1.5 py-px text-[11px] font-semibold text-ocean-deep"
+          style={{ left: at(result.lng) }}
+        >
+          Photo
+        </span>
+        <div className="absolute inset-x-0 top-1/2 flex h-3 -translate-y-1/2 overflow-hidden rounded-full">
+          {MERIDIAN_SIDES.map((side) => (
+            <span
+              key={side}
+              data-side={side}
+              className={`h-full w-1/2 ${side === "east" ? "border-l-2 border-chalk/60" : ""} ${side === result.truth ? "bg-gold/70" : "bg-chalk/15"}`}
+            />
+          ))}
+        </div>
+        <span
+          className="absolute top-1/2 h-5 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-gold"
+          style={{ left: pct(lngStripPos(result.lng)) }}
+        />
+        {result.atlasLng !== null && (
+          <>
+            <span
+              className="absolute top-1/2 h-5 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-chalk"
+              style={{ left: pct(lngStripPos(result.atlasLng)) }}
+            />
+            <span
+              data-testid="ew-strip-atlas"
+              className="absolute bottom-0 -translate-x-1/2 whitespace-nowrap rounded-full bg-chalk px-1.5 py-px text-[11px] font-semibold text-ocean-deep"
+              style={{ left: at(result.atlasLng) }}
+            >
+              Atlas
+            </span>
+          </>
+        )}
+      </div>
+      <div className="flex justify-between text-xs text-chalk-dim">
+        <span>180°</span>
+        <span>Greenwich</span>
+        <span>180°</span>
+      </div>
+    </div>
+  );
+}
+
 function EastWestCard({
   result,
   place,
@@ -364,6 +423,7 @@ function EastWestCard({
       </h2>
       <p className="mt-1 text-chalk">{eastWestTruthLine(result)}</p>
       <p className="text-sm text-chalk-dim">{place}</p>
+      <MeridianStrip result={result} />
       <p className="mt-2 text-sm text-chalk-dim">
         {`${eastWestAtlasLine(result)} Atlas this run: ${atlasRight} of ${played}.`}
       </p>

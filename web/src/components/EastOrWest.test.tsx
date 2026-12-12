@@ -13,7 +13,7 @@ import {
 import type { CatalogPhoto } from "@/lib/game/types";
 import { gameFor } from "@/test/deck";
 
-import EastOrWest, { eastWestAtlasLine, eastWestTruthLine } from "./EastOrWest";
+import EastOrWest, { MeridianStrip, eastWestAtlasLine, eastWestTruthLine } from "./EastOrWest";
 
 function record(id: string, lng: number, pinned: boolean): GameRecord {
   const photo: CatalogPhoto = {
@@ -145,5 +145,24 @@ describe("the answer's words", () => {
     expect(eastWestTruthLine(judgeEastWest("e2", "east", MAP.e2))).toBe(
       "140° E: east of Greenwich.",
     );
+  });
+});
+
+describe("MeridianStrip", () => {
+  it("lights the photo's side, and marks the photo above the strip and Atlas's pin below it", () => {
+    render(<MeridianStrip result={judgeEastWest("w2", "west", MAP.w2)} />);
+    const strip = screen.getByTestId("ew-strip");
+    expect(strip).toHaveAttribute("aria-hidden", "true");
+    expect(strip.querySelector("[data-side='west']")!.className).toContain("bg-gold");
+    expect(strip.querySelector("[data-side='east']")!.className).not.toContain("bg-gold");
+    // 1.5° W sits just west of Greenwich in the middle; Atlas's pin at 2.3° E just east of it.
+    expect(screen.getByTestId("ew-strip-photo").style.left).toBe(`${((-1.5 + 180) / 360) * 100}%`);
+    expect(screen.getByTestId("ew-strip-atlas").style.left).toBe(`${((2.3 + 180) / 360) * 100}%`);
+  });
+
+  it("keeps a mark near the 180th meridian inside the strip, and leaves Atlas off a photo it never pinned", () => {
+    render(<MeridianStrip result={judgeEastWest("e9", "east", { lng: 178, atlasLng: null })} />);
+    expect(screen.getByTestId("ew-strip-photo").style.left).toBe("94%");
+    expect(screen.queryByTestId("ew-strip-atlas")).toBeNull();
   });
 });

@@ -11,6 +11,7 @@ import {
   eastWestTotals,
   initialEastWest,
   judgeEastWest,
+  lngStripPos,
   loadBestEastWest,
   meridianSideOf,
   rememberEastWest,
@@ -39,6 +40,17 @@ describe("meridianSideOf", () => {
     expect(meridianSideOf(-74)).toBe("west");
     expect(meridianSideOf(179.9)).toBe("east");
     expect(meridianSideOf(-179.9)).toBe("west");
+  });
+});
+
+describe("lngStripPos", () => {
+  it("runs from the 180th meridian in the west through Greenwich to the 180th in the east", () => {
+    expect(lngStripPos(-180)).toBe(0);
+    expect(lngStripPos(0)).toBe(0.5);
+    expect(lngStripPos(180)).toBe(1);
+    expect(lngStripPos(-90)).toBe(0.25);
+    expect(lngStripPos(500)).toBe(1);
+    expect(lngStripPos(-500)).toBe(0);
   });
 });
 
