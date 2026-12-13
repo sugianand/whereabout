@@ -13,6 +13,7 @@ import { BEST_SEA_KEY } from "./toTheSea";
 import { BEST_EQUATOR_KEY } from "./equator";
 import { BEST_HEMISPHERE_KEY } from "./hemisphere";
 import { BEST_EAST_WEST_KEY } from "./eastWest";
+import { BEST_FOUR_CORNERS_KEY } from "./fourCorners";
 import { BEST_NORTH_KEY } from "./furtherNorth";
 import { BEST_HOW_FAR_KEY } from "./howFar";
 import { BEST_LEFT_RIGHT_KEY } from "./leftRight";
@@ -68,6 +69,7 @@ describe("loadQuickBests", () => {
     localStorage.setItem(BEST_EQUATOR_KEY, "5");
     localStorage.setItem(BEST_HEMISPHERE_KEY, "12");
     localStorage.setItem(BEST_EAST_WEST_KEY, "9");
+    localStorage.setItem(BEST_FOUR_CORNERS_KEY, "6");
     localStorage.setItem(BEST_NAME_KEY, "7");
     localStorage.setItem(BEST_LINE_KEY, "14");
     localStorage.setItem(BEST_CLOSE_KEY, "11");
@@ -101,6 +103,7 @@ describe("loadQuickBests", () => {
       equator: 5,
       "north-or-south": 12,
       "east-or-west": 9,
+      "four-corners": 6,
       "name-country": 7,
       "line-up": 14,
       "close-up": 11,
@@ -208,6 +211,7 @@ describe("bestLine", () => {
     equator: 5,
     "north-or-south": 12,
     "east-or-west": 9,
+    "four-corners": 6,
     "name-country": 7,
     "line-up": 14,
     "close-up": 11,
@@ -243,6 +247,7 @@ describe("bestLine", () => {
     expect(bestLine("equator", bests)).toBe("Best: 5 of 6 right");
     expect(bestLine("north-or-south", bests)).toBe("Best: 12 in a row");
     expect(bestLine("east-or-west", bests)).toBe("Best: 9 in a row");
+    expect(bestLine("four-corners", bests)).toBe("Best: 6 in a row");
     expect(bestLine("name-country", bests)).toBe("Best: 7 in a row");
     expect(bestLine("line-up", bests)).toBe("Best: 14 of 20 in place");
     expect(bestLine("close-up", bests)).toBe("Best: 11 of 15 points");

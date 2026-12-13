@@ -52,6 +52,7 @@ export type HelpScreen =
   | "equator"
   | "north-or-south"
   | "east-or-west"
+  | "four-corners"
   | "name-country"
   | "line-up"
   | "close-up"
@@ -536,6 +537,28 @@ export const CONTROLS: Record<HelpScreen, readonly ControlGroup[]> = {
       ],
     },
   ],
+  "four-corners": [
+    {
+      title: "Four corners",
+      controls: [
+        {
+          id: "pick",
+          does: "Call the photo's quarter of the globe: north-west (1), north-east (2), south-west (3) or south-east (4)",
+          keys: [k("1"), k("2"), k("3"), k("4")],
+          mouse: "Click a quarter",
+          touch: "Tap a quarter",
+        },
+        {
+          id: "next",
+          does: "Next photo, or a new run after a miss, from the answer",
+          keys: [k("Enter")],
+          mouse: "Next photo",
+          touch: "Next photo",
+        },
+        HELP,
+      ],
+    },
+  ],
   "north-or-south": [
     {
       title: "North or south?",
@@ -960,6 +983,7 @@ export const SCREEN_TITLES: Record<HelpScreen, string> = {
   equator: "Controls for How far from the equator?",
   "north-or-south": "Controls for North or south?",
   "east-or-west": "Controls for East or west?",
+  "four-corners": "Controls for Four corners",
   "name-country": "Controls for Name the country",
   "line-up": "Controls for Line them up",
   "close-up": "Controls for Close-up",

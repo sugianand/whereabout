@@ -1461,7 +1461,7 @@ site with no accounts.
   draws each photo's quarter with a fair four-sided die so no one corner pays, photos within 1° of
   the equator or a meridian left out, and a run that ends at the first miss (pure reducer and unit
   tests, no page yet)
-- [ ] Web: Four corners at `/four-corners`, in the Games menu: one photo at a time, four buttons
+- [x] Web: Four corners at `/four-corners`, in the Games menu: one photo at a time, four buttons
   laid out as the quarters sit on a map (keys 1 to 4), the answer with the photo's quarter and the
   one Atlas's pin is in, and the best run kept (component and e2e tests on desktop and phone; axe)
 - [ ] Web: Four corners' answer draws a small world square cut by the equator and Greenwich, the

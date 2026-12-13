@@ -29,6 +29,7 @@ import { GROUND_PHOTOS, loadBestGround } from "./onTheGround";
 import { EQUATOR_PHOTOS, loadBestEquator } from "./equator";
 import { loadBestHemisphere } from "./hemisphere";
 import { loadBestEastWest } from "./eastWest";
+import { loadBestFourCorners } from "./fourCorners";
 import { loadBestFooled } from "./fooledAtlas";
 import { loadBestHedge } from "./hedge";
 import { MATCH_MAX, loadBestMatch } from "./matchUp";
@@ -74,6 +75,7 @@ export const QUICK_MODES = [
   "equator",
   "north-or-south",
   "east-or-west",
+  "four-corners",
   "name-country",
   "line-up",
   "close-up",
@@ -141,6 +143,8 @@ export interface QuickBests {
   "north-or-south": number | null;
   /** The longest run of sides of Greenwich called right. */
   "east-or-west": number | null;
+  /** The longest run of quarters of the globe called right. */
+  "four-corners": number | null;
   /** The longest run of countries named. */
   "name-country": number | null;
   /** The most photos put in place in a whole game. */
@@ -183,6 +187,7 @@ export const NO_BESTS: QuickBests = {
   equator: null,
   "north-or-south": null,
   "east-or-west": null,
+  "four-corners": null,
   "name-country": null,
   "line-up": null,
   "close-up": null,
@@ -238,6 +243,7 @@ export function loadQuickBests(): QuickBests {
     equator: positive(loadBestEquator()),
     "north-or-south": positive(loadBestHemisphere()),
     "east-or-west": positive(loadBestEastWest()),
+    "four-corners": positive(loadBestFourCorners()),
     "name-country": positive(loadBestName()),
     "line-up": positive(loadBestLine()),
     "close-up": positive(loadBestClose()),
@@ -329,6 +335,7 @@ export function bestLine(mode: QuickMode, bests: QuickBests): string | null {
     case "further-north":
     case "north-or-south":
     case "east-or-west":
+    case "four-corners":
     case "fooled-atlas":
     case "odd-one-out":
     case "which-way":
