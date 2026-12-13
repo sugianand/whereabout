@@ -1,0 +1,234 @@
+import { afterEach, describe, expect, it } from "vitest";
+
+import { bundledById, bundledFourCorners } from "./bundled";
+import {
+  BEST_FOUR_CORNERS_KEY,
+  CORNERS,
+  CORNER_MARGIN_DEG,
+  cornerOf,
+  dealFourCorners,
+  fourCornersMap,
+  fourCornersOver,
+  fourCornersReducer,
+  fourCornersTotals,
+  initialFourCorners,
+  judgeFourCorners,
+  linesCrossed,
+  loadBestFourCorners,
+  rememberFourCorners,
+  type Corner,
+  type FourCornersEntry,
+  type FourCornersMap,
+  type FourCornersState,
+} from "./fourCorners";
+
+const SIGN: Record<Corner, [number, number]> = {
+  nw: [1, -1],
+  ne: [1, 1],
+  sw: [-1, -1],
+  se: [-1, 1],
+};
+
+/** A deck with `counts[c]` photos in each quarter, Atlas pinning each one at `atlas`. */
+function deck(
+  counts: Partial<Record<Corner, number>>,
+  atlas: FourCornersEntry["atlas"] = { lat: 10, lng: 10 },
+): FourCornersMap {
+  return Object.fromEntries(
+    CORNERS.flatMap((c) =>
+      Array.from({ length: counts[c] ?? 0 }, (_, i) => [
+        `${c}${i}`,
+        { lat: SIGN[c][0] * (10 + (i % 70)), lng: SIGN[c][1] * (10 + (i % 160)), atlas },
+      ]),
+    ),
+  );
+}
+
+afterEach(() => localStorage.clear());
+
+const resultsOf = (state: FourCornersState) => ("results" in state ? state.results : []);
+
+describe("cornerOf", () => {
+  it("puts a point in its quarter, the equator counting north and Greenwich east", () => {
+    expect(cornerOf({ lat: 51.5, lng: -0.1 })).toBe("nw");
+    expect(cornerOf({ lat: 48.9, lng: 2.4 })).toBe("ne");
+    expect(cornerOf({ lat: -33.9, lng: -70.7 })).toBe("sw");
+    expect(cornerOf({ lat: -33.9, lng: 151.2 })).toBe("se");
+    expect(cornerOf({ lat: 0, lng: 0 })).toBe("ne");
+    expect(cornerOf({ lat: -0.1, lng: 0 })).toBe("se");
+    expect(cornerOf({ lat: 0, lng: -0.1 })).toBe("nw");
+  });
+});
+
+describe("linesCrossed", () => {
+  it("names the line or lines a wrong quarter is across", () => {
+    expect(linesCrossed("ne", "ne")).toEqual([]);
+    expect(linesCrossed("ne", "se")).toEqual(["equator"]);
+    expect(linesCrossed("ne", "nw")).toEqual(["meridian"]);
+    expect(linesCrossed("ne", "sw")).toEqual(["equator", "meridian"]);
+  });
+});
+
+describe("fourCornersMap", () => {
+  it("leaves out photos near the equator or either meridian, or with no real place", () => {
+    const map = fourCornersMap([
+      { id: "equator", lat: CORNER_MARGIN_DEG, lng: 30, atlas: null },
+      { id: "greenwich", lat: 50, lng: -CORNER_MARGIN_DEG + 0.2, atlas: null },
+      { id: "fiji", lat: -17, lng: 179.5, atlas: null },
+      { id: "nanLat", lat: Number.NaN, lng: 10, atlas: null },
+      { id: "offLng", lat: 10, lng: 200, atlas: null },
+      { id: "offLat", lat: 95, lng: 10, atlas: null },
+      { id: "madrid", lat: 40.416_8, lng: -3.703_8, atlas: { lat: 48.856_6, lng: 2.352_2 } },
+      { id: "unpinned", lat: -33.87, lng: 151.21, atlas: null },
+      { id: "badPin", lat: -12, lng: -77, atlas: { lat: Number.NaN, lng: 5 } },
+    ]);
+    expect(map).toEqual({
+      madrid: { lat: 40.4, lng: -3.7, atlas: { lat: 48.9, lng: 2.4 } },
+      unpinned: { lat: -33.9, lng: 151.2, atlas: null },
+      badPin: { lat: -12, lng: -77, atlas: null },
+    });
+  });
+
+  it("finds photos in all four quarters of the bundled catalog", () => {
+    const ids = Object.keys(bundledFourCorners);
+    for (const id of ids) {
+      const photo = bundledById.get(id)!.photo;
+      expect(bundledFourCorners[id].lat).toBeCloseTo(photo.lat, 1);
+      expect(bundledFourCorners[id].lng).toBeCloseTo(photo.lng, 1);
+    }
+    for (const corner of CORNERS) {
+      expect(
+        ids.filter((id) => cornerOf(bundledFourCorners[id]) === corner).length,
+      ).toBeGreaterThan(3);
+    }
+  });
+});
+
+describe("dealFourCorners", () => {
+  it("is pure in the seed, deals each photo at most once, and differs between seeds", () => {
+    const map = deck({ nw: 30, ne: 30, sw: 30, se: 30 });
+    const a = dealFourCorners(map, 7);
+    expect(dealFourCorners(map, 7)).toEqual(a);
+    expect(new Set(a).size).toBe(a.length);
+    expect(a.every((id) => id in map)).toBe(true);
+    expect(dealFourCorners(map, 8)).not.toEqual(a);
+  });
+
+  it("rolls a fair die for the quarter, however lopsided the deck", () => {
+    // Nine in ten photos north-east: a deal that followed the deck would pay "north-east" always.
+    const map = deck({ nw: 400, ne: 3600, sw: 400, se: 400 });
+    const tally: Record<Corner, number> = { nw: 0, ne: 0, sw: 0, se: 0 };
+    for (let seed = 1; seed <= 300; seed++) {
+      for (const id of dealFourCorners(map, seed).slice(0, 8)) tally[cornerOf(map[id])]++;
+    }
+    const total = Object.values(tally).reduce((a, b) => a + b, 0);
+    for (const corner of CORNERS) {
+      expect(tally[corner] / total).toBeGreaterThan(0.2);
+      expect(tally[corner] / total).toBeLessThan(0.3);
+    }
+  });
+
+  it("stops when the die lands on an emptied quarter", () => {
+    const map = deck({ nw: 1, ne: 50, sw: 50, se: 50 });
+    for (let seed = 1; seed <= 20; seed++) {
+      const order = dealFourCorners(map, seed);
+      expect(order.filter((id) => id.startsWith("nw")).length).toBeLessThanOrEqual(1);
+      expect(order.length).toBeLessThan(151);
+    }
+  });
+
+  it("deals nothing when a quarter has no photos", () => {
+    expect(dealFourCorners(deck({ nw: 5, ne: 5, sw: 5 }), 1)).toEqual([]);
+    expect(dealFourCorners({}, 1)).toEqual([]);
+  });
+});
+
+describe("judgeFourCorners", () => {
+  it("marks the call and the quarter Atlas's pin is in", () => {
+    const entry = { lat: 40.4, lng: -3.7, atlas: { lat: 48.9, lng: 2.4 } };
+    expect(judgeFourCorners("madrid", "nw", entry)).toEqual({
+      id: "madrid",
+      picked: "nw",
+      truth: "nw",
+      correct: true,
+      lat: 40.4,
+      lng: -3.7,
+      atlas: "ne",
+      atlasPin: { lat: 48.9, lng: 2.4 },
+    });
+    const sat = judgeFourCorners("x", "se", { lat: -20, lng: 30, atlas: null });
+    expect(sat.correct).toBe(true);
+    expect(sat.atlas).toBeNull();
+  });
+});
+
+describe("fourCornersReducer", () => {
+  const map = deck({ nw: 1, ne: 1, sw: 1, se: 1 }, null);
+  const order = ["nw0", "ne0", "sw0"];
+  const start = fourCornersReducer(initialFourCorners, { type: "start", order });
+
+  it("plays on through right calls and clears the deck", () => {
+    let state = start;
+    for (const id of order) {
+      state = fourCornersReducer(state, {
+        type: "picked",
+        corner: cornerOf(map[id]),
+        entry: map[id],
+      });
+      expect(state.phase).toBe("answered");
+      expect(fourCornersOver(state)).toBe(false);
+      state = fourCornersReducer(state, { type: "next" });
+    }
+    expect(state.phase).toBe("cleared");
+    expect(fourCornersOver(state)).toBe(true);
+    expect(fourCornersTotals(resultsOf(state)).streak).toBe(3);
+  });
+
+  it("ends the run at the first miss, and a further next does nothing", () => {
+    let state = fourCornersReducer(start, { type: "picked", corner: "se", entry: map.nw0 });
+    expect(fourCornersOver(state)).toBe(true);
+    expect(fourCornersReducer(state, { type: "next" })).toBe(state);
+    state = fourCornersReducer(state, { type: "picked", corner: "nw", entry: map.nw0 });
+    expect(resultsOf(state)).toHaveLength(1);
+  });
+
+  it("ignores a call outside picking and picks up from calls already made", () => {
+    expect(
+      fourCornersReducer(initialFourCorners, { type: "picked", corner: "ne", entry: map.ne0 }),
+    ).toBe(initialFourCorners);
+    const first = judgeFourCorners("nw0", "nw", map.nw0);
+    const resumed = fourCornersReducer(initialFourCorners, { type: "start", order, from: [first] });
+    expect(resumed.phase).toBe("picking");
+    expect(resultsOf(resumed)).toEqual([first]);
+    const done = fourCornersReducer(initialFourCorners, {
+      type: "start",
+      order: ["nw0"],
+      from: [first],
+    });
+    expect(done.phase).toBe("cleared");
+  });
+});
+
+describe("fourCornersTotals", () => {
+  it("counts Atlas's right calls only over the photos it pinned", () => {
+    const results = [
+      judgeFourCorners("a", "ne", { lat: 10, lng: 10, atlas: { lat: 20, lng: 20 } }),
+      judgeFourCorners("b", "sw", { lat: -10, lng: -10, atlas: { lat: 5, lng: -10 } }),
+      judgeFourCorners("c", "nw", { lat: -10, lng: 10, atlas: null }),
+    ];
+    expect(fourCornersTotals(results)).toEqual({ streak: 2, atlasRight: 1, atlasPlayed: 2 });
+  });
+});
+
+describe("best run", () => {
+  it("keeps only a longer streak and reads junk as none", () => {
+    expect(loadBestFourCorners()).toBe(0);
+    expect(rememberFourCorners(4)).toBe(4);
+    expect(rememberFourCorners(2)).toBe(4);
+    expect(loadBestFourCorners()).toBe(4);
+    localStorage.setItem(BEST_FOUR_CORNERS_KEY, '"lots"');
+    expect(loadBestFourCorners()).toBe(0);
+    localStorage.setItem(BEST_FOUR_CORNERS_KEY, "{");
+    expect(loadBestFourCorners()).toBe(0);
+  });
+});

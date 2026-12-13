@@ -1457,7 +1457,7 @@ site with no accounts.
   or sends a challenge. Unit tests for the side, the weighting and a short deck; component tests
   for nothing to practise and a practice run; e2e on desktop and phone from Your map's link; axe
   on the page)
-- [ ] Web: Four corners' rules: a photo's quarter from its latitude and longitude, a deal that
+- [x] Web: Four corners' rules: a photo's quarter from its latitude and longitude, a deal that
   draws each photo's quarter with a fair four-sided die so no one corner pays, photos within 1° of
   the equator or a meridian left out, and a run that ends at the first miss (pure reducer and unit
   tests, no page yet)

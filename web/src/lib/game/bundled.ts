@@ -16,6 +16,7 @@ import { continentMap } from "./clueMix";
 import { buildDeck, gameRecords } from "./deck";
 import { eastWestMap } from "./eastWest";
 import { equatorMap } from "./equator";
+import { fourCornersMap } from "./fourCorners";
 import { hemisphereMap } from "./hemisphere";
 import { fooledIds } from "./fooledAtlas";
 import { hedgeIds } from "./hedge";
@@ -203,5 +204,18 @@ export const bundledEastWest = eastWestMap(
     id: r.photo.id,
     lng: r.photo.lng,
     atlasLng: r.atlas ? r.atlas.lng : null,
+  })),
+);
+
+/**
+ * The photos Four corners can deal, each with its place and Atlas's pin (`fourCornersMap`);
+ * photos within a degree of the equator, Greenwich or the 180th meridian are left out.
+ */
+export const bundledFourCorners = fourCornersMap(
+  bundledRecords.map((r) => ({
+    id: r.photo.id,
+    lat: r.photo.lat,
+    lng: r.photo.lng,
+    atlas: r.atlas ? { lat: r.atlas.lat, lng: r.atlas.lng } : null,
   })),
 );
