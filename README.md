@@ -513,6 +513,15 @@ Your map's *Your sense of the meridian* keeps every East or west? call, free, ne
 today's, once, as three side numbers: the photo's own side, yours and the side Atlas's pin lay on
 (the newest 400 calls). It shows how often you and Atlas put each side right, and whether your
 misses lean west or east. Never a photo, a place or a longitude is kept.
+**Four corners** (at `/four-corners`, in the Games menu) puts the two together: was a photo taken
+north-west, north-east, south-west or south-east of where the equator crosses Greenwich? Tap a
+quarter or press 1 to 4 (laid out as on a map); the run ends at the first miss and the best is kept
+in your browser. A fair four-sided die draws each photo's quarter, and photos within 1° of the
+equator, Greenwich or the 180th meridian are left out. The answer gives the place, Atlas's call from
+its own pin and which line it crossed when wrong, on a small world cut by the equator and Greenwich.
+**Today's run** (at `/four-corners/daily`) deals everyone the same photos on the same UTC day, one
+try a day, kept through a reload: each call with the places it was judged on, judged again on
+reload. The share line is your streak as squares and Atlas's tally, naming no place or quarter.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

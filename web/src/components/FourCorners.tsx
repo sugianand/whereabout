@@ -4,7 +4,18 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { isShortcut } from "@/lib/controls";
+import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
+import {
+  dailyFcOrder,
+  fcCall,
+  fcDailyShare,
+  fcDayEnded,
+  fcDayResults,
+  fcResume,
+  loadFcDay,
+  rememberFcDay,
+} from "@/lib/game/fcDaily";
 import {
   CORNERS,
   CORNER_NAME,
@@ -26,6 +37,7 @@ import { formatLongitude } from "@/lib/game/lineUp";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 
 import ControlsHelp from "./ControlsHelp";
+import { DailyRunResult, ShareDay } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
 
 type FourCornersProps = {
@@ -36,7 +48,20 @@ type FourCornersProps = {
   loadRecords?: (ids: string[]) => Promise<GameRecord[]>;
   /** For tests: the randomness that picks each run's seed. */
   random?: () => number;
+  /**
+   * Today's run (src/lib/game/fcDaily.ts): dealt from the UTC date, one try a day, each call kept
+   * so a reload picks up at the next photo. It never touches the free runs' best.
+   */
+  daily?: boolean;
+  /** For tests: the clock that picks today's run. */
+  now?: () => Date;
 };
+
+/** Today's run once it has ended: its calls, and how it ended. */
+interface FcDayOver {
+  results: readonly FourCornersResult[];
+  ended: "miss" | "cleared";
+}
 
 /**
  * 1 to 4 call the quarters in the order the buttons show them, laid out as on a map: north-west
@@ -79,21 +104,45 @@ export function fourCornersAtlasLine(r: FourCornersResult): string {
  * globe by tapping one of four buttons laid out as on a map, or pressing 1 to 4. A run plays on
  * while the calls are right and ends at the first miss; the best run is kept in this browser.
  */
-export default function FourCorners({ deck, corners, loadRecords, random }: FourCornersProps) {
+export default function FourCorners({
+  deck,
+  corners,
+  loadRecords,
+  random,
+  daily = false,
+  now,
+}: FourCornersProps) {
   const [state, dispatch] = useReducer(fourCornersReducer, initialFourCorners);
   const [best, setBest] = useState(0);
   // The best before this run, so its end can say when it was beaten.
   const [bestBeforeRun, setBestBeforeRun] = useState(0);
   const [records, setRecords] = useState<ReadonlyMap<string, GameRecord>>(() => new Map());
   const [error, setError] = useState<string | null>(null);
+  // Today's run: the day it was dealt for (kept when the clock passes midnight mid-run) and,
+  // once it has ended, how it went, which shows instead of the game.
+  const [day, setDay] = useState<string | null>(null);
+  const [dayOver, setDayOver] = useState<FcDayOver | null>(null);
 
   const start = useCallback(() => {
+    if (daily) {
+      const today = runToday(now?.());
+      const order = dailyFcOrder(corners, today);
+      const kept = fcResume(order, loadFcDay(today)?.calls, corners);
+      const ended = fcDayEnded(kept, order);
+      setDay(today);
+      if (ended) {
+        setDayOver({ results: fcDayResults(kept), ended });
+        return;
+      }
+      dispatch({ type: "start", order, from: fcDayResults(kept) });
+      return;
+    }
     const stored = loadBestFourCorners();
     setBest(stored);
     setBestBeforeRun(stored);
     const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
     dispatch({ type: "start", order: dealFourCorners(corners, seed) });
-  }, [corners, random]);
+  }, [corners, random, daily, now]);
 
   // The run is dealt in the browser after hydration, never at build time.
   useEffect(() => {
@@ -150,13 +199,24 @@ export default function FourCorners({ deck, corners, loadRecords, random }: Four
       if (!entry) return;
       const action = { type: "picked", corner, entry } as const;
       const after = fourCornersReducer(state, action);
-      // Kept after every right call, so leaving mid-run keeps how far it got.
-      if (after.phase === "answered" && after.results.at(-1)!.correct) {
+      if (day) {
+        // Today's run keeps every call the moment it is made, the miss that ends it too.
+        if (after.phase === "answered") {
+          rememberFcDay(
+            day,
+            after.results.map((r) =>
+              fcCall(r.id, r.picked, { lat: r.lat, lng: r.lng, atlas: r.atlasPin }),
+            ),
+            after.order.length,
+          );
+        }
+      } else if (after.phase === "answered" && after.results.at(-1)!.correct) {
+        // Kept after every right call, so leaving mid-run keeps how far it got.
         setBest(rememberFourCorners(fourCornersTotals(after.results).streak));
       }
       dispatch(action);
     },
-    [state, record, corners],
+    [state, record, corners, day],
   );
 
   // 1 to 4 make the call from the keyboard.
@@ -171,6 +231,11 @@ export default function FourCorners({ deck, corners, loadRecords, random }: Four
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [ready, choose]);
+
+  if (day && dayOver) return <FcDayResult day={day} over={dayOver} now={now} />;
+  if (day && state.phase === "cleared" && state.order.length > 0) {
+    return <FcDayResult day={day} over={{ results: state.results, ended: "cleared" }} now={now} />;
+  }
 
   if (state.phase === "cleared") {
     const none = state.order.length === 0;
@@ -225,8 +290,16 @@ export default function FourCorners({ deck, corners, loadRecords, random }: Four
             Whereabout
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
-            Four corners: which quarter of the globe was it taken in?
+            {day
+              ? `Four corners, today's run (${day}): which quarter of the globe?`
+              : "Four corners: which quarter of the globe was it taken in?"}
           </p>
+          <Link
+            href={daily ? "/four-corners" : "/four-corners/daily"}
+            className="mt-0.5 inline-block text-sm text-gold underline underline-offset-2 hover:brightness-110"
+          >
+            {daily ? "Free runs" : "Today's run"}
+          </Link>
         </div>
         <div className="flex shrink-0 items-start gap-3">
           <GamesMenu screen="four-corners" streakHref="/streak" />
@@ -236,10 +309,12 @@ export default function FourCorners({ deck, corners, loadRecords, random }: Four
             <dd className="font-sign tabular text-3xl font-bold leading-none" aria-live="polite">
               {totals.streak}
             </dd>
-            <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
-              <dt>Best</dt>
-              <dd className="tabular">{best}</dd>
-            </div>
+            {!daily && (
+              <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
+                <dt>Best</dt>
+                <dd className="tabular">{best}</dd>
+              </div>
+            )}
           </dl>
         </div>
       </header>
@@ -288,6 +363,7 @@ export default function FourCorners({ deck, corners, loadRecords, random }: Four
             over={over}
             best={best}
             newBest={over && totals.streak > bestBeforeRun}
+            share={over && day ? (href: string) => fcDailyShare(day, results, "miss", href) : null}
             onNext={over ? () => start() : () => dispatch({ type: "next" })}
           />
         </div>
@@ -410,6 +486,7 @@ function CornersCard({
   over,
   best,
   newBest,
+  share,
   onNext,
 }: {
   result: FourCornersResult;
@@ -419,6 +496,8 @@ function CornersCard({
   over: boolean;
   best: number;
   newBest: boolean;
+  /** Today's run's share line, once it is over: shown in place of the next button. */
+  share: ((href: string) => string) | null;
   onNext: () => void;
 }) {
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -443,22 +522,51 @@ function CornersCard({
       <p className="mt-2 text-sm text-chalk-dim">
         {`${fourCornersAtlasLine(result)} Atlas this run: ${atlasRight} of ${played}.`}
       </p>
-      {over && (
+      {over && share && (
+        <p className="mt-2 text-chalk">{`Today's run is over: ${inARow(streak)}.`}</p>
+      )}
+      {over && !share && (
         <p className="mt-2 text-chalk">
           {`Run over: ${inARow(streak)}. `}
           {newBest ? "That's your new best!" : best > 0 ? `Your best is ${inARow(best)}.` : ""}
         </p>
       )}
-      <div className="mt-3 flex flex-wrap items-start gap-3">
-        <button
-          ref={nextRef}
-          type="button"
-          onClick={onNext}
-          className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
-        >
-          {over ? "Start a new run" : "Next photo"}
-        </button>
-      </div>
+      {share ? (
+        <ShareDay shareText={share} freeHref="/four-corners" focus />
+      ) : (
+        <div className="mt-3 flex flex-wrap items-start gap-3">
+          <button
+            ref={nextRef}
+            type="button"
+            onClick={onNext}
+            className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+          >
+            {over ? "Start a new run" : "Next photo"}
+          </button>
+        </div>
+      )}
     </section>
+  );
+}
+
+/** Today's Four corners once it has ended. */
+function FcDayResult({ day, over, now }: { day: string; over: FcDayOver; now?: () => Date }) {
+  const { streak, atlasRight, atlasPlayed } = fourCornersTotals(over.results);
+  const cleared = over.ended === "cleared";
+  return (
+    <DailyRunResult
+      game="Four corners"
+      day={day}
+      headline={cleared ? "You called every photo" : inARow(streak)}
+      summary={
+        (cleared
+          ? `${inARow(streak)}, every photo today's run could deal.`
+          : "That's today's run played.") +
+        (atlasPlayed > 0 ? ` Atlas got ${atlasRight} of the ${atlasPlayed} it called.` : "")
+      }
+      shareText={(href) => fcDailyShare(day, over.results, over.ended, href)}
+      freeHref="/four-corners"
+      now={now}
+    />
   );
 }

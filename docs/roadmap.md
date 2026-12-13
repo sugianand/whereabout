@@ -1468,8 +1468,12 @@ site with no accounts.
   photo's quarter lit, the photo and Atlas's pin marked, and says which line Atlas crossed when it
   called the wrong quarter (`worldSquarePos` places a point on the 2:1 world; unit, component and
   e2e tests on desktop and phone)
-- [ ] Web: today's Four corners: the same photos for everyone each UTC day, one try, kept through
-  a reload, with a share line of squares that names no place
+- [x] Web: today's Four corners: the same photos for everyone each UTC day, one try, kept through
+  a reload, with a share line of squares that names no place (`/four-corners/daily` deals the free
+  runs' four-sided die on a seed hashed from the UTC date; each call is kept with the places it was
+  judged on and judged again on reload, `fcResume` starting the day afresh when a kept place isn't
+  the page's own. Unit tests for the deal, the resume, the parse and the share; component tests for
+  a reload, a forged day, an ended day and a cleared one; e2e on desktop and phone; axe)
 
 ## Beyond
 
