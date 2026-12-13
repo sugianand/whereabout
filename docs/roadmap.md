@@ -1491,9 +1491,12 @@ challenge. Still the static site with no accounts.
   `loadFourCornersSources` takes the free runs' best or the longest of today's runs, judged again
   from the places each keeps. The group links to the game. Unit tests for the stamp, its progress
   and its sources; component test for the group, its link and the progress)
-- [ ] Web: Four corners' answer tells a slip from a wild miss when Atlas calls the wrong quarter:
-  how far its pin was past the line it crossed, in degrees, and both when it crossed both (unit
-  tests for the distances; component tests for a slip, a wild miss and a double crossing)
+- [x] Web: Four corners' answer tells a slip from a wild miss when Atlas calls the wrong quarter:
+  how far its pin was past each line it crossed, in degrees, both when it crossed both
+  (`linesPassed` measures latitude past the equator and longitude past the nearer of Greenwich or
+  the 180th, as East or west? does; `isCornerSlip` needs every line under `CORNER_SLIP_DEG` (5°).
+  Unit tests for the distances and the bar; component tests for a slip at each line, a wild miss
+  and a double crossing)
 - [ ] Web: Four corners near the cross: a run dealt only from photos within 15° of the equator or
   Greenwich, where the quarter is hardest to tell, its best kept apart from the free runs' (unit,
   component and e2e tests; axe on the page)

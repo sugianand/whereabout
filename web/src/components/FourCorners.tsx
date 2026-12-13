@@ -24,7 +24,8 @@ import {
   fourCornersReducer,
   fourCornersTotals,
   initialFourCorners,
-  linesCrossed,
+  isCornerSlip,
+  linesPassed,
   loadBestFourCorners,
   rememberFourCorners,
   type Corner,
@@ -88,15 +89,26 @@ export function fourCornersTruthLine(r: FourCornersResult): string {
   return `${formatPlace(r)}: the ${cornerWord(r.truth)} quarter.`;
 }
 
-/** What Atlas called, from the quarter its own pin is in, and which line it got wrong. */
+const LINE_NAME = {
+  equator: "the equator",
+  greenwich: "Greenwich",
+  antimeridian: "the 180th meridian",
+} as const;
+
+/** Degrees past a line: a tenth under 10°, whole degrees beyond. */
+const formatDegrees = (deg: number) => `${deg < 10 ? deg.toFixed(1) : Math.round(deg)}°`;
+
+/**
+ * What Atlas called, from the quarter its own pin is in, and when wrong, how far its pin sat past
+ * each line it crossed: a slip when just over every one, a wild miss when far over any.
+ */
 export function fourCornersAtlasLine(r: FourCornersResult): string {
   if (r.atlas === null || r.atlasPin === null) return "Atlas never pinned this photo.";
   const head = `Atlas called ${cornerWord(r.atlas)}, from its pin at ${formatPlace(r.atlasPin)}`;
   if (r.atlas === r.truth) return `${head}, and got it.`;
-  const lines = linesCrossed(r.atlas, r.truth).map((l) =>
-    l === "equator" ? "the equator" : "Greenwich",
-  );
-  return `${head}, wrong side of ${lines.join(" and ")}.`;
+  const passed = linesPassed(r.atlasPin, r.truth);
+  const past = passed.map((p) => `${formatDegrees(p.deg)} past ${LINE_NAME[p.line]}`).join(" and ");
+  return `${head}, wrong: ${isCornerSlip(passed) ? "a slip" : "a wild miss"}, its pin ${past}.`;
 }
 
 /**

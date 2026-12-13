@@ -16,6 +16,7 @@
  */
 
 import { mulberry32, seededShuffle } from "./daily";
+import { nearestMeridian } from "./eastWest";
 
 export const BEST_FOUR_CORNERS_KEY = "whereabout:four-corners-best";
 /** A photo this close to the equator, Greenwich or the 180th meridian, in degrees, is left out. */
@@ -61,6 +62,36 @@ export function linesCrossed(picked: Corner, truth: Corner): ("equator" | "merid
   if (picked[0] !== truth[0]) out.push("equator");
   if (picked[1] !== truth[1]) out.push("meridian");
   return out;
+}
+
+/**
+ * A wrong quarter called from a pin this close to every line it crossed, in degrees, is a slip,
+ * not a wild miss: North or south?'s and East or west?'s bar, held to each line.
+ */
+export const CORNER_SLIP_DEG = 5;
+
+/** A line a pin sits on the wrong side of, and how far past it, in degrees to a tenth. */
+export interface LinePassed {
+  line: "equator" | "greenwich" | "antimeridian";
+  deg: number;
+}
+
+/**
+ * How far a pin in the wrong quarter sits past each line it crossed: degrees of latitude past the
+ * equator, and degrees of longitude past whichever of Greenwich or the 180th meridian is nearer
+ * (as East or west? measures it). Empty when the pin is in the photo's own quarter.
+ */
+export function linesPassed(pin: LatLng, truth: Corner): LinePassed[] {
+  return linesCrossed(cornerOf(pin), truth).map((l) => {
+    if (l === "equator") return { line: "equator", deg: Math.round(Math.abs(pin.lat) * 10) / 10 };
+    const { meridian, deg } = nearestMeridian(pin.lng);
+    return { line: meridian, deg };
+  });
+}
+
+/** True when a wrong pin crossed every line it crossed by less than `CORNER_SLIP_DEG`. */
+export function isCornerSlip(passed: readonly LinePassed[]): boolean {
+  return passed.length > 0 && passed.every((p) => p.deg < CORNER_SLIP_DEG);
 }
 
 /**

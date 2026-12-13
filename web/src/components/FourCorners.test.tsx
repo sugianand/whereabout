@@ -266,19 +266,28 @@ describe("the answer's words", () => {
     const madrid = judgeFourCorners("nw1", "nw", MAP.nw1);
     expect(fourCornersTruthLine(madrid)).toBe("40° N, 4° W: the north-west quarter.");
     expect(fourCornersAtlasLine(madrid)).toBe(
-      "Atlas called north-east, from its pin at 49° N, 2° E, wrong side of Greenwich.",
+      "Atlas called north-east, from its pin at 49° N, 2° E, wrong: a slip, its pin 2.4° past Greenwich.",
     );
     expect(fourCornersAtlasLine(judgeFourCorners("ne1", "ne", MAP.ne1))).toBe(
       "Atlas called north-east, from its pin at 50° N, 9° E, and got it.",
     );
     expect(fourCornersAtlasLine(judgeFourCorners("sw2", "sw", MAP.sw2))).toBe(
-      "Atlas called north-west, from its pin at 5° N, 74° W, wrong side of the equator.",
+      "Atlas called north-west, from its pin at 5° N, 74° W, wrong: a slip, its pin 4.7° past the equator.",
     );
     expect(fourCornersAtlasLine(judgeFourCorners("se2", "se", MAP.se2))).toBe(
-      "Atlas called north-west, from its pin at 9° N, 8° W, wrong side of the equator and Greenwich.",
+      "Atlas called north-west, from its pin at 9° N, 8° W, wrong: a wild miss, its pin 9.0° past the equator and 8.0° past Greenwich.",
     );
     expect(fourCornersAtlasLine(judgeFourCorners("nw2", "nw", MAP.nw2))).toBe(
       "Atlas never pinned this photo.",
+    );
+    // Far over one line is a wild miss, though just over the other; the 180th is a line too.
+    const fiji = { lat: -17.8, lng: 178.1, atlas: { lat: 3, lng: -170 } };
+    expect(fourCornersAtlasLine(judgeFourCorners("fj", "se", fiji))).toBe(
+      "Atlas called north-west, from its pin at 3° N, 170° W, wrong: a wild miss, its pin 3.0° past the equator and 10° past the 180th meridian.",
+    );
+    const samoa = { lat: -13.8, lng: -171.8, atlas: { lat: -14, lng: 178 } };
+    expect(fourCornersAtlasLine(judgeFourCorners("ws", "sw", samoa))).toBe(
+      "Atlas called south-east, from its pin at 14° S, 178° E, wrong: a slip, its pin 2.0° past the 180th meridian.",
     );
   });
 });

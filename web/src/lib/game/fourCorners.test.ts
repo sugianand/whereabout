@@ -5,7 +5,9 @@ import {
   BEST_FOUR_CORNERS_KEY,
   CORNERS,
   CORNER_MARGIN_DEG,
+  CORNER_SLIP_DEG,
   cornerOf,
+  isCornerSlip,
   dealFourCorners,
   fourCornersMap,
   fourCornersOver,
@@ -14,6 +16,7 @@ import {
   initialFourCorners,
   judgeFourCorners,
   linesCrossed,
+  linesPassed,
   loadBestFourCorners,
   rememberFourCorners,
   type Corner,
@@ -67,6 +70,43 @@ describe("linesCrossed", () => {
     expect(linesCrossed("ne", "se")).toEqual(["equator"]);
     expect(linesCrossed("ne", "nw")).toEqual(["meridian"]);
     expect(linesCrossed("ne", "sw")).toEqual(["equator", "meridian"]);
+  });
+});
+
+describe("linesPassed", () => {
+  it("is empty for a pin in the photo's own quarter", () => {
+    expect(linesPassed({ lat: 50, lng: 9 }, "ne")).toEqual([]);
+  });
+
+  it("measures latitude past the equator and longitude past the nearer meridian", () => {
+    expect(linesPassed({ lat: -3.24, lng: 20 }, "ne")).toEqual([{ line: "equator", deg: 3.2 }]);
+    expect(linesPassed({ lat: 48.9, lng: 2.35 }, "nw")).toEqual([{ line: "greenwich", deg: 2.4 }]);
+    expect(linesPassed({ lat: -14, lng: 178 }, "sw")).toEqual([{ line: "antimeridian", deg: 2 }]);
+    expect(linesPassed({ lat: 9, lng: -8 }, "se")).toEqual([
+      { line: "equator", deg: 9 },
+      { line: "greenwich", deg: 8 },
+    ]);
+  });
+});
+
+describe("isCornerSlip", () => {
+  it("is a slip only when every line crossed was crossed by less than the bar", () => {
+    const under = CORNER_SLIP_DEG - 0.1;
+    expect(isCornerSlip([])).toBe(false);
+    expect(isCornerSlip([{ line: "equator", deg: under }])).toBe(true);
+    expect(isCornerSlip([{ line: "greenwich", deg: CORNER_SLIP_DEG }])).toBe(false);
+    expect(
+      isCornerSlip([
+        { line: "equator", deg: under },
+        { line: "antimeridian", deg: 1 },
+      ]),
+    ).toBe(true);
+    expect(
+      isCornerSlip([
+        { line: "equator", deg: 1 },
+        { line: "greenwich", deg: 30 },
+      ]),
+    ).toBe(false);
   });
 });
 
