@@ -15,6 +15,7 @@ import type { CatalogPhoto } from "@/lib/game/types";
 import { gameFor } from "@/test/deck";
 
 import FourCorners, {
+  CornersSquare,
   formatPlace,
   fourCornersAtlasLine,
   fourCornersTruthLine,
@@ -170,5 +171,32 @@ describe("the answer's words", () => {
     expect(fourCornersAtlasLine(judgeFourCorners("nw2", "nw", MAP.nw2))).toBe(
       "Atlas never pinned this photo.",
     );
+  });
+});
+
+describe("CornersSquare", () => {
+  it("lights the photo's quarter, and marks the photo and Atlas's pin where they sit", () => {
+    render(<CornersSquare result={judgeFourCorners("se1", "se", MAP.se1)} />);
+    const square = screen.getByTestId("fc-square");
+    expect(square).toHaveAttribute("aria-hidden", "true");
+    for (const corner of CORNERS) {
+      const cls = square.querySelector(`[data-corner='${corner}']`)!.className;
+      if (corner === "se") expect(cls).toContain("bg-gold");
+      else expect(cls).not.toContain("bg-gold");
+    }
+    // Sydney, 33.9° S 151.2° E; Atlas's pin at Melbourne, 37.8° S 145° E.
+    const photo = screen.getByTestId("fc-square-photo").style;
+    expect(photo.left).toBe(`${((151.2 + 180) / 360) * 100}%`);
+    expect(photo.top).toBe(`${((90 + 33.9) / 180) * 100}%`);
+    const atlas = screen.getByTestId("fc-square-atlas").style;
+    expect(atlas.left).toBe(`${((145 + 180) / 360) * 100}%`);
+    expect(atlas.top).toBe(`${((90 + 37.8) / 180) * 100}%`);
+  });
+
+  it("leaves Atlas off a photo it never pinned", () => {
+    render(<CornersSquare result={judgeFourCorners("nw2", "nw", MAP.nw2)} />);
+    expect(screen.getByTestId("fc-square-photo")).toBeInTheDocument();
+    expect(screen.queryByTestId("fc-square-atlas")).toBeNull();
+    expect(screen.queryByText("Atlas")).toBeNull();
   });
 });

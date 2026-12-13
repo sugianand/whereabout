@@ -20,6 +20,7 @@ import {
   type FourCornersMap,
   type FourCornersResult,
   type LatLng,
+  worldSquarePos,
 } from "@/lib/game/fourCorners";
 import { formatLongitude } from "@/lib/game/lineUp";
 import { placeholderUrl, sources } from "@/lib/photoSources";
@@ -351,6 +352,56 @@ function CornersPhoto({
   );
 }
 
+/**
+ * The answer drawn on a small world, 180° W to 180° E and pole to pole, cut by the equator and
+ * Greenwich: the photo's quarter lit, the photo marked with a gold dot and Atlas's pin with a
+ * ring. Hidden from screen readers, since the card says both places and the line Atlas crossed.
+ */
+export function CornersSquare({ result }: { result: FourCornersResult }) {
+  const at = (p: LatLng) => {
+    const { x, y } = worldSquarePos(p);
+    return { left: `${x * 100}%`, top: `${y * 100}%` };
+  };
+  return (
+    <div className="mt-3 flex items-center gap-3" aria-hidden="true" data-testid="fc-square">
+      <div className="relative grid h-20 w-40 shrink-0 grid-cols-2 grid-rows-2 overflow-hidden rounded-md border border-chalk/40">
+        {CORNERS.map((corner) => (
+          <span
+            key={corner}
+            data-corner={corner}
+            className={`${corner === result.truth ? "bg-gold/60" : "bg-chalk/10"} ${corner[1] === "e" ? "border-l-2 border-chalk/60" : ""} ${corner[0] === "s" ? "border-t-2 border-chalk/60" : ""}`}
+          />
+        ))}
+        {result.atlasPin !== null && (
+          <span
+            data-testid="fc-square-atlas"
+            className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-chalk bg-ocean-deep/40"
+            style={at(result.atlasPin)}
+          />
+        )}
+        <span
+          data-testid="fc-square-photo"
+          className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold ring-2 ring-ocean-deep"
+          style={at(result)}
+        />
+      </div>
+      <ul className="space-y-1 text-xs text-chalk-dim">
+        <li className="flex items-center gap-1.5">
+          <span className="inline-block h-2.5 w-2.5 rounded-full bg-gold" />
+          Photo
+        </li>
+        {result.atlasPin !== null && (
+          <li className="flex items-center gap-1.5">
+            <span className="inline-block h-3 w-3 rounded-full border-2 border-chalk" />
+            Atlas
+          </li>
+        )}
+        <li>Equator and Greenwich</li>
+      </ul>
+    </div>
+  );
+}
+
 function CornersCard({
   result,
   place,
@@ -388,6 +439,7 @@ function CornersCard({
       </h2>
       <p className="mt-1 text-chalk">{fourCornersTruthLine(result)}</p>
       <p className="text-sm text-chalk-dim">{place}</p>
+      <CornersSquare result={result} />
       <p className="mt-2 text-sm text-chalk-dim">
         {`${fourCornersAtlasLine(result)} Atlas this run: ${atlasRight} of ${played}.`}
       </p>

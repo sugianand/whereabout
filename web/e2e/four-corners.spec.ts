@@ -69,6 +69,10 @@ test("Four corners opens from the Games menu, plays a run to the first miss agai
       /\d+° [NS], \d+° [EW]: the (north|south)-(east|west) quarter\./,
     );
     await expect(card).toContainText(/Atlas never pinned|Atlas called (north|south)-(east|west)/);
+    // The small world marks the photo inside the card.
+    const mark = (await card.getByTestId("fc-square-photo").boundingBox())!;
+    expect(mark.x).toBeGreaterThanOrEqual(0);
+    expect(mark.x + mark.width).toBeLessThanOrEqual(width + 1);
     // The answer card fits the screen, with its button in reach.
     const cardBox = (await card.boundingBox())!;
     expect(cardBox.y).toBeGreaterThanOrEqual(0);

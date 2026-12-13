@@ -63,6 +63,17 @@ export function linesCrossed(picked: Corner, truth: Corner): ("equator" | "merid
   return out;
 }
 
+/**
+ * Where a point sits on the small world drawn in the answer, a plate carrée from 180° W to 180° E
+ * and from the North Pole down to the South: `x` 0 at 180° W, a half at Greenwich, 1 at 180° E;
+ * `y` 0 at the North Pole, a half at the equator, 1 at the South Pole. Out-of-range values are
+ * held to the edges.
+ */
+export function worldSquarePos({ lat, lng }: LatLng): { x: number; y: number } {
+  const clamp = (v: number, lim: number) => Math.min(lim, Math.max(-lim, v));
+  return { x: (clamp(lng, 180) + 180) / 360, y: (90 - clamp(lat, 90)) / 180 };
+}
+
 const real = (p: LatLng | null): p is LatLng =>
   p !== null &&
   Number.isFinite(p.lat) &&

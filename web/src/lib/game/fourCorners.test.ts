@@ -20,6 +20,7 @@ import {
   type FourCornersEntry,
   type FourCornersMap,
   type FourCornersState,
+  worldSquarePos,
 } from "./fourCorners";
 
 const SIGN: Record<Corner, [number, number]> = {
@@ -66,6 +67,20 @@ describe("linesCrossed", () => {
     expect(linesCrossed("ne", "se")).toEqual(["equator"]);
     expect(linesCrossed("ne", "nw")).toEqual(["meridian"]);
     expect(linesCrossed("ne", "sw")).toEqual(["equator", "meridian"]);
+  });
+});
+
+describe("worldSquarePos", () => {
+  it("runs west to east across and north to south down, with Greenwich and the equator in the middle", () => {
+    expect(worldSquarePos({ lat: 0, lng: 0 })).toEqual({ x: 0.5, y: 0.5 });
+    expect(worldSquarePos({ lat: 90, lng: -180 })).toEqual({ x: 0, y: 0 });
+    expect(worldSquarePos({ lat: -90, lng: 180 })).toEqual({ x: 1, y: 1 });
+    expect(worldSquarePos({ lat: 45, lng: 90 })).toEqual({ x: 0.75, y: 0.25 });
+  });
+
+  it("holds out-of-range values to the edges", () => {
+    expect(worldSquarePos({ lat: 200, lng: -500 })).toEqual({ x: 0, y: 0 });
+    expect(worldSquarePos({ lat: -200, lng: 500 })).toEqual({ x: 1, y: 1 });
   });
 });
 

@@ -1464,9 +1464,10 @@ site with no accounts.
 - [x] Web: Four corners at `/four-corners`, in the Games menu: one photo at a time, four buttons
   laid out as the quarters sit on a map (keys 1 to 4), the answer with the photo's quarter and the
   one Atlas's pin is in, and the best run kept (component and e2e tests on desktop and phone; axe)
-- [ ] Web: Four corners' answer draws a small world square cut by the equator and Greenwich, the
+- [x] Web: Four corners' answer draws a small world square cut by the equator and Greenwich, the
   photo's quarter lit, the photo and Atlas's pin marked, and says which line Atlas crossed when it
-  called the wrong quarter
+  called the wrong quarter (`worldSquarePos` places a point on the 2:1 world; unit, component and
+  e2e tests on desktop and phone)
 - [ ] Web: today's Four corners: the same photos for everyone each UTC day, one try, kept through
   a reload, with a share line of squares that names no place
 
