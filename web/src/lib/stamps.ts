@@ -77,6 +77,8 @@
  *   Greenwich called right in a row in one run, and Chronometer for more right than Atlas over the
  *   photos it pinned, once at least `EAST_WEST_STAMP_CALLS` calls are counted in your sense of the
  *   meridian on Your map.
+ * - Four corners (`lib/game/fourCorners.ts`): Compass rose for `FOUR_CORNERS_RUN_STAMP` quarters
+ *   of the globe called right in a row in one run, free or today's.
  *
  * The days every game keeps are the last `ARCHIVE_DAYS`, and the map's history is capped, so a
  * stamp could otherwise fade once its proof is gone. Each stamp is therefore written down under
@@ -162,6 +164,8 @@ import { EQUATOR_PHOTOS, equatorTotals, loadBestEquator } from "@/lib/game/equat
 import { equatorDayDone, equatorDayResults, loadEquatorDays } from "@/lib/game/equatorDaily";
 import { loadBestEastWest } from "@/lib/game/eastWest";
 import { loadMeridianCalls } from "@/lib/game/meridianSense";
+import { loadBestFourCorners } from "@/lib/game/fourCorners";
+import { fcDayRun, loadFcDays } from "@/lib/game/fcDaily";
 import { loadBestHemisphere } from "@/lib/game/hemisphere";
 import { loadHemiCalls } from "@/lib/game/hemiSense";
 import { hemiDayRun, loadHemiDays } from "@/lib/game/hemiDaily";
@@ -351,6 +355,15 @@ export const EAST_WEST_STAMP_CALLS = 40;
 export const EAST_WEST_STAMP_IDS = ["ew-meridian-walker", "ew-chronometer"] as const;
 export type EastWestStampId = (typeof EAST_WEST_STAMP_IDS)[number];
 
+/**
+ * Quarters of the globe called right in a row in one Four corners run that earn a stamp. Fewer
+ * than East or west?'s sides, as each call is one of four, not one of two.
+ */
+export const FOUR_CORNERS_RUN_STAMP = 10;
+
+export const FOUR_CORNERS_STAMP_IDS = ["fc-compass-rose"] as const;
+export type FourCornersStampId = (typeof FOUR_CORNERS_STAMP_IDS)[number];
+
 export type StampId =
   | BadgeId
   | ContinentStampId
@@ -378,7 +391,8 @@ export type StampId =
   | SeaStampId
   | EquatorStampId
   | HemiStampId
-  | EastWestStampId;
+  | EastWestStampId
+  | FourCornersStampId;
 
 export type StampGroup =
   | "badges"
@@ -404,7 +418,8 @@ export type StampGroup =
   | "sea"
   | "equator"
   | "hemisphere"
-  | "eastWest";
+  | "eastWest"
+  | "fourCorners";
 
 export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "badges", title: "Badges" },
@@ -431,6 +446,7 @@ export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "equator", title: "How far from the equator?" },
   { id: "hemisphere", title: "North or south?" },
   { id: "eastWest", title: "East or west?" },
+  { id: "fourCorners", title: "Four corners" },
 ];
 
 /** How far along an unearned stamp is: `have` of `need`, counted in `unit`. */
@@ -510,6 +526,14 @@ export interface StampSources {
   hemisphere?: HemiSources;
   /** What East or west? keeps (`loadEastWestSources`); none played if not given. */
   eastWest?: EastWestSources;
+  /** What Four corners keeps (`loadFourCornersSources`); none played if not given. */
+  fourCorners?: FourCornersSources;
+}
+
+/** What Four corners keeps, for its stamps. */
+export interface FourCornersSources {
+  /** The longest run of right calls, free or today's. */
+  bestRun: number;
 }
 
 /** What East or west? keeps, for its stamps. */
@@ -733,6 +757,7 @@ export const STAMP_IDS: readonly StampId[] = [
   ...EQUATOR_STAMP_IDS,
   ...HEMI_STAMP_IDS,
   ...EAST_WEST_STAMP_IDS,
+  ...FOUR_CORNERS_STAMP_IDS,
 ];
 
 const KNOWN: ReadonlySet<string> = new Set(STAMP_IDS);
@@ -1853,6 +1878,7 @@ export function readStamps(sources: StampSources): Stamp[] {
     ...equatorStamps(sources),
     ...hemiStamps(sources),
     ...eastWestStamps(sources),
+    ...fourCornersStamps(sources),
   ];
 }
 
@@ -2158,6 +2184,37 @@ function eastWestStamps({ eastWest }: StampSources): Stamp[] {
  */
 export function loadEastWestSources(): EastWestSources {
   return { bestRun: loadBestEastWest(), calls: latSenseTotals(loadMeridianCalls()) };
+}
+
+/** Four corners' stamp. Compass rose counts the longest run kept, free or today's. */
+function fourCornersStamps({ fourCorners }: StampSources): Stamp[] {
+  const bestRun = Math.min(fourCorners?.bestRun ?? 0, FOUR_CORNERS_RUN_STAMP);
+  return [
+    {
+      id: "fc-compass-rose",
+      group: "fourCorners",
+      name: "Compass rose",
+      how: `Call ${FOUR_CORNERS_RUN_STAMP} photos' quarter of the globe right in a row in one Four corners run`,
+      icon: "✳️",
+      earned: bestRun >= FOUR_CORNERS_RUN_STAMP,
+      progress: {
+        have: bestRun,
+        need: FOUR_CORNERS_RUN_STAMP,
+        unit: ["call in a row", "calls in a row"],
+      },
+      note: null,
+    },
+  ];
+}
+
+/**
+ * What Four corners keeps in this browser, for `StampSources.fourCorners`: the free runs' best
+ * (kept after every right call, so a run left midway counts as far as it got), or the longest of
+ * today's runs kept, judged again from the places each keeps.
+ */
+export function loadFourCornersSources(): FourCornersSources {
+  const days = Object.values(loadFcDays()).map((d) => fcDayRun(d).streak);
+  return { bestRun: Math.max(loadBestFourCorners(), ...days) };
 }
 
 /**

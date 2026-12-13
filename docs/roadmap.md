@@ -1480,6 +1480,29 @@ site with no accounts.
   which adds a Beat Atlas stamp. Unit tests for Today's reading of it; Today's and Stamps' e2e full
   days seed it)
 
+## Milestone 45 — Four corners: beat Atlas, and play it with friends
+
+Four corners grows the pieces East or west? has: a stamp for a long run, words for how far Atlas
+slipped, a harder deal near the lines, your sense of the quarters on Your map and a friend's
+challenge. Still the static site with no accounts.
+
+- [x] Web: Four corners stamp: Compass rose for 10 quarters called right in a row in one run, free
+  or today's (`FOUR_CORNERS_RUN_STAMP`, fewer than East or west?'s 15 as each call is one of four;
+  `loadFourCornersSources` takes the free runs' best or the longest of today's runs, judged again
+  from the places each keeps. The group links to the game. Unit tests for the stamp, its progress
+  and its sources; component test for the group, its link and the progress)
+- [ ] Web: Four corners' answer tells a slip from a wild miss when Atlas calls the wrong quarter:
+  how far its pin was past the line it crossed, in degrees, and both when it crossed both (unit
+  tests for the distances; component tests for a slip, a wild miss and a double crossing)
+- [ ] Web: Four corners near the cross: a run dealt only from photos within 15° of the equator or
+  Greenwich, where the quarter is hardest to tell, its best kept apart from the free runs' (unit,
+  component and e2e tests; axe on the page)
+- [ ] Web: your sense of the quarters on Your map: each quarter called right beside Atlas, from
+  every Four corners call, free or today's, and which line your misses cross most (unit, component
+  and e2e tests; axe on the section)
+- [ ] Web: challenge a friend to Four corners: the same deal by link, the sender's run shown after
+  theirs, and *Send yours back* (unit, component and e2e tests on desktop and phone)
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

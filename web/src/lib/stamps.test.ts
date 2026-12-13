@@ -63,6 +63,8 @@ import { keepSeaCall, seaSenseTotals, type SeaTally } from "@/lib/game/seaSense"
 import { BEST_EQUATOR_KEY, judgeEquator } from "@/lib/game/equator";
 import { rememberEquatorDay, type EquatorDayCall } from "@/lib/game/equatorDaily";
 import { BEST_EAST_WEST_KEY, judgeEastWest } from "@/lib/game/eastWest";
+import { BEST_FOUR_CORNERS_KEY } from "@/lib/game/fourCorners";
+import { rememberFcDay, type FcDayCall } from "@/lib/game/fcDaily";
 import { BEST_HEMISPHERE_KEY, judgeHemisphere } from "@/lib/game/hemisphere";
 import { keepHemiCall } from "@/lib/game/hemiSense";
 import { keepMeridianCall } from "@/lib/game/meridianSense";
@@ -125,6 +127,8 @@ import {
   HEMI_RUN_STAMP,
   loadEastWestSources,
   EAST_WEST_RUN_STAMP,
+  loadFourCornersSources,
+  FOUR_CORNERS_RUN_STAMP,
   EAST_WEST_STAMP_CALLS,
   HEMI_STAMP_CALLS,
   loadKeptStamps,
@@ -252,6 +256,7 @@ describe("readStamps", () => {
       "hemi-pole-star",
       "ew-meridian-walker",
       "ew-chronometer",
+      "fc-compass-rose",
     ]);
     expect(stamps.every((s) => !s.earned)).toBe(true);
     // Every id read is one the store accepts.
@@ -2790,5 +2795,82 @@ describe("loadEastWestSources", () => {
   it("counts nothing from a malformed best", () => {
     localStorage.setItem(BEST_EAST_WEST_KEY, '"lots"');
     expect(loadEastWestSources().bestRun).toBe(0);
+  });
+});
+
+describe("Four corners stamps", () => {
+  const fourCorners = (bestRun: number) => sources({ fourCorners: { bestRun } });
+
+  it("lists Compass rose under Four corners, not earned in a fresh browser", () => {
+    const stamps = readStamps(sources()).filter((s) => s.group === "fourCorners");
+    expect(stamps.map((s) => s.id)).toEqual(["fc-compass-rose"]);
+    expect(stamps[0]).toMatchObject({
+      earned: false,
+      progress: {
+        have: 0,
+        need: FOUR_CORNERS_RUN_STAMP,
+        unit: ["call in a row", "calls in a row"],
+      },
+    });
+  });
+
+  it("is earned by a run of the full length, and counts no further than it", () => {
+    const short = byId(readStamps(fourCorners(FOUR_CORNERS_RUN_STAMP - 1)), "fc-compass-rose");
+    expect(short.earned).toBe(false);
+    expect(short.progress?.have).toBe(FOUR_CORNERS_RUN_STAMP - 1);
+    expect(byId(readStamps(fourCorners(FOUR_CORNERS_RUN_STAMP)), "fc-compass-rose").earned).toBe(
+      true,
+    );
+    expect(byId(readStamps(fourCorners(30)), "fc-compass-rose").progress?.have).toBe(
+      FOUR_CORNERS_RUN_STAMP,
+    );
+  });
+});
+
+describe("loadFourCornersSources", () => {
+  beforeEach(() => localStorage.clear());
+
+  /** A photo in New York called `picked`; Atlas's pin north-west too. */
+  const call = (i: number, picked: FcDayCall["picked"]): FcDayCall => ({
+    id: `c${i}`,
+    picked,
+    lat: 40.7,
+    lng: -74,
+    atlas: { lat: 41, lng: -70 },
+  });
+
+  it("is empty in a fresh browser, and reads the free runs' best", () => {
+    expect(loadFourCornersSources()).toEqual({ bestRun: 0 });
+    localStorage.setItem(BEST_FOUR_CORNERS_KEY, "5");
+    expect(loadFourCornersSources()).toEqual({ bestRun: 5 });
+  });
+
+  it("counts nothing from a malformed best", () => {
+    localStorage.setItem(BEST_FOUR_CORNERS_KEY, '"lots"');
+    expect(loadFourCornersSources().bestRun).toBe(0);
+  });
+
+  it("takes the longest of the free best and today's runs, a run still going too", () => {
+    localStorage.setItem(BEST_FOUR_CORNERS_KEY, "3");
+    rememberFcDay(
+      TODAY,
+      Array.from({ length: 5 }, (_, i) => call(i, "nw")),
+      40,
+    );
+    expect(loadFourCornersSources().bestRun).toBe(5);
+    // A day ended at a miss counts the calls before it.
+    rememberFcDay("2026-11-08", [
+      ...Array.from({ length: 6 }, (_, i) => call(i, "nw")),
+      call(6, "se"),
+    ]);
+    expect(loadFourCornersSources().bestRun).toBe(6);
+  });
+
+  it("judges a kept day again from its places, not the quarter it says was right", () => {
+    rememberFcDay(
+      TODAY,
+      Array.from({ length: 6 }, (_, i) => ({ ...call(i, "nw"), lat: -40.7 })),
+    );
+    expect(loadFourCornersSources().bestRun).toBe(0);
   });
 });

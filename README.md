@@ -523,6 +523,8 @@ its own pin and which line it crossed when wrong, on a small world cut by the eq
 pinned every photo you were shown, which adds a Beat Atlas stamp) deals everyone the same photos on the same UTC day, one
 try a day, kept through a reload: each call with the places it was judged on, judged again on
 reload. The share line is your streak as squares and Atlas's tally, naming no place or quarter.
+Stamps has a Four corners group: *Compass rose* for 10 quarters called right in a row in one
+run, free or today's.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down
