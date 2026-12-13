@@ -3,8 +3,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { bundledById, bundledEastWest } from "./bundled";
 import {
   BEST_EAST_WEST_KEY,
+  EW_PRACTICE_PHOTOS,
   MERIDIAN_MARGIN_DEG,
   dealEastWest,
+  dealEwPractice,
   eastWestMap,
   eastWestOver,
   eastWestReducer,
@@ -245,5 +247,42 @@ describe("near Greenwich", () => {
     expect(loadBestEastWest()).toBe(0);
     expect(rememberEastWest(1)).toBe(1);
     expect(loadBestEastWest(BEST_EW_GREENWICH_KEY)).toBe(3);
+  });
+});
+
+describe("dealEwPractice", () => {
+  const map = Object.fromEntries([
+    ...Array.from({ length: 30 }, (_, i) => [`w${i}`, { lng: -10 - i, atlasLng: null }]),
+    ...Array.from({ length: 30 }, (_, i) => [`e${i}`, { lng: 10 + i, atlasLng: null }]),
+  ]);
+
+  it("deals up to ten different photos, pure in the seed", () => {
+    const run = dealEwPractice(map, "west", 7);
+    expect(run).toHaveLength(EW_PRACTICE_PHOTOS);
+    expect(new Set(run).size).toBe(run.length);
+    expect(dealEwPractice(map, "west", 7)).toEqual(run);
+  });
+
+  it("leans to the side practised, though the other side still turns up", () => {
+    let west = 0;
+    let east = 0;
+    for (let seed = 0; seed < 200; seed++) {
+      for (const id of dealEwPractice(map, "west", seed)) {
+        if (id.startsWith("w")) west++;
+        else east++;
+      }
+    }
+    const share = west / (west + east);
+    expect(share).toBeGreaterThan(0.62);
+    expect(share).toBeLessThan(0.78);
+    expect(east).toBeGreaterThan(0);
+  });
+
+  it("stops when the coin lands on an empty side, and deals nothing without both sides", () => {
+    const small = { w0: { lng: -40, atlasLng: null }, e0: { lng: 40, atlasLng: null } };
+    for (let seed = 0; seed < 20; seed++) {
+      expect(dealEwPractice(small, "east", seed).length).toBeLessThanOrEqual(2);
+    }
+    expect(dealEwPractice({ e0: small.e0 }, "east", 1)).toEqual([]);
   });
 });

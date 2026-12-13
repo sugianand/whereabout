@@ -301,3 +301,41 @@ test("an East or west? run challenges a friend, who plays the same photos and se
   expect(await page.evaluate(() => localStorage.getItem("whereabout:east-west-best"))).toBe("1");
   expect(errors).toEqual([]);
 });
+
+test("Your map's practice link deals a run weighted to the side you miss, with no best", async ({
+  page,
+}) => {
+  // Two western photos called east: west is the side to practise.
+  await page.addInitScript(() => {
+    if (localStorage.getItem("whereabout:meridian-calls")) return;
+    localStorage.setItem(
+      "whereabout:meridian-calls",
+      JSON.stringify([
+        { truth: 0, pick: 1, atlas: 0 },
+        { truth: 0, pick: 1, atlas: null },
+      ]),
+    );
+  });
+  await page.goto("./map");
+  await expect(page.getByTestId("meridian-sense-lean")).toContainText("you lean east.");
+  await page
+    .getByTestId("meridian-sense")
+    .getByRole("link", { name: "Practise the side you miss" })
+    .click();
+  await expect(
+    page.getByText("East or west?, practice: mostly photos west of Greenwich"),
+  ).toBeVisible();
+  await expect(page.getByText("Best", { exact: true })).toBeHidden();
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  const truth = await sideOnScreen(page);
+  await page.getByTestId(`ew-${other(truth)}`).click();
+  await expect(card).toContainText("Run over: 0 in a row.");
+  await expect(card.getByRole("button", { name: /Challenge a friend/ })).toHaveCount(0);
+  const { width, height } = page.viewportSize()!;
+  const box = (await card.boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(height + 1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    width,
+  );
+  expect(await page.evaluate(() => localStorage.getItem("whereabout:east-west-best"))).toBeNull();
+});

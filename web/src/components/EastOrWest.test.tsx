@@ -6,12 +6,14 @@ import {
   BEST_EAST_WEST_KEY,
   BEST_EW_GREENWICH_KEY,
   dealEastWest,
+  dealEwPractice,
   judgeEastWest,
   meridianSideOf,
   type EastWestMap,
   type MeridianSide,
 } from "@/lib/game/eastWest";
 import { EW_DAILY_KEY, dailyEwOrder, ewCall } from "@/lib/game/ewDaily";
+import { MERIDIAN_CALLS_KEY } from "@/lib/game/meridianSense";
 import type { CatalogPhoto } from "@/lib/game/types";
 import { gameFor } from "@/test/deck";
 
@@ -483,5 +485,63 @@ describe("a friend's East or west? challenge", () => {
     const truth = await truthOnScreen();
     fireEvent.click(screen.getByTestId(`ew-${other(truth)}`));
     expect(within(card()).queryByRole("button", { name: "Challenge a friend" })).toBeNull();
+  });
+});
+
+describe("East or west? practice", () => {
+  const practise = () => {
+    const game = gameFor(RECORDS);
+    render(
+      <EastOrWest
+        deck={game.deck}
+        eastWest={MAP}
+        loadRecords={game.loadRecords}
+        random={() => 0}
+        practice
+      />,
+    );
+  };
+
+  it("asks for a miss first when there is nothing to practise", async () => {
+    practise();
+    expect(await screen.findByText("Nothing to practise yet")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Play East or west?" })).toHaveAttribute(
+      "href",
+      "/east-or-west",
+    );
+  });
+
+  it("deals the side you miss, never sets a best and sends no challenge", async () => {
+    // Two western photos called east: west is the side to practise.
+    localStorage.setItem(
+      MERIDIAN_CALLS_KEY,
+      JSON.stringify([
+        { truth: 0, pick: 1, atlas: 0 },
+        { truth: 0, pick: 1, atlas: null },
+        { truth: 1, pick: 1, atlas: 1 },
+      ]),
+    );
+    practise();
+    expect(
+      await screen.findByText(
+        "East or west?, practice: mostly photos west of Greenwich, the side you miss most. It never counts as a best.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText("Best")).toBeNull();
+    expect(screen.getByRole("link", { name: "Free runs" })).toHaveAttribute(
+      "href",
+      "/east-or-west",
+    );
+    const truth = await truthOnScreen();
+    expect(photoId()).toBe(dealEwPractice(MAP, "west", 0)[0]);
+    fireEvent.click(screen.getByTestId(`ew-${truth}`));
+    fireEvent.click(within(card()).getByRole("button", { name: "Next photo" }));
+    const next = await truthOnScreen();
+    fireEvent.click(screen.getByTestId(`ew-${other(next)}`));
+    expect(within(card()).getByText("Run over: 1 in a row.")).toBeVisible();
+    expect(within(card()).queryByRole("button", { name: /Challenge a friend/ })).toBeNull();
+    expect(localStorage.getItem(BEST_EAST_WEST_KEY)).toBeNull();
+    // The calls still feed Your sense of the meridian.
+    expect(JSON.parse(localStorage.getItem(MERIDIAN_CALLS_KEY)!)).toHaveLength(5);
   });
 });

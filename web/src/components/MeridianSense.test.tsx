@@ -55,4 +55,19 @@ describe("Your sense of the meridian", () => {
     expect(screen.getAllByTestId("meridian-sense-side")).toHaveLength(1);
     expect(screen.queryByTestId("meridian-sense-lean")).toBeNull();
   });
+
+  it("offers a practice run of the side you miss most, and none without a miss", async () => {
+    keep([call(1, 0, null), call(0, 0, 0)]);
+    const { unmount } = render(<MeridianSense />);
+    const link = await screen.findByRole("link", { name: "Practise the side you miss" });
+    expect(link).toHaveAttribute("href", "/east-or-west/practice");
+    expect(link).toHaveAccessibleDescription(
+      "A run of mostly photos east of Greenwich: the side you miss most.",
+    );
+    unmount();
+    keep([call(0, 0, 0)]);
+    render(<MeridianSense />);
+    await screen.findByRole("heading", { level: 2, name: "Your sense of the meridian" });
+    expect(screen.queryByRole("link", { name: "Practise the side you miss" })).toBeNull();
+  });
 });

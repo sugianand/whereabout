@@ -9,7 +9,9 @@ import {
   loadMeridianCalls,
   meridianLean,
   meridianLeanLine,
+  meridianPracticeSide,
   meridianSenseSides,
+  meridianSideWords,
   meridianSenseVerdict,
   type MeridianCallLog,
 } from "@/lib/game/meridianSense";
@@ -41,6 +43,7 @@ export default function MeridianSense() {
   const totals = latSenseTotals(log);
   const verdict = meridianSenseVerdict(totals);
   const lean = meridianLeanLine(meridianLean(log));
+  const practice = meridianPracticeSide(log);
 
   return (
     <section
@@ -108,6 +111,20 @@ export default function MeridianSense() {
         </p>
       )}
       <div className="mt-4 flex flex-wrap items-start gap-3">
+        {practice && (
+          <span className="flex max-w-md flex-col gap-1">
+            <Link
+              href="/east-or-west/practice"
+              className="self-start rounded-full bg-gold px-4 py-2 font-semibold text-ocean-deep transition hover:brightness-110"
+              aria-describedby="meridian-practice-line"
+            >
+              Practise the side you miss
+            </Link>
+            <span id="meridian-practice-line" className="text-sm text-chalk-dim">
+              {`A run of mostly ${meridianSideWords(practice)}: the side you miss most.`}
+            </span>
+          </span>
+        )}
         <Link href="/east-or-west" className={LINK}>
           Play East or west?
         </Link>

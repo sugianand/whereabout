@@ -10,6 +10,7 @@ import {
   meridianCallLog,
   meridianLean,
   meridianLeanLine,
+  meridianPracticeSide,
   meridianSenseSides,
   meridianSenseVerdict,
   noteMeridianCall,
@@ -112,5 +113,23 @@ describe("reading the calls", () => {
       "On the same photos you put 1 right to Atlas's 1: level with Atlas.",
     );
     expect(meridianSenseVerdict(latSenseTotals([call(0, 0, null)]))).toBeNull();
+  });
+});
+
+describe("the side to practise", () => {
+  it("is the side whose photos you miss most, and none before a miss", () => {
+    expect(meridianPracticeSide([])).toBeNull();
+    expect(meridianPracticeSide([call(0, 0, null), call(1, 1, null)])).toBeNull();
+    expect(meridianPracticeSide([call(1, 0, null), call(1, 0, null), call(0, 1, null)])).toBe(
+      "east",
+    );
+  });
+
+  it("ties to the side you get right least often, then west", () => {
+    // One miss each; east's one is its only call, west's is one of two.
+    expect(meridianPracticeSide([call(0, 1, null), call(0, 0, null), call(1, 0, null)])).toBe(
+      "east",
+    );
+    expect(meridianPracticeSide([call(0, 1, null), call(1, 0, null)])).toBe("west");
   });
 });

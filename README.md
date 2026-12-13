@@ -501,6 +501,9 @@ or south?'s does: the ones you were shown up to your miss (at most 60), the run'
 streak, never a place or a side. A link from near Greenwich deals from near Greenwich's photos. Your
 friend sees what you called on each photo once they have called it, plays on past your miss, and
 can *Send yours back* with a head-to-head picture; a challenge never counts as a best.
+Once you have missed a call, *Practise the side you miss* (at `/east-or-west/practice`, from Your
+map) deals a run of up to 10 photos, each from the side of Greenwich you miss most seven times in
+ten, so the other side still turns up. A practice run never counts as a best.
 **Today's run** (at `/east-or-west/daily`, on Today from 2026-12-13 and set against Atlas when it
 pinned every photo you were shown, which adds a Beat Atlas stamp) deals everyone the same photos on
 the same UTC day, one try a day, kept through a reload the same way as North or south?'s: each call with the two

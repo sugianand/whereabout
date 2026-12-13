@@ -1443,6 +1443,33 @@ friend's challenge. Still the static site with no accounts.
   run against a link, broken and gone links, near Greenwich and today's run; e2e on desktop and
   phone sends a run and plays it back)
 
+## Milestone 44 — Practise East or west?, and Four corners
+
+East or west? gets North or south?'s practice for the side you miss, then the two axes meet in a
+new game: Four corners, where each photo is called into its quarter of the globe, north-west,
+north-east, south-west or south-east of where the equator crosses Greenwich. Still the static
+site with no accounts.
+
+- [x] Web: practise the side you miss in East or west?: a short run weighted to the side of
+  Greenwich you most often miss, from Your sense of the meridian (`meridianPracticeSide` picks the
+  side whose photos you miss most; `dealEwPractice` draws up to 10 photos with a coin that lands on
+  that side seven times in ten. `/east-or-west/practice`, linked from Your map, never sets a best
+  or sends a challenge. Unit tests for the side, the weighting and a short deck; component tests
+  for nothing to practise and a practice run; e2e on desktop and phone from Your map's link; axe
+  on the page)
+- [ ] Web: Four corners' rules: a photo's quarter from its latitude and longitude, a deal that
+  draws each photo's quarter with a fair four-sided die so no one corner pays, photos within 1° of
+  the equator or a meridian left out, and a run that ends at the first miss (pure reducer and unit
+  tests, no page yet)
+- [ ] Web: Four corners at `/four-corners`, in the Games menu: one photo at a time, four buttons
+  laid out as the quarters sit on a map (keys 1 to 4), the answer with the photo's quarter and the
+  one Atlas's pin is in, and the best run kept (component and e2e tests on desktop and phone; axe)
+- [ ] Web: Four corners' answer draws a small world square cut by the equator and Greenwich, the
+  photo's quarter lit, the photo and Atlas's pin marked, and says which line Atlas crossed when it
+  called the wrong quarter
+- [ ] Web: today's Four corners: the same photos for everyone each UTC day, one try, kept through
+  a reload, with a share line of squares that names no place
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

@@ -146,3 +146,22 @@ export function meridianLeanLine(l: MeridianLean): string | null {
   if (l.east > l.west) return `${head}: you lean east.`;
   return `${head}: no lean either way.`;
 }
+
+/**
+ * The side to practise, or null before any miss: the side whose photos you miss most, ties to the
+ * one you get right least often, then west.
+ */
+export function meridianPracticeSide(log: readonly MeridianCallLog[]): MeridianSide | null {
+  const missed = (i: number) => log.filter((c) => c.truth === i && c.pick !== i).length;
+  const rate = (i: number) => {
+    const of = log.filter((c) => c.truth === i);
+    return of.length === 0 ? 1 : of.filter((c) => c.pick === i).length / of.length;
+  };
+  const [first] = [0, 1]
+    .filter((i) => missed(i) > 0)
+    .sort((a, b) => missed(b) - missed(a) || rate(a) - rate(b) || a - b);
+  return first === undefined ? null : MERIDIAN_SIDES[first];
+}
+
+/** A side in a sentence: "photos west of Greenwich". */
+export const meridianSideWords = (side: MeridianSide) => `photos ${side} of Greenwich`;

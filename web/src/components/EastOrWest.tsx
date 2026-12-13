@@ -22,6 +22,7 @@ import {
   MERIDIAN_SIDE_NAME,
   MERIDIAN_SLIP_DEG,
   dealEastWest,
+  dealEwPractice,
   eastWestOver,
   eastWestReducer,
   eastWestTotals,
@@ -56,7 +57,12 @@ import {
   type EwChallenge,
 } from "@/lib/game/ewChallenge";
 import { formatLongitude } from "@/lib/game/lineUp";
-import { keepMeridianCall } from "@/lib/game/meridianSense";
+import {
+  keepMeridianCall,
+  loadMeridianCalls,
+  meridianPracticeSide,
+  meridianSideWords,
+} from "@/lib/game/meridianSense";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 import { sendShare, type ShareOutcome } from "@/lib/share";
 
@@ -83,6 +89,11 @@ type EastOrWestProps = {
    * where Britain, Spain and Ghana sit west and France and Nigeria east, with a best of their own.
    */
   nearGreenwich?: boolean;
+  /**
+   * A practice run (src/lib/game/meridianSense.ts): photos weighted to the side you miss most,
+   * dealt from the calls this browser keeps. It never counts as a best and sends no challenge.
+   */
+  practice?: boolean;
   /** For tests: the clock that picks today's run. */
   now?: () => Date;
 };
@@ -155,6 +166,7 @@ export default function EastOrWest({
   random,
   daily = false,
   nearGreenwich = false,
+  practice = false,
   now,
 }: EastOrWestProps) {
   // The deck this page deals from: the whole catalog, or near Greenwich only the photos close to it.
@@ -178,6 +190,8 @@ export default function EastOrWest({
   const [challenge, setChallenge] = useState<EwChallenge | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [seed, setSeed] = useState(0);
+  // A practice run's side, as it was dealt; null when there was nothing to practise yet.
+  const [practising, setPractising] = useState<MeridianSide | null>(null);
 
   /** Deal a run; `fromLink` takes up a challenge the address carries, as the page opens. */
   const start = useCallback(
@@ -193,6 +207,14 @@ export default function EastOrWest({
           return;
         }
         dispatch({ type: "start", order, from: ewDayResults(kept) });
+        return;
+      }
+      if (practice) {
+        // Dealt from what this browser keeps now, so a run after a practice one follows it.
+        const side = meridianPracticeSide(loadMeridianCalls());
+        setPractising(side);
+        const dealt = Math.floor((random ?? Math.random)() * 2 ** 32);
+        dispatch({ type: "start", order: side ? dealEwPractice(eastWest, side, dealt) : [] });
         return;
       }
       const stored = loadBestEastWest(bestKey);
@@ -216,7 +238,7 @@ export default function EastOrWest({
       setSeed(dealt);
       dispatch({ type: "start", order: dealEastWest(eastWest, dealt) });
     },
-    [eastWest, random, daily, now, bestKey],
+    [eastWest, random, daily, practice, now, bestKey],
   );
 
   // The run is dealt in the browser after hydration, never at build time.
@@ -285,14 +307,19 @@ export default function EastOrWest({
             after.order.length,
           );
         }
-      } else if (!challenge && after.phase === "answered" && after.results.at(-1)!.correct) {
+      } else if (
+        !challenge &&
+        !practice &&
+        after.phase === "answered" &&
+        after.results.at(-1)!.correct
+      ) {
         // Kept after every right call, so leaving mid-run keeps how far it got. Never a friend's
         // challenge: its photos may have been seen before, so it is played for the friend only.
         setBest(rememberEastWest(eastWestTotals(after.results).streak, bestKey));
       }
       dispatch(action);
     },
-    [state, record, eastWest, day, bestKey, challenge],
+    [state, record, eastWest, day, bestKey, challenge, practice],
   );
 
   // 1 and 2 make the call from the keyboard.
@@ -320,11 +347,17 @@ export default function EastOrWest({
       <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-6 py-16">
         <p className="text-sm text-gold">East or west?</p>
         <h1 className="mt-2 font-sign text-5xl font-extrabold leading-none tracking-tight">
-          {none ? "No photos to play yet" : "You called every photo"}
+          {none
+            ? practice && !practising
+              ? "Nothing to practise yet"
+              : "No photos to play yet"
+            : "You called every photo"}
         </h1>
         <p className="mt-4 text-lg text-chalk-dim">
           {none
-            ? "East or west? needs photos from both sides of Greenwich to deal a run."
+            ? practice && !practising
+              ? "A practice run is dealt from the side you miss most. Miss a call in East or west? first."
+              : "East or west? needs photos from both sides of Greenwich to deal a run."
             : `${inARow(streak)}, every photo the run could deal.`}
         </p>
         {challenge && !none && (
@@ -342,10 +375,21 @@ export default function EastOrWest({
               {challenge ? "Start a fresh run" : "Play again"}
             </button>
           )}
-          {!none && <ChallengeButton seed={seed} results={state.results} answering={challenge} />}
-          <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
-            Back to the main game
-          </Link>
+          {!none && !practice && (
+            <ChallengeButton seed={seed} results={state.results} answering={challenge} />
+          )}
+          {practice ? (
+            <Link
+              href="/east-or-west"
+              className="text-chalk-dim underline underline-offset-2 hover:text-chalk"
+            >
+              Play East or west?
+            </Link>
+          ) : (
+            <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
+              Back to the main game
+            </Link>
+          )}
         </div>
       </main>
     );
@@ -361,7 +405,7 @@ export default function EastOrWest({
       className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "picking"}
     >
-      <h1 className="sr-only">{`Whereabout: East or west?, streak ${totals.streak}`}</h1>
+      <h1 className="sr-only">{`Whereabout: East or west?${practice ? ", practice" : ""}, streak ${totals.streak}`}</h1>
 
       <header className="flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6">
         <div className="min-w-0">
@@ -376,12 +420,14 @@ export default function EastOrWest({
               ? `East or west?, today's run (${day}): which side of Greenwich?`
               : challenge
                 ? `A friend's challenge: ${inARow(challenge.streak)} to beat.`
-                : nearGreenwich
-                  ? `East or west? near Greenwich: every photo is within ${GREENWICH_NEAR_DEG}° of the meridian.`
-                  : "East or west? Which side of Greenwich was it taken on?"}
+                : practice && practising
+                  ? `East or west?, practice: mostly ${meridianSideWords(practising)}, the side you miss most. It never counts as a best.`
+                  : nearGreenwich
+                    ? `East or west? near Greenwich: every photo is within ${GREENWICH_NEAR_DEG}° of the meridian.`
+                    : "East or west? Which side of Greenwich was it taken on?"}
           </p>
           <span className="mt-0.5 flex flex-wrap gap-x-3 text-sm">
-            {(daily || nearGreenwich
+            {(daily || nearGreenwich || practice
               ? [["/east-or-west", "Free runs"]]
               : [
                   ["/east-or-west/daily", "Today's run"],
@@ -406,7 +452,7 @@ export default function EastOrWest({
             <dd className="font-sign tabular text-3xl font-bold leading-none" aria-live="polite">
               {totals.streak}
             </dd>
-            {!daily && (
+            {!daily && !practice && (
               <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
                 <dt>Best</dt>
                 <dd className="tabular">{best}</dd>
@@ -466,8 +512,8 @@ export default function EastOrWest({
             streak={totals.streak}
             atlasTally={[totals.atlasRight, totals.atlasPlayed]}
             over={over}
-            best={best}
-            newBest={!challenge && over && totals.streak > bestBeforeRun}
+            best={practice ? 0 : best}
+            newBest={!challenge && !practice && over && totals.streak > bestBeforeRun}
             friend={
               challenge
                 ? {
@@ -477,7 +523,7 @@ export default function EastOrWest({
                 : null
             }
             challenge={
-              over && !day ? (
+              over && !day && !practice ? (
                 <ChallengeButton seed={seed} results={results} answering={challenge} />
               ) : null
             }
