@@ -198,3 +198,45 @@ test("Four corners near the cross deals only photos close to the equator or Gree
   await expect(page.getByText("Best").locator("xpath=following-sibling::dd")).toHaveText("0");
   expect(errors).toEqual([]);
 });
+
+test("each call counts once on Your map's sense of the quarters, by the photo's quarter, with the misses", async ({
+  page,
+}) => {
+  await page.goto("./four-corners");
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  // One right call, then a miss that ends the run; note each photo's quarter.
+  const truths: Corner[] = [];
+  for (const miss of [false, true]) {
+    const truth = await cornerOnScreen(page);
+    truths.push(truth);
+    await page.getByTestId(`fc-${miss ? wrong(truth) : truth}`).click();
+    await expect(card.getByRole("heading")).toHaveText(miss ? "Wrong" : "Right");
+    if (!miss) await card.getByRole("button", { name: "Next photo" }).click();
+  }
+
+  await page.goto("./map");
+  const section = page.getByTestId("quarter-sense");
+  await expect(section.getByRole("heading", { name: "Your sense of the quarters" })).toBeVisible();
+  await expect(page.getByTestId("quarter-sense-line")).toContainText(
+    "Over 2 calls you put 1 right (50%)",
+  );
+  const shown = await page
+    .getByTestId("quarter-sense-quarter")
+    .evaluateAll((els) =>
+      els.map((e) => [e.getAttribute("data-corner"), Number(e.getAttribute("data-calls"))]),
+    );
+  const expected = CORNERS.map((c): [string, number] => [
+    c,
+    truths.filter((t) => t === c).length,
+  ]).filter(([, n]) => n > 0);
+  expect(shown).toEqual(expected);
+  // The one miss crossed at least one line, so the misses line reads it.
+  await expect(page.getByTestId("quarter-sense-misses")).toContainText("Of your 1 miss,");
+  // A reload counts nothing again, and the section fits the page.
+  await page.reload();
+  await expect(page.getByTestId("quarter-sense-line")).toContainText("Over 2 calls");
+  await section.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+});

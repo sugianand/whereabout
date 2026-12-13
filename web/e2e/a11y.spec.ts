@@ -382,6 +382,17 @@ for (const colorScheme of ["dark", "light"] as const) {
       await expectAccessible(page, "your sense of the meridian");
     });
 
+    // Your sense of the quarters on Your map after one Four corners call.
+    test("your sense of the quarters passes axe after a Four corners call", async ({ page }) => {
+      await page.goto("./four-corners");
+      await expect(page.getByTestId("fc-nw")).toBeEnabled();
+      await page.keyboard.press("1");
+      await expect(page.getByRole("button", { name: /Next photo|Start a new run/ })).toBeVisible();
+      await page.goto("./map");
+      await expect(page.getByTestId("quarter-sense-line")).toBeVisible();
+      await expectAccessible(page, "your sense of the quarters");
+    });
+
     // Push your luck's names screen, then its answer over the globe after a banked continent.
     test("push your luck passes axe on its names, its answer and When to stop", async ({
       page,

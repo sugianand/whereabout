@@ -526,6 +526,11 @@ try a day, kept through a reload: each call with the places it was judged on, ju
 reload. The share line is your streak as squares and Atlas's tally, naming no place or quarter.
 Stamps has a Four corners group: *Compass rose* for 10 quarters called right in a row in one
 run, free or today's.
+**Near the cross** (at `/four-corners/near-the-cross`) deals only photos within 15° of the equator or
+Greenwich, with a best of its own. Your map's *Your sense of the quarters* keeps every Four corners
+call, free, near the cross or today's, once, as three quarter numbers: the photo's own quarter, yours
+and the quarter Atlas's pin lay in (the newest 400 calls). It shows how often you and Atlas put each
+quarter right, and which line your misses cross most. Never a photo, a place or a coordinate is kept.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

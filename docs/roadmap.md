@@ -1503,9 +1503,16 @@ challenge. Still the static site with no accounts.
   `BEST_FC_CROSS_KEY`; `/four-corners/near-the-cross`, linked from the free runs. Unit tests for
   the deck, all four quarters left in the catalog's and the separate best; component and e2e tests
   for the deal, the best and the links; axe on the page)
-- [ ] Web: your sense of the quarters on Your map: each quarter called right beside Atlas, from
-  every Four corners call, free or today's, and which line your misses cross most (unit, component
-  and e2e tests; axe on the section)
+- [x] Web: your sense of the quarters on Your map: each quarter called right beside Atlas, from
+  every Four corners call, free or today's, and which line your misses cross most
+  (`web/src/lib/game/quarterSense.ts`: every call, free, near the cross or today's, is kept once as
+  it is made, as three quarter numbers (the photo's, yours, Atlas's pin's or null), newest 400;
+  never a photo, a place or a coordinate. `QuarterSense` on Your map sets each quarter's right
+  calls beside Atlas's, says who reads the quarters better on the photos Atlas pinned, and counts
+  the misses that crossed the equator and the meridian. Unit tests for the log, the quarters, the
+  lines crossed and the verdict; component tests for an empty log, junk, a full read and a missing
+  quarter; e2e on desktop and phone plays a run and reads it back on Your map, once, after a
+  reload; axe on the section)
 - [ ] Web: challenge a friend to Four corners: the same deal by link, the sender's run shown after
   theirs, and *Send yours back* (unit, component and e2e tests on desktop and phone)
 

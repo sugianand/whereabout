@@ -39,6 +39,7 @@ import {
   worldSquarePos,
 } from "@/lib/game/fourCorners";
 import { formatLongitude } from "@/lib/game/lineUp";
+import { keepQuarterCall } from "@/lib/game/quarterSense";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 
 import ControlsHelp from "./ControlsHelp";
@@ -224,6 +225,8 @@ export default function FourCorners({
       if (!entry) return;
       const action = { type: "picked", corner, entry } as const;
       const after = fourCornersReducer(state, action);
+      // Every call feeds Your sense of the quarters on Your map, kept once as it is made.
+      if (after.phase === "answered") keepQuarterCall(after.results.at(-1)!);
       if (day) {
         // Today's run keeps every call the moment it is made, the miss that ends it too.
         if (after.phase === "answered") {

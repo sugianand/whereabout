@@ -13,6 +13,7 @@ import {
   type Corner,
   type FourCornersMap,
 } from "@/lib/game/fourCorners";
+import { loadQuarterCalls } from "@/lib/game/quarterSense";
 import type { CatalogPhoto } from "@/lib/game/types";
 import { gameFor } from "@/test/deck";
 
@@ -110,6 +111,11 @@ describe("FourCorners", () => {
     expect(within(card()).getByRole("heading")).toHaveTextContent("Right");
     expect(streak()).toHaveTextContent("2");
     expect(localStorage.getItem(BEST_FOUR_CORNERS_KEY)).toBe("2");
+    // Each call is kept once for Your sense of the quarters, right ones as their own quarter.
+    expect(loadQuarterCalls().map((c) => [c.truth, c.pick])).toEqual([
+      [CORNERS.indexOf(first), CORNERS.indexOf(first)],
+      [CORNERS.indexOf(second), CORNERS.indexOf(second)],
+    ]);
   });
 
   it("ends the run at the first miss, says so, and deals a new run from the card", async () => {
