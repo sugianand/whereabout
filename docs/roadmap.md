@@ -1435,8 +1435,13 @@ friend's challenge. Still the static site with no accounts.
   free, near Greenwich or today's; level is not ahead. The group's intro links to Your map. Unit
   tests for the wait, the earn, level and behind and the sources; component test for the stamp
   and the link)
-- [ ] Web: challenge a friend to East or west?: the same deal by link, the sender's run shown
-  after theirs, and *Send yours back*
+- [x] Web: challenge a friend to East or west?: the same deal by link, the sender's run shown
+  after theirs, and *Send yours back* (`web/src/lib/game/ewChallenge.ts`, North or south?'s link
+  shape: the photos shown up to the miss, at most `EW_CHALLENGE_PHOTOS`, the seed and the streak;
+  a link answers the page it was sent from, so near Greenwich's checks its photos against that
+  deck. Unit tests for the link, the order, the words and the head-to-head; component tests for a
+  run against a link, broken and gone links, near Greenwich and today's run; e2e on desktop and
+  phone sends a run and plays it back)
 
 ## Beyond
 

@@ -496,6 +496,11 @@ with the photo marked above and Atlas's pin below. Stamps has an East or west? g
 *Meridian walker* for 15 sides called right in a row in one run, and *Chronometer*, earned once
 Your sense of the meridian counts at least 40 calls and you put more right than Atlas on the
 photos it pinned; level is not ahead.
+After a free run, *Challenge a friend* sends a link to the same photos in the same order, as North
+or south?'s does: the ones you were shown up to your miss (at most 60), the run's seed and your
+streak, never a place or a side. A link from near Greenwich deals from near Greenwich's photos. Your
+friend sees what you called on each photo once they have called it, plays on past your miss, and
+can *Send yours back* with a head-to-head picture; a challenge never counts as a best.
 **Today's run** (at `/east-or-west/daily`, on Today from 2026-12-13 and set against Atlas when it
 pinned every photo you were shown, which adds a Beat Atlas stamp) deals everyone the same photos on
 the same UTC day, one try a day, kept through a reload the same way as North or south?'s: each call with the two
