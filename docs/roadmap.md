@@ -1497,9 +1497,12 @@ challenge. Still the static site with no accounts.
   the 180th, as East or west? does; `isCornerSlip` needs every line under `CORNER_SLIP_DEG` (5°).
   Unit tests for the distances and the bar; component tests for a slip at each line, a wild miss
   and a double crossing)
-- [ ] Web: Four corners near the cross: a run dealt only from photos within 15° of the equator or
-  Greenwich, where the quarter is hardest to tell, its best kept apart from the free runs' (unit,
-  component and e2e tests; axe on the page)
+- [x] Web: Four corners near the cross: a run dealt only from photos within 15° of the equator or
+  Greenwich, where the quarter is hardest to tell, its best kept apart from the free runs'
+  (`crossMap` keeps the photos under `CROSS_NEAR_DEG` of either line, not the 180th;
+  `BEST_FC_CROSS_KEY`; `/four-corners/near-the-cross`, linked from the free runs. Unit tests for
+  the deck, all four quarters left in the catalog's and the separate best; component and e2e tests
+  for the deal, the best and the links; axe on the page)
 - [ ] Web: your sense of the quarters on Your map: each quarter called right beside Atlas, from
   every Four corners call, free or today's, and which line your misses cross most (unit, component
   and e2e tests; axe on the section)

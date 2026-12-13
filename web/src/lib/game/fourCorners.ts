@@ -19,6 +19,13 @@ import { mulberry32, seededShuffle } from "./daily";
 import { nearestMeridian } from "./eastWest";
 
 export const BEST_FOUR_CORNERS_KEY = "whereabout:four-corners-best";
+/** Near the cross's best, kept apart from the free runs': a harder deal is its own record. */
+export const BEST_FC_CROSS_KEY = "whereabout:four-corners-cross-best";
+/**
+ * Near the cross deals only photos closer than this, in degrees, to the equator or to Greenwich:
+ * the tropics and the band from Britain down to Ghana, where one of the two lines is hard to tell.
+ */
+export const CROSS_NEAR_DEG = 15;
 /** A photo this close to the equator, Greenwich or the 180th meridian, in degrees, is left out. */
 export const CORNER_MARGIN_DEG = 1;
 
@@ -135,6 +142,18 @@ export function fourCornersMap(
       real(p) && !nearLine(p)
         ? [[p.id, { ...round(p), atlas: real(p.atlas) ? round(p.atlas) : null }]]
         : [],
+    ),
+  );
+}
+
+/**
+ * Near the cross's deck: the photos closer than `CROSS_NEAR_DEG` to the equator or to Greenwich
+ * (the 180th meridian doesn't count: the cross is where the equator meets Greenwich).
+ */
+export function crossMap(map: FourCornersMap): Record<string, FourCornersEntry> {
+  return Object.fromEntries(
+    Object.entries(map).filter(
+      ([, e]) => Math.abs(e.lat) < CROSS_NEAR_DEG || Math.abs(e.lng) < CROSS_NEAR_DEG,
     ),
   );
 }

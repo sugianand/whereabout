@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { bundledById, bundledFourCorners } from "./bundled";
 import {
+  BEST_FC_CROSS_KEY,
   BEST_FOUR_CORNERS_KEY,
+  CROSS_NEAR_DEG,
+  crossMap,
   CORNERS,
   CORNER_MARGIN_DEG,
   CORNER_SLIP_DEG,
@@ -285,5 +288,36 @@ describe("best run", () => {
     expect(loadBestFourCorners()).toBe(0);
     localStorage.setItem(BEST_FOUR_CORNERS_KEY, "{");
     expect(loadBestFourCorners()).toBe(0);
+  });
+});
+
+describe("near the cross", () => {
+  it("keeps the photos closer than the bar to the equator or to Greenwich, not the 180th", () => {
+    const at = (lat: number, lng: number): FourCornersEntry => ({ lat, lng, atlas: null });
+    const map = {
+      quito: at(-0.2, -78.5),
+      paris: at(48.9, 2.4),
+      accra: at(5.6, -0.2),
+      edgeLat: at(CROSS_NEAR_DEG, 40),
+      edgeLng: at(40, -CROSS_NEAR_DEG),
+      tokyo: at(35.7, 139.7),
+      fiji: at(-18.1, 178.4),
+    };
+    expect(Object.keys(crossMap(map)).sort()).toEqual(["accra", "paris", "quito"]);
+  });
+
+  it("leaves the catalog photos in all four quarters to deal", () => {
+    const near = crossMap(bundledFourCorners);
+    expect(new Set(Object.values(near).map(cornerOf))).toEqual(new Set(CORNERS));
+    expect(Object.keys(near).length).toBeLessThan(Object.keys(bundledFourCorners).length);
+    expect(dealFourCorners(near, 1).length).toBeGreaterThan(1);
+  });
+
+  it("keeps its best apart from the free runs'", () => {
+    expect(rememberFourCorners(3, BEST_FC_CROSS_KEY)).toBe(3);
+    expect(loadBestFourCorners(BEST_FC_CROSS_KEY)).toBe(3);
+    expect(loadBestFourCorners()).toBe(0);
+    expect(rememberFourCorners(1)).toBe(1);
+    expect(loadBestFourCorners(BEST_FC_CROSS_KEY)).toBe(3);
   });
 });

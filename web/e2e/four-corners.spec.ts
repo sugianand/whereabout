@@ -156,3 +156,45 @@ test("today's Four corners deals the day once, keeps each call through a reload,
   );
   expect(errors).toEqual([]);
 });
+
+test("Four corners near the cross deals only photos close to the equator or Greenwich, with a best of its own", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const { width, height } = page.viewportSize()!;
+  await page.goto("./four-corners");
+  await page.getByRole("link", { name: "Near the cross" }).click();
+  await expect(
+    page.getByText(
+      "Four corners near the cross: every photo is within 15° of the equator or Greenwich.",
+    ),
+  ).toBeVisible();
+
+  // Two right calls near the cross, then a miss.
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  for (let n = 0; n < 3; n++) {
+    const truth = await cornerOnScreen(page);
+    const place = PLACE.get((await page.getByTestId("fc-photo").getAttribute("data-photo"))!)!;
+    expect(Math.min(Math.abs(place.lat), Math.abs(place.lng))).toBeLessThan(15);
+    await page.getByTestId(`fc-${n < 2 ? truth : wrong(truth)}`).click();
+    if (n < 2) await card.getByRole("button", { name: "Next photo" }).click();
+  }
+  await expect(card).toContainText("Run over: 2 in a row. That's your new best!");
+  const box = (await card.boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(height + 1);
+  expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    width,
+  );
+  // Kept apart from the free runs' best.
+  expect(
+    await page.evaluate(() => localStorage.getItem("whereabout:four-corners-cross-best")),
+  ).toBe("2");
+  expect(await page.evaluate(() => localStorage.getItem("whereabout:four-corners-best"))).toBe(
+    null,
+  );
+  await page.getByRole("link", { name: "Free runs" }).click();
+  await expect(page.getByText("Best").locator("xpath=following-sibling::dd")).toHaveText("0");
+  expect(errors).toEqual([]);
+});

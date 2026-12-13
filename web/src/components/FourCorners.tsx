@@ -26,6 +26,10 @@ import {
   initialFourCorners,
   isCornerSlip,
   linesPassed,
+  BEST_FC_CROSS_KEY,
+  BEST_FOUR_CORNERS_KEY,
+  CROSS_NEAR_DEG,
+  crossMap,
   loadBestFourCorners,
   rememberFourCorners,
   type Corner,
@@ -54,6 +58,11 @@ type FourCornersProps = {
    * so a reload picks up at the next photo. It never touches the free runs' best.
    */
   daily?: boolean;
+  /**
+   * Near the cross: runs dealt only from photos within `CROSS_NEAR_DEG` of the equator or of
+   * Greenwich, where one of the two lines is hard to tell, with a best of their own.
+   */
+  nearCross?: boolean;
   /** For tests: the clock that picks today's run. */
   now?: () => Date;
 };
@@ -118,12 +127,16 @@ export function fourCornersAtlasLine(r: FourCornersResult): string {
  */
 export default function FourCorners({
   deck,
-  corners,
+  corners: catalog,
   loadRecords,
   random,
   daily = false,
+  nearCross = false,
   now,
 }: FourCornersProps) {
+  // The deck this page deals from: the whole catalog, or near the cross only the photos close to it.
+  const corners = useMemo(() => (nearCross ? crossMap(catalog) : catalog), [catalog, nearCross]);
+  const bestKey = nearCross ? BEST_FC_CROSS_KEY : BEST_FOUR_CORNERS_KEY;
   const [state, dispatch] = useReducer(fourCornersReducer, initialFourCorners);
   const [best, setBest] = useState(0);
   // The best before this run, so its end can say when it was beaten.
@@ -149,12 +162,12 @@ export default function FourCorners({
       dispatch({ type: "start", order, from: fcDayResults(kept) });
       return;
     }
-    const stored = loadBestFourCorners();
+    const stored = loadBestFourCorners(bestKey);
     setBest(stored);
     setBestBeforeRun(stored);
     const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
     dispatch({ type: "start", order: dealFourCorners(corners, seed) });
-  }, [corners, random, daily, now]);
+  }, [corners, random, daily, now, bestKey]);
 
   // The run is dealt in the browser after hydration, never at build time.
   useEffect(() => {
@@ -224,11 +237,11 @@ export default function FourCorners({
         }
       } else if (after.phase === "answered" && after.results.at(-1)!.correct) {
         // Kept after every right call, so leaving mid-run keeps how far it got.
-        setBest(rememberFourCorners(fourCornersTotals(after.results).streak));
+        setBest(rememberFourCorners(fourCornersTotals(after.results).streak, bestKey));
       }
       dispatch(action);
     },
-    [state, record, corners, day],
+    [state, record, corners, day, bestKey],
   );
 
   // 1 to 4 make the call from the keyboard.
@@ -304,14 +317,27 @@ export default function FourCorners({
           <p className="mt-1 text-sm text-chalk-dim">
             {day
               ? `Four corners, today's run (${day}): which quarter of the globe?`
-              : "Four corners: which quarter of the globe was it taken in?"}
+              : nearCross
+                ? `Four corners near the cross: every photo is within ${CROSS_NEAR_DEG}° of the equator or Greenwich.`
+                : "Four corners: which quarter of the globe was it taken in?"}
           </p>
-          <Link
-            href={daily ? "/four-corners" : "/four-corners/daily"}
-            className="mt-0.5 inline-block text-sm text-gold underline underline-offset-2 hover:brightness-110"
-          >
-            {daily ? "Free runs" : "Today's run"}
-          </Link>
+          <span className="mt-0.5 flex flex-wrap gap-x-3 text-sm">
+            {(daily || nearCross
+              ? [["/four-corners", "Free runs"]]
+              : [
+                  ["/four-corners/daily", "Today's run"],
+                  ["/four-corners/near-the-cross", "Near the cross"],
+                ]
+            ).map(([href, label]) => (
+              <Link
+                key={href}
+                href={href}
+                className="text-gold underline underline-offset-2 hover:brightness-110"
+              >
+                {label}
+              </Link>
+            ))}
+          </span>
         </div>
         <div className="flex shrink-0 items-start gap-3">
           <GamesMenu screen="four-corners" streakHref="/streak" />

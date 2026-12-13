@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameRecord } from "@/lib/game/deck";
 import { FC_DAILY_KEY, dailyFcOrder, fcCall } from "@/lib/game/fcDaily";
 import {
+  BEST_FC_CROSS_KEY,
   BEST_FOUR_CORNERS_KEY,
   CORNERS,
   cornerOf,
@@ -149,6 +150,56 @@ describe("FourCorners", () => {
       await screen.findByRole("heading", { name: "No photos to play yet" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Play again" })).toBeNull();
+  });
+});
+
+describe("Four corners near the cross", () => {
+  it("deals only the photos near the equator or Greenwich and keeps a best of its own", async () => {
+    const game = gameFor(RECORDS);
+    render(
+      <FourCorners
+        deck={game.deck}
+        corners={MAP}
+        loadRecords={game.loadRecords}
+        random={() => 0}
+        nearCross
+      />,
+    );
+    expect(
+      screen.getByText(
+        "Four corners near the cross: every photo is within 15° of the equator or Greenwich.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Free runs" })).toHaveAttribute(
+      "href",
+      "/four-corners",
+    );
+    expect(screen.queryByRole("link", { name: "Near the cross" })).toBeNull();
+    const seen: string[] = [];
+    for (;;) {
+      const truth = await truthOnScreen();
+      seen.push(photoId()!);
+      fireEvent.click(screen.getByTestId(`fc-${truth}`));
+      fireEvent.click(within(card()).getByRole("button", { name: "Next photo" }));
+      if (screen.queryByText(/You called every photo/)) break;
+    }
+    // Madrid, Paris, Lima and Nairobi are the only photos within 15° of either line.
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((id) => ["nw1", "ne1", "sw2", "se2"].includes(id))).toBe(true);
+    expect(localStorage.getItem(BEST_FC_CROSS_KEY)).toBe(String(seen.length));
+    expect(localStorage.getItem(BEST_FOUR_CORNERS_KEY)).toBeNull();
+  });
+
+  it("is linked from the free runs", () => {
+    setup();
+    expect(screen.getByRole("link", { name: "Near the cross" })).toHaveAttribute(
+      "href",
+      "/four-corners/near-the-cross",
+    );
+    expect(screen.getByRole("link", { name: "Today's run" })).toHaveAttribute(
+      "href",
+      "/four-corners/daily",
+    );
   });
 });
 
