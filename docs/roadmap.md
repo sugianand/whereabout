@@ -1474,6 +1474,11 @@ site with no accounts.
   judged on and judged again on reload, `fcResume` starting the day afresh when a kept place isn't
   the page's own. Unit tests for the deal, the resume, the parse and the share; component tests for
   a reload, a forged day, an ended day and a cleared one; e2e on desktop and phone; axe)
+- [x] Web: today's Four corners on Today, set against Atlas for a Beat Atlas stamp (`fcDayRun`
+  reads a kept day's streak, Atlas's tally and how it ended from its calls, judged again. Today
+  lists it from 2026-12-14 as a streak game, called against Atlas when it pinned every photo shown,
+  which adds a Beat Atlas stamp. Unit tests for Today's reading of it; Today's and Stamps' e2e full
+  days seed it)
 
 ## Beyond
 

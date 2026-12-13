@@ -11,8 +11,8 @@
  * Second opinion (./secondDaily.ts), the calls of Same country? (./sameDaily.ts), the taps of
  * Find the country (./findDaily.ts), the taps of Next door (./nextDoorDaily.ts) and the calls of
  * How far to the sea? (./seaDaily.ts). Which
- * fooled Atlas?, North or south? and East or west? are streak games too (./fooledDaily.ts,
- * ./hemiDaily.ts, ./ewDaily.ts). What a game can't read back counts as
+ * fooled Atlas?, North or south?, East or west? and Four corners are streak games too
+ * (./fooledDaily.ts, ./hemiDaily.ts, ./ewDaily.ts, ./fcDaily.ts). What a game can't read back counts as
  * not started.
  *
  * Like every share in the game, the combined line is scores and counts only, so it spoils no
@@ -71,6 +71,7 @@ import { EQUATOR_PHOTOS, equatorTotals } from "./equator";
 import { equatorDayResults, loadEquatorDay } from "./equatorDaily";
 import { hemiDayRun, loadHemiDay } from "./hemiDaily";
 import { ewDayRun, loadEwDay } from "./ewDaily";
+import { fcDayRun, loadFcDay } from "./fcDaily";
 import { HOT_PHOTOS, PHOTO_POINTS, atlasTotal as hotAtlasTotal, hotTotal } from "./hotCold";
 import { loadHotDay } from "./hotDaily";
 import { PAIRS, PAIR_POINTS, atlasTotal, totalPoints } from "./howFar";
@@ -116,7 +117,8 @@ export type TodayGameId =
   | "to-the-sea"
   | "equator"
   | "north-or-south"
-  | "east-or-west";
+  | "east-or-west"
+  | "four-corners";
 
 /** One daily game: where it lives, whatever the browser holds. */
 export interface TodayGameInfo {
@@ -388,6 +390,15 @@ export const TODAY_GAMES: readonly TodayGameInfo[] = [
     blurb: "Call each photo's side of Greenwich until your first miss.",
     // The UTC day after it ships, so no day already played gains a game to finish.
     since: "2026-12-13",
+  },
+  {
+    id: "four-corners",
+    name: "Four corners",
+    href: "/four-corners/daily",
+    icon: "➕",
+    blurb: "Call each photo's quarter of the globe until your first miss.",
+    // The UTC day after it ships, so no day already played gains a game to finish.
+    since: "2026-12-14",
   },
 ];
 
@@ -718,6 +729,10 @@ export function todayGames(
       case "east-or-west": {
         const kept = loadEwDay(day);
         return { ...info, ...streakGame(kept && ewDayRun(kept), "photo") };
+      }
+      case "four-corners": {
+        const kept = loadFcDay(day);
+        return { ...info, ...streakGame(kept && fcDayRun(kept), "photo") };
       }
     }
   });

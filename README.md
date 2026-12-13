@@ -519,7 +519,8 @@ quarter or press 1 to 4 (laid out as on a map); the run ends at the first miss a
 in your browser. A fair four-sided die draws each photo's quarter, and photos within 1° of the
 equator, Greenwich or the 180th meridian are left out. The answer gives the place, Atlas's call from
 its own pin and which line it crossed when wrong, on a small world cut by the equator and Greenwich.
-**Today's run** (at `/four-corners/daily`) deals everyone the same photos on the same UTC day, one
+**Today's run** (at `/four-corners/daily`, on Today from 2026-12-14 and set against Atlas when it
+pinned every photo you were shown, which adds a Beat Atlas stamp) deals everyone the same photos on the same UTC day, one
 try a day, kept through a reload: each call with the places it was judged on, judged again on
 reload. The share line is your streak as squares and Atlas's tally, naming no place or quarter.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to

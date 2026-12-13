@@ -27,6 +27,7 @@ import { rememberSeaDay, type SeaDayCall } from "./seaDaily";
 import { rememberEquatorDay, type EquatorDayCall } from "./equatorDaily";
 import { rememberHemiDay, type HemiDayCall } from "./hemiDaily";
 import { rememberEwDay, type EwDayCall } from "./ewDaily";
+import { rememberFcDay, type FcDayCall } from "./fcDaily";
 import { secondRound } from "./secondOpinion";
 import type { PbpResult } from "./photoByPhoto";
 import { hotAtlas, hotPin, hotRound } from "./hotCold";
@@ -518,6 +519,17 @@ const EW_GAME: EwDayCall[] = [
   { id: "w3", picked: "west", lng: 2.4, atlasLng: 2.2 },
 ];
 
+/**
+ * A whole Four corners day: three photos called right, then a south-eastern one called
+ * north-east; Atlas's pin is in the right quarter of all four but the second.
+ */
+const FC_GAME: FcDayCall[] = [
+  { id: "c0", picked: "nw", lat: 40.7, lng: -74, atlas: { lat: 41, lng: -70 } },
+  { id: "c1", picked: "ne", lat: 48.9, lng: 2.4, atlas: { lat: 40.4, lng: -3.7 } },
+  { id: "c2", picked: "sw", lat: -23.5, lng: -46.6, atlas: { lat: -22.9, lng: -43.2 } },
+  { id: "c3", picked: "ne", lat: -33.9, lng: 151.2, atlas: { lat: -37.8, lng: 145 } },
+];
+
 /** Finish one game joined later on `day`, as it writes its own store. */
 const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   "line-up": (day) => rememberLineDay(day, { results: Array<RowResult>(5).fill(ROW) }),
@@ -550,6 +562,7 @@ const finishJoined: Partial<Record<TodayGameId, (day: string) => void>> = {
   equator: (day) => rememberEquatorDay(day, EQUATOR_GAME),
   "north-or-south": (day) => rememberHemiDay(day, HEMI_GAME, 40),
   "east-or-west": (day) => rememberEwDay(day, EW_GAME, 40),
+  "four-corners": (day) => rememberFcDay(day, FC_GAME, 40),
 };
 
 /** Every daily game finished on `day` but `except`, each as it writes its own store. */
@@ -1380,6 +1393,55 @@ describe("today's East or west? on Today", () => {
 
   it("has a Beat Atlas game of its own", () => {
     expect(VERSUS_GAMES.some((g) => g.id === "east-or-west")).toBe(true);
+  });
+});
+
+describe("today's Four corners on Today", () => {
+  const DAY_IN = "2026-12-14";
+  const AT = new Date(`${DAY_IN}T12:00:00Z`);
+  const game = () => todayGames(DAY_IN, IDS, AT).find((g) => g.id === "four-corners")!;
+
+  it("reads the run from its kept calls, and calls it against Atlas's pins", () => {
+    expect(todayGames("2026-12-13", IDS, AT).some((g) => g.id === "four-corners")).toBe(false);
+    expect(game()).toMatchObject({
+      status: "new",
+      line: "Not started",
+      href: "/four-corners/daily",
+    });
+    rememberFcDay(DAY_IN, FC_GAME.slice(0, 2), 40);
+    expect(game()).toMatchObject({
+      status: "going",
+      line: "2 photos in a row so far",
+      atlas: "1 of 2",
+      versus: null,
+    });
+    // Three right and the miss: four photos, every one pinned by Atlas too.
+    finishJoined["four-corners"]!(DAY_IN);
+    expect(game()).toMatchObject({
+      status: "done",
+      line: "3 photos in a row",
+      atlas: "3 of 4",
+      versus: { you: 3, atlas: 3, unit: "right", call: "level" },
+    });
+  });
+
+  it("finishes a run that called every photo dealt", () => {
+    rememberFcDay(DAY_IN, FC_GAME.slice(0, 3), 3);
+    expect(game()).toMatchObject({ status: "done", line: "3 photos in a row, every photo" });
+  });
+
+  it("judges the kept calls again, so a stored place can't lift the streak", () => {
+    rememberFcDay(DAY_IN, [{ ...FC_GAME[0], lat: -40.7 }], 40);
+    expect(game()).toMatchObject({ status: "done", line: "0 photos in a row" });
+  });
+
+  it("sets no score against Atlas's when it didn't pin a photo", () => {
+    rememberFcDay(DAY_IN, [{ ...FC_GAME[0], atlas: null }, ...FC_GAME.slice(1)], 40);
+    expect(game()).toMatchObject({ status: "done", atlas: "2 of 3", versus: null });
+  });
+
+  it("has a Beat Atlas game of its own", () => {
+    expect(VERSUS_GAMES.some((g) => g.id === "four-corners")).toBe(true);
   });
 });
 

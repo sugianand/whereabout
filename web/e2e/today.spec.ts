@@ -317,6 +317,14 @@ test("full days count up on a calendar that fits the screen", async ({ page }) =
         calls: [{ id: "w0", picked: "east", lng: -74, atlasLng: -70 }],
         dealt: 40,
       });
+      // And Four corners from 2026-12-14 on: a run ended at its first photo, a north-western one
+      // called north-east.
+      keep("whereabout:four-corners-daily", {
+        calls: [
+          { id: "c0", picked: "ne", lat: 40.7, lng: -74, atlas: { lat: 41, lng: -70 } },
+        ],
+        dealt: 40,
+      });
     },
     { full: [before(1), before(2)], partly: before(3) },
   );

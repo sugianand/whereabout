@@ -238,6 +238,14 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
         calls: [{ id: "w0", picked: "east", lng: -74, atlasLng: -70 }],
         dealt: 40,
       });
+      // And Four corners from 2026-12-14 on: a run ended at its first photo, a north-western one
+      // called north-east, which Atlas called right, so no Beat Atlas stamp.
+      keep("whereabout:four-corners-daily", {
+        calls: [
+          { id: "c0", picked: "ne", lat: 40.7, lng: -74, atlas: { lat: 41, lng: -70 } },
+        ],
+        dealt: 40,
+      });
     },
     { played: [pin("p1", "AU", 900), pin("p2", "NZ", 120), pin("p3", "PF", 3000)], day: yesterday },
   );
