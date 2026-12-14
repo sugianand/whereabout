@@ -531,6 +531,12 @@ Greenwich, with a best of its own. Your map's *Your sense of the quarters* keeps
 call, free, near the cross or today's, once, as three quarter numbers: the photo's own quarter, yours
 and the quarter Atlas's pin lay in (the newest 400 calls). It shows how often you and Atlas put each
 quarter right, and which line your misses cross most. Never a photo, a place or a coordinate is kept.
+After a free run, *Challenge a friend* sends a link to the same photos in the same order, as East or
+west?'s does: the ones you were shown up to your miss (at most 60), the run's seed and your streak,
+never a place or a quarter. A link from near the cross deals from near the cross's photos. Your
+friend sees what you called on each photo once they have called it (on your miss, only that it was
+wrong), plays on past it, and can *Send yours back* with a head-to-head picture; a challenge never
+counts as a best.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

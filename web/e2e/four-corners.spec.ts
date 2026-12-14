@@ -240,3 +240,75 @@ test("each call counts once on Your map's sense of the quarters, by the photo's 
     page.viewportSize()!.width,
   );
 });
+
+test("a Four corners run challenges a friend, who plays the same photos and sees the sender's calls", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const { width, height } = page.viewportSize()!;
+  await page.goto("./four-corners");
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (t: string) => void ((window as unknown as { sent: string }).sent = t),
+      },
+      configurable: true,
+    });
+  });
+
+  // One right call, then a miss.
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  const photos: string[] = [];
+  for (let n = 0; n < 2; n++) {
+    const truth = await cornerOnScreen(page);
+    photos.push((await page.getByTestId("fc-photo").getAttribute("data-photo"))!);
+    await page.getByTestId(`fc-${n === 0 ? truth : wrong(truth)}`).click();
+    if (n === 0) await card.getByRole("button", { name: "Next photo" }).click();
+  }
+  await card.getByRole("button", { name: "Challenge a friend" }).click();
+  await expect(card.getByText(/Challenge link copied/)).toBeVisible();
+  const box = (await card.boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(height + 1);
+  expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+  const sent = await page.evaluate(() => (window as unknown as { sent: string }).sent);
+  const link = sent.split("\n").at(-1)!;
+  expect(link).toMatch(
+    new RegExp(`/whereabout/four-corners/?\\?challenge=${photos.join("\\.")}_[0-9a-z]+_1$`),
+  );
+
+  // The friend plays the same photos, and sees each call of the sender's once theirs is in.
+  await page.goto(link);
+  await expect(page.getByText("A friend's challenge: 1 in a row to beat.")).toBeVisible();
+  for (let n = 0; n < 3; n++) {
+    const truth = await cornerOnScreen(page);
+    if (n < 2) await expect(page.getByTestId("fc-photo")).toHaveAttribute("data-photo", photos[n]);
+    await page.getByTestId(`fc-${n < 2 ? truth : wrong(truth)}`).click();
+    await expect(card.getByTestId("fc-friend")).toHaveText(
+      n === 0
+        ? new RegExp(
+            `^Your friend called it ${truth[0] === "n" ? "north" : "south"}-.*, and got it\\.$`,
+          )
+        : n === 1
+          ? "Your friend called this one wrong. Their run ended here, at 1 in a row."
+          : "You're past your friend's 1 in a row.",
+    );
+    if (n < 2) await card.getByRole("button", { name: "Next photo" }).click();
+  }
+  await expect(card.getByTestId("fc-challenge-line")).toHaveText(
+    "Run over: 2 in a row. You beat your friend's 1 in a row by 1.",
+  );
+  await expect(card.getByRole("button", { name: "Send yours back" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Share head to head" })).toBeVisible();
+  const end = (await card.boundingBox())!;
+  expect(end.y).toBeGreaterThanOrEqual(0);
+  expect(end.y + end.height).toBeLessThanOrEqual(height + 1);
+  expect(end.x + end.width).toBeLessThanOrEqual(width + 1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    width,
+  );
+  // A friend's run never counts as a best.
+  expect(await page.evaluate(() => localStorage.getItem("whereabout:four-corners-best"))).toBe("1");
+  expect(errors).toEqual([]);
+});

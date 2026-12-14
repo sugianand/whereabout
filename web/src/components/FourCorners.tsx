@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { isShortcut } from "@/lib/controls";
 import { runToday } from "@/lib/game/dailyRuns";
@@ -16,6 +24,16 @@ import {
   loadFcDay,
   rememberFcDay,
 } from "@/lib/game/fcDaily";
+import {
+  FC_CHALLENGE_PARAM,
+  fcChallengeLine,
+  fcChallengeOrder,
+  fcChallengeText,
+  fcFriendWords,
+  fcHeadToHead,
+  parseFcChallenge,
+  type FcChallenge,
+} from "@/lib/game/fcChallenge";
 import {
   CORNERS,
   CORNER_NAME,
@@ -41,10 +59,12 @@ import {
 import { formatLongitude } from "@/lib/game/lineUp";
 import { keepQuarterCall } from "@/lib/game/quarterSense";
 import { placeholderUrl, sources } from "@/lib/photoSources";
+import { sendShare, type ShareOutcome } from "@/lib/share";
 
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult, ShareDay } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
+import { HeadToHeadButton } from "./HeadToHeadButton";
 
 type FourCornersProps = {
   deck: Deck;
@@ -81,6 +101,27 @@ interface FcDayOver {
 const KEY_CORNER: Record<string, Corner> = Object.fromEntries(
   CORNERS.map((corner, i) => [String(i + 1), corner]),
 );
+
+/** Why a challenge link was set aside for a fresh run. */
+export const FC_CHALLENGE_NOTICE = {
+  malformed: "That challenge link was cut short, so here's a fresh run instead.",
+  missing: "That challenge's photos aren't in the game any more, so here's a fresh run instead.",
+} as const;
+
+/** Take the challenge out of the address, so a reload deals a fresh run, not the old link. */
+function dropChallengeParam() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has(FC_CHALLENGE_PARAM)) return;
+  url.searchParams.delete(FC_CHALLENGE_PARAM);
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+const CHALLENGE_NOTE: Record<ShareOutcome, string> = {
+  shared: "Challenge sent.",
+  copied: "Challenge link copied. Whoever opens it plays this run's photos, in the same order.",
+  cancelled: "",
+  failed: "Couldn't copy the link. Your browser blocked the clipboard.",
+};
 
 /** "north-west", for the middle of a sentence. */
 const cornerWord = (corner: Corner) => CORNER_NAME[corner].toLowerCase();
@@ -149,30 +190,55 @@ export default function FourCorners({
   const [day, setDay] = useState<string | null>(null);
   const [dayOver, setDayOver] = useState<FcDayOver | null>(null);
 
-  const start = useCallback(() => {
-    if (daily) {
-      const today = runToday(now?.());
-      const order = dailyFcOrder(corners, today);
-      const kept = fcResume(order, loadFcDay(today)?.calls, corners);
-      const ended = fcDayEnded(kept, order);
-      setDay(today);
-      if (ended) {
-        setDayOver({ results: fcDayResults(kept), ended });
+  // A friend's challenge this run answers (src/lib/game/fcChallenge.ts), the notice when a link
+  // was set aside, and the seed this run was dealt from, which a challenge link carries.
+  const [challenge, setChallenge] = useState<FcChallenge | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [seed, setSeed] = useState(0);
+
+  /** Deal a run; `fromLink` takes up a challenge the address carries, as the page opens. */
+  const start = useCallback(
+    (fromLink = false) => {
+      if (daily) {
+        const today = runToday(now?.());
+        const order = dailyFcOrder(corners, today);
+        const kept = fcResume(order, loadFcDay(today)?.calls, corners);
+        const ended = fcDayEnded(kept, order);
+        setDay(today);
+        if (ended) {
+          setDayOver({ results: fcDayResults(kept), ended });
+          return;
+        }
+        dispatch({ type: "start", order, from: fcDayResults(kept) });
         return;
       }
-      dispatch({ type: "start", order, from: fcDayResults(kept) });
-      return;
-    }
-    const stored = loadBestFourCorners(bestKey);
-    setBest(stored);
-    setBestBeforeRun(stored);
-    const seed = Math.floor((random ?? Math.random)() * 2 ** 32);
-    dispatch({ type: "start", order: dealFourCorners(corners, seed) });
-  }, [corners, random, daily, now, bestKey]);
+      const stored = loadBestFourCorners(bestKey);
+      setBest(stored);
+      setBestBeforeRun(stored);
+      // A link answers the deck of the page it was sent from: near the cross's photos there.
+      const value = fromLink
+        ? new URLSearchParams(window.location.search).get(FC_CHALLENGE_PARAM)
+        : null;
+      const linked = value === null ? null : parseFcChallenge(value, corners);
+      setNotice(linked && !linked.ok ? FC_CHALLENGE_NOTICE[linked.reason] : null);
+      if (linked?.ok) {
+        setChallenge(linked.challenge);
+        setSeed(linked.challenge.seed);
+        dispatch({ type: "start", order: fcChallengeOrder(linked.challenge, corners) });
+        return;
+      }
+      setChallenge(null);
+      dropChallengeParam();
+      const dealt = Math.floor((random ?? Math.random)() * 2 ** 32);
+      setSeed(dealt);
+      dispatch({ type: "start", order: dealFourCorners(corners, dealt) });
+    },
+    [corners, random, daily, now, bestKey],
+  );
 
   // The run is dealt in the browser after hydration, never at build time.
   useEffect(() => {
-    const id = requestAnimationFrame(() => start());
+    const id = requestAnimationFrame(() => start(true));
     return () => cancelAnimationFrame(id);
   }, [start]);
 
@@ -238,13 +304,14 @@ export default function FourCorners({
             after.order.length,
           );
         }
-      } else if (after.phase === "answered" && after.results.at(-1)!.correct) {
-        // Kept after every right call, so leaving mid-run keeps how far it got.
+      } else if (!challenge && after.phase === "answered" && after.results.at(-1)!.correct) {
+        // Kept after every right call, so leaving mid-run keeps how far it got. Never a friend's
+        // challenge: its photos may have been seen before, so it is played for the friend only.
         setBest(rememberFourCorners(fourCornersTotals(after.results).streak, bestKey));
       }
       dispatch(action);
     },
-    [state, record, corners, day, bestKey],
+    [state, record, corners, day, bestKey, challenge],
   );
 
   // 1 to 4 make the call from the keyboard.
@@ -279,6 +346,11 @@ export default function FourCorners({
             ? "Four corners needs photos from every quarter of the globe to deal a run."
             : `${inARow(streak)}, every photo the run could deal.`}
         </p>
+        {challenge && !none && (
+          <p className="mt-2 text-chalk" data-testid="fc-challenge-line">
+            {fcChallengeLine(streak, challenge)}
+          </p>
+        )}
         <div className="mt-8 flex flex-wrap items-center gap-4">
           {!none && (
             <button
@@ -286,9 +358,10 @@ export default function FourCorners({
               onClick={() => start()}
               className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
             >
-              Play again
+              {challenge ? "Start a fresh run" : "Play again"}
             </button>
           )}
+          {!none && <ChallengeButton seed={seed} results={state.results} answering={challenge} />}
           <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
             Back to the main game
           </Link>
@@ -320,9 +393,11 @@ export default function FourCorners({
           <p className="mt-1 text-sm text-chalk-dim">
             {day
               ? `Four corners, today's run (${day}): which quarter of the globe?`
-              : nearCross
-                ? `Four corners near the cross: every photo is within ${CROSS_NEAR_DEG}° of the equator or Greenwich.`
-                : "Four corners: which quarter of the globe was it taken in?"}
+              : challenge
+                ? `A friend's challenge: ${inARow(challenge.streak)} to beat.`
+                : nearCross
+                  ? `Four corners near the cross: every photo is within ${CROSS_NEAR_DEG}° of the equator or Greenwich.`
+                  : "Four corners: which quarter of the globe was it taken in?"}
           </p>
           <span className="mt-0.5 flex flex-wrap gap-x-3 text-sm">
             {(daily || nearCross
@@ -387,6 +462,12 @@ export default function FourCorners({
         </div>
       )}
 
+      {notice && state.phase === "picking" && results.length === 0 && (
+        <p role="status" className="px-4 pb-2 text-center text-sm text-chalk-dim">
+          {notice}
+        </p>
+      )}
+
       {error && (
         <p role="alert" className="absolute inset-x-4 bottom-4 text-center text-sm text-flare">
           {error}
@@ -403,7 +484,20 @@ export default function FourCorners({
             atlasTally={[totals.atlasRight, totals.atlasPlayed]}
             over={over}
             best={best}
-            newBest={over && totals.streak > bestBeforeRun}
+            newBest={!challenge && over && totals.streak > bestBeforeRun}
+            friend={
+              challenge
+                ? {
+                    words: fcFriendWords(challenge, results.length - 1, answered.truth),
+                    line: over ? fcChallengeLine(totals.streak, challenge) : null,
+                  }
+                : null
+            }
+            challenge={
+              over && !day ? (
+                <ChallengeButton seed={seed} results={results} answering={challenge} />
+              ) : null
+            }
             share={over && day ? (href: string) => fcDailyShare(day, results, "miss", href) : null}
             onNext={over ? () => start() : () => dispatch({ type: "next" })}
           />
@@ -527,6 +621,8 @@ function CornersCard({
   over,
   best,
   newBest,
+  friend,
+  challenge,
   share,
   onNext,
 }: {
@@ -537,6 +633,10 @@ function CornersCard({
   over: boolean;
   best: number;
   newBest: boolean;
+  /** On a friend's challenge: what they called here and, once the run is over, who won. */
+  friend: { words: string; line: string | null } | null;
+  /** A free run's Challenge a friend (or Send yours back), once it is over. */
+  challenge: ReactNode;
   /** Today's run's share line, once it is over: shown in place of the next button. */
   share: ((href: string) => string) | null;
   onNext: () => void;
@@ -563,10 +663,20 @@ function CornersCard({
       <p className="mt-2 text-sm text-chalk-dim">
         {`${fourCornersAtlasLine(result)} Atlas this run: ${atlasRight} of ${played}.`}
       </p>
+      {friend && (
+        <p className="text-sm text-chalk-dim" data-testid="fc-friend">
+          {friend.words}
+        </p>
+      )}
       {over && share && (
         <p className="mt-2 text-chalk">{`Today's run is over: ${inARow(streak)}.`}</p>
       )}
-      {over && !share && (
+      {over && !share && friend?.line && (
+        <p className="mt-2 text-chalk" data-testid="fc-challenge-line">
+          {`Run over: ${inARow(streak)}. ${friend.line}`}
+        </p>
+      )}
+      {over && !share && !friend && (
         <p className="mt-2 text-chalk">
           {`Run over: ${inARow(streak)}. `}
           {newBest ? "That's your new best!" : best > 0 ? `Your best is ${inARow(best)}.` : ""}
@@ -582,11 +692,56 @@ function CornersCard({
             onClick={onNext}
             className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
           >
-            {over ? "Start a new run" : "Next photo"}
+            {over ? (friend ? "Start a fresh run" : "Start a new run") : "Next photo"}
           </button>
+          {challenge}
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * Challenge a friend from a finished free run (src/lib/game/fcChallenge.ts): a link to the same
+ * photos in the same order, with your run to beat. Answering a challenge, it sends one back, with
+ * the head-to-head picture beside it.
+ */
+function ChallengeButton({
+  seed,
+  results,
+  answering,
+}: {
+  seed: number;
+  results: readonly FourCornersResult[];
+  answering: FcChallenge | null;
+}) {
+  const [sent, setSent] = useState("");
+  const text = () => fcChallengeText(seed, results, window.location.href, answering ?? undefined);
+  async function send() {
+    setSent(CHALLENGE_NOTE[await sendShare(text(), navigator)]);
+  }
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="flex flex-wrap gap-x-3 gap-y-2">
+        <button
+          type="button"
+          onClick={send}
+          className="rounded-full border-2 border-gold px-5 py-2.5 font-semibold text-gold transition hover:bg-gold/10"
+        >
+          {answering ? "Send yours back" : "Challenge a friend"}
+        </button>
+        {answering && (
+          <HeadToHeadButton
+            headToHead={fcHeadToHead(results, answering, window.location.href)}
+            replyText={text}
+            onNote={setSent}
+          />
+        )}
+      </span>
+      <span role="status" className={sent ? "mt-1 text-xs text-chalk-dim" : "sr-only"}>
+        {sent}
+      </span>
+    </span>
   );
 }
 

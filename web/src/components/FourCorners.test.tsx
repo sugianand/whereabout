@@ -375,3 +375,141 @@ describe("CornersSquare", () => {
     expect(screen.queryByText("Atlas")).toBeNull();
   });
 });
+
+describe("a friend's Four corners challenge", () => {
+  // The friend called the first two of seed 0's deal right and missed the third.
+  const FRIEND = `${ORDER.slice(0, 3).join(".")}_0_2`;
+  const name = (c: Corner) =>
+    ({ nw: "north-west", ne: "north-east", sw: "south-west", se: "south-east" })[c];
+
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  function clipboard() {
+    const box = { sent: "" };
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (t: string) => void (box.sent = t) },
+      configurable: true,
+    });
+    return box;
+  }
+
+  function linked(value: string) {
+    window.history.replaceState(null, "", `/four-corners?challenge=${value}&x=1`);
+    return setup();
+  }
+
+  /** Call the photo on screen, right or wrong, and return the answer card. */
+  async function call(n: number, right: boolean) {
+    await waitFor(() => expect(photoId()).toBe(ORDER[n]));
+    const truth = await truthOnScreen();
+    fireEvent.click(screen.getByTestId(`fc-${right ? truth : wrong(truth)}`));
+    return { card: card(), truth };
+  }
+
+  it("deals the friend's run, shows their call once yours is in, and answers", async () => {
+    expect(ORDER.length).toBeGreaterThanOrEqual(5);
+    linked(FRIEND);
+    expect(await screen.findByText("A friend's challenge: 2 in a row to beat.")).toBeVisible();
+    // Four right, past where the friend's run ended, then a miss.
+    for (let n = 0; n < 5; n++) {
+      await waitFor(() => expect(photoId()).toBe(ORDER[n]));
+      expect(screen.queryByTestId("fc-friend")).toBeNull();
+      const { card: c, truth } = await call(n, n < 4);
+      expect(within(c).getByTestId("fc-friend")).toHaveTextContent(
+        n < 2
+          ? `Your friend called it ${name(truth)}, and got it.`
+          : n === 2
+            ? "Your friend called this one wrong. Their run ended here, at 2 in a row."
+            : "You're past your friend's 2 in a row.",
+      );
+      if (n < 4) fireEvent.click(within(c).getByRole("button", { name: "Next photo" }));
+    }
+    expect(screen.getByTestId("fc-challenge-line")).toHaveTextContent(
+      "Run over: 4 in a row. You beat your friend's 2 in a row by 2.",
+    );
+    // A challenge's photos may have been seen, so it is played for the friend only.
+    expect(localStorage.getItem(BEST_FOUR_CORNERS_KEY)).toBeNull();
+
+    const box = clipboard();
+    fireEvent.click(within(card()).getByRole("button", { name: "Send yours back" }));
+    await waitFor(() => expect(screen.getByText(/Challenge link copied/)).toBeInTheDocument());
+    const lines = box.sent.split("\n");
+    expect(lines[0]).toMatch(/^Whereabout · Four corners: I called 4 in a row\. Atlas got/);
+    expect(lines[1]).toBe("That beats your 2. Your turn to find the quarter.");
+    expect(lines[2]).toBe(
+      `http://localhost:3000/four-corners?challenge=${ORDER.slice(0, 5).join(".")}_0_4`,
+    );
+    expect(within(card()).getByRole("button", { name: "Share head to head" })).toBeVisible();
+
+    // A fresh run leaves the link behind.
+    fireEvent.click(within(card()).getByRole("button", { name: "Start a fresh run" }));
+    await waitFor(() =>
+      expect(
+        screen.getByText("Four corners: which quarter of the globe was it taken in?"),
+      ).toBeVisible(),
+    );
+    expect(window.location.search).toBe("?x=1");
+  });
+
+  it("says when a link is cut short or its photos have gone, and deals a fresh run", async () => {
+    linked(`${ORDER.slice(0, 3).join(".")}_0_0`);
+    expect(await screen.findByText(/That challenge link was cut short/)).toBeVisible();
+    await waitFor(() => expect(photoId()).toBe(ORDER[0]));
+    expect(window.location.search).toBe("?x=1");
+    cleanup();
+    linked("nw1.gone_0_1");
+    expect(
+      await screen.findByText(/That challenge's photos aren't in the game any more/),
+    ).toBeVisible();
+  });
+
+  it("near the cross, sets aside a link naming a photo far from both lines", async () => {
+    window.history.replaceState(null, "", "/four-corners/near-the-cross?challenge=ne2.nw1_0_1");
+    const game = gameFor(RECORDS);
+    render(
+      <FourCorners
+        deck={game.deck}
+        corners={MAP}
+        loadRecords={game.loadRecords}
+        random={() => 0}
+        nearCross
+      />,
+    );
+    expect(
+      await screen.findByText(/That challenge's photos aren't in the game any more/),
+    ).toBeVisible();
+  });
+
+  it("offers a challenge from the end of a free run, with the seed it was dealt from", async () => {
+    setup();
+    await call(0, true);
+    fireEvent.click(within(card()).getByRole("button", { name: "Next photo" }));
+    await call(1, false);
+    expect(screen.queryByTestId("fc-friend")).toBeNull();
+    expect(within(card()).queryByRole("button", { name: "Share head to head" })).toBeNull();
+    const box = clipboard();
+    fireEvent.click(within(card()).getByRole("button", { name: "Challenge a friend" }));
+    await waitFor(() => expect(box.sent).not.toBe(""));
+    expect(box.sent.split("\n").slice(1)).toEqual([
+      "Same photos, same order: each one's quarter of the globe, until your first miss.",
+      `http://localhost:3000/?challenge=${ORDER.slice(0, 2).join(".")}_0_1`,
+    ]);
+  });
+
+  it("offers no challenge on today's run", async () => {
+    const game = gameFor(RECORDS);
+    render(
+      <FourCorners
+        deck={game.deck}
+        corners={MAP}
+        loadRecords={game.loadRecords}
+        daily
+        now={() => new Date("2026-12-13T12:00:00Z")}
+      />,
+    );
+    const truth = await truthOnScreen();
+    fireEvent.click(screen.getByTestId(`fc-${wrong(truth)}`));
+    expect(within(card()).queryByRole("button", { name: "Challenge a friend" })).toBeNull();
+  });
+});

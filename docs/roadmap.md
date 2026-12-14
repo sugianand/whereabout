@@ -1513,8 +1513,14 @@ challenge. Still the static site with no accounts.
   lines crossed and the verdict; component tests for an empty log, junk, a full read and a missing
   quarter; e2e on desktop and phone plays a run and reads it back on Your map, once, after a
   reload; axe on the section)
-- [ ] Web: challenge a friend to Four corners: the same deal by link, the sender's run shown after
-  theirs, and *Send yours back* (unit, component and e2e tests on desktop and phone)
+- [x] Web: challenge a friend to Four corners: the same deal by link, the sender's run shown after
+  theirs, and *Send yours back* (`web/src/lib/game/fcChallenge.ts`, East or west?'s link shape:
+  the photos shown up to the miss, at most `FC_CHALLENGE_PHOTOS`, the seed and the streak; the
+  miss says only that it was wrong, since the link doesn't carry which of three quarters was
+  called. A link answers the page it was sent from, so near the cross's checks its photos against
+  that deck. Unit tests for the link, the order, the words and the head-to-head; component tests
+  for a run against a link, broken and gone links, near the cross and today's run; e2e on desktop
+  and phone sends a run and plays it back)
 
 ## Beyond
 
