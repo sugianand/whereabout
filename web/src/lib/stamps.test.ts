@@ -63,7 +63,8 @@ import { keepSeaCall, seaSenseTotals, type SeaTally } from "@/lib/game/seaSense"
 import { BEST_EQUATOR_KEY, judgeEquator } from "@/lib/game/equator";
 import { rememberEquatorDay, type EquatorDayCall } from "@/lib/game/equatorDaily";
 import { BEST_EAST_WEST_KEY, judgeEastWest } from "@/lib/game/eastWest";
-import { BEST_FOUR_CORNERS_KEY } from "@/lib/game/fourCorners";
+import { BEST_FOUR_CORNERS_KEY, judgeFourCorners } from "@/lib/game/fourCorners";
+import { keepQuarterCall } from "@/lib/game/quarterSense";
 import { rememberFcDay, type FcDayCall } from "@/lib/game/fcDaily";
 import { BEST_HEMISPHERE_KEY, judgeHemisphere } from "@/lib/game/hemisphere";
 import { keepHemiCall } from "@/lib/game/hemiSense";
@@ -129,6 +130,7 @@ import {
   EAST_WEST_RUN_STAMP,
   loadFourCornersSources,
   FOUR_CORNERS_RUN_STAMP,
+  FOUR_CORNERS_STAMP_CALLS,
   EAST_WEST_STAMP_CALLS,
   HEMI_STAMP_CALLS,
   loadKeptStamps,
@@ -257,6 +259,7 @@ describe("readStamps", () => {
       "ew-meridian-walker",
       "ew-chronometer",
       "fc-compass-rose",
+      "fc-astrolabe",
     ]);
     expect(stamps.every((s) => !s.earned)).toBe(true);
     // Every id read is one the store accepts.
@@ -2799,11 +2802,29 @@ describe("loadEastWestSources", () => {
 });
 
 describe("Four corners stamps", () => {
-  const fourCorners = (bestRun: number) => sources({ fourCorners: { bestRun } });
+  /** `calls` calls, Atlas pinning `played` of them; right on those, yours and its. */
+  const tally = (calls: number, played: number, you: number, atlas: number): LatTally => ({
+    calls,
+    right: you,
+    atlasPlayed: played,
+    atlasRight: atlas,
+    rightWhereAtlas: you,
+  });
+  const fourCorners = (bestRun: number, calls: LatTally = latSenseTotals([])) =>
+    sources({ fourCorners: { bestRun, calls } });
 
-  it("lists Compass rose under Four corners, not earned in a fresh browser", () => {
+  it("lists both under Four corners, none earned in a fresh browser", () => {
     const stamps = readStamps(sources()).filter((s) => s.group === "fourCorners");
-    expect(stamps.map((s) => s.id)).toEqual(["fc-compass-rose"]);
+    expect(stamps.map((s) => s.id)).toEqual(["fc-compass-rose", "fc-astrolabe"]);
+    expect(stamps[1]).toMatchObject({
+      earned: false,
+      progress: {
+        have: 0,
+        need: FOUR_CORNERS_STAMP_CALLS,
+        unit: ["photo called", "photos called"],
+      },
+      note: null,
+    });
     expect(stamps[0]).toMatchObject({
       earned: false,
       progress: {
@@ -2825,6 +2846,29 @@ describe("Four corners stamps", () => {
       FOUR_CORNERS_RUN_STAMP,
     );
   });
+
+  it("waits for 40 calls before Astrolabe, noting both sides so far", () => {
+    const stamp = byId(readStamps(fourCorners(0, tally(39, 30, 29, 25))), "fc-astrolabe");
+    expect(stamp.earned).toBe(false);
+    expect(toGo(stamp.progress!)).toBe("1 photo called to go");
+    expect(stamp.note).toBe("So far, on the 30 Atlas pinned, you put 29 right, Atlas 25");
+    expect(byId(readStamps(fourCorners(0, tally(3, 0, 0, 0))), "fc-astrolabe").note).toBeNull();
+  });
+
+  it("earns Astrolabe once you out-call Atlas over 40 photos, not when level or behind", () => {
+    const ahead = byId(readStamps(fourCorners(0, tally(40, 36, 34, 33))), "fc-astrolabe");
+    expect(ahead.earned).toBe(true);
+    expect(ahead.progress).toBeNull();
+    expect(ahead.note).toBe("Over 40 photos, on the 36 Atlas pinned, you put 34 right, Atlas 33");
+    const level = byId(readStamps(fourCorners(0, tally(44, 36, 33, 33))), "fc-astrolabe");
+    expect(level.earned).toBe(false);
+    expect(level.note).toBe(
+      "Over 44 photos, on the 36 Atlas pinned, you put 33 right, Atlas 33. Your map shows your sense of the quarters.",
+    );
+    expect(byId(readStamps(fourCorners(0, tally(50, 40, 30, 39))), "fc-astrolabe").earned).toBe(
+      false,
+    );
+  });
 });
 
 describe("loadFourCornersSources", () => {
@@ -2840,9 +2884,27 @@ describe("loadFourCornersSources", () => {
   });
 
   it("is empty in a fresh browser, and reads the free runs' best", () => {
-    expect(loadFourCornersSources()).toEqual({ bestRun: 0 });
+    expect(loadFourCornersSources()).toEqual({ bestRun: 0, calls: latSenseTotals([]) });
     localStorage.setItem(BEST_FOUR_CORNERS_KEY, "5");
-    expect(loadFourCornersSources()).toEqual({ bestRun: 5 });
+    expect(loadFourCornersSources().bestRun).toBe(5);
+  });
+
+  it("counts every call your sense of the quarters keeps", () => {
+    // Right where Atlas was wrong, wrong where Atlas was right, and one Atlas sat out.
+    keepQuarterCall(
+      judgeFourCorners("a", "nw", { lat: 40.7, lng: -74, atlas: { lat: 48.9, lng: 2.4 } }),
+    );
+    keepQuarterCall(
+      judgeFourCorners("b", "nw", { lat: -33.9, lng: 151.2, atlas: { lat: -37.8, lng: 145 } }),
+    );
+    keepQuarterCall(judgeFourCorners("c", "ne", { lat: 35.7, lng: 139.7, atlas: null }));
+    expect(loadFourCornersSources().calls).toEqual({
+      calls: 3,
+      right: 2,
+      atlasPlayed: 2,
+      atlasRight: 1,
+      rightWhereAtlas: 1,
+    });
   });
 
   it("counts nothing from a malformed best", () => {

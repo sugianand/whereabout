@@ -579,6 +579,10 @@ export default function Stamps({
                   >
                     Four corners
                   </Link>
+                  . Every photo you call is counted in{" "}
+                  <Link href="/map" className="underline underline-offset-2 hover:text-chalk">
+                    your sense of the quarters on Your map
+                  </Link>
                   .
                 </p>
               )}

@@ -525,7 +525,8 @@ pinned every photo you were shown, which adds a Beat Atlas stamp) deals everyone
 try a day, kept through a reload: each call with the places it was judged on, judged again on
 reload. The share line is your streak as squares and Atlas's tally, naming no place or quarter.
 Stamps has a Four corners group: *Compass rose* for 10 quarters called right in a row in one
-run, free or today's.
+run, free or today's, and *Astrolabe*, earned once Your sense of the quarters counts at least 40
+calls and you put more right than Atlas on the photos it pinned; level is not ahead.
 **Near the cross** (at `/four-corners/near-the-cross`) deals only photos within 15° of the equator or
 Greenwich, with a best of its own. Your map's *Your sense of the quarters* keeps every Four corners
 call, free, near the cross or today's, once, as three quarter numbers: the photo's own quarter, yours

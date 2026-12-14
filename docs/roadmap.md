@@ -1522,6 +1522,29 @@ challenge. Still the static site with no accounts.
   for a run against a link, broken and gone links, near the cross and today's run; e2e on desktop
   and phone sends a run and plays it back)
 
+## Milestone 46 — Four corners: practise, and read the misses
+
+Four corners gets the beat-Atlas stamp and the practice run its two halves already have, and its
+answer and Your map get sharper about which line a call went wrong on. Still the static site with
+no accounts.
+
+- [x] Web: Four corners stamp: Astrolabe for more quarters called right than Atlas over at least 40
+  photos, from your sense of the quarters' totals (`FOUR_CORNERS_STAMP_CALLS`;
+  `loadFourCornersSources` reads your sense of the quarters' totals, so every call counts once,
+  free, near the cross or today's; a friend's challenge too; level is not ahead. The group's intro
+  links to Your map. Unit tests for the wait, the earn, level and behind and the sources; component
+  test for the stamp and the link)
+- [ ] Web: practise the quarter you miss in Four corners: a short run weighted to the quarter your
+  calls miss most, from your sense of the quarters, linked from Your map (unit, component and e2e
+  tests on desktop and phone; axe on the page)
+- [ ] Web: Four corners' answer on a miss names the line you crossed: the equator, Greenwich or
+  both, and how far the photo sat from it, so a near-the-line miss reads differently from a wild one
+  (unit and component tests)
+- [ ] Web: Four corners' end of run sums it up: the quarters you called right as a small 2×2 tally
+  beside Atlas's on the same photos (component test, e2e at phone width)
+- [ ] Web: Four corners stamp for a run that calls all four quarters right at least twice each
+  (unit and component tests)
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

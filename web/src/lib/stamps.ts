@@ -78,7 +78,9 @@
  *   photos it pinned, once at least `EAST_WEST_STAMP_CALLS` calls are counted in your sense of the
  *   meridian on Your map.
  * - Four corners (`lib/game/fourCorners.ts`): Compass rose for `FOUR_CORNERS_RUN_STAMP` quarters
- *   of the globe called right in a row in one run, free or today's.
+ *   of the globe called right in a row in one run, free or today's, and Astrolabe for more right
+ *   than Atlas over the photos it pinned, once at least `FOUR_CORNERS_STAMP_CALLS` calls are
+ *   counted in your sense of the quarters on Your map.
  *
  * The days every game keeps are the last `ARCHIVE_DAYS`, and the map's history is capped, so a
  * stamp could otherwise fade once its proof is gone. Each stamp is therefore written down under
@@ -166,6 +168,7 @@ import { loadBestEastWest } from "@/lib/game/eastWest";
 import { loadMeridianCalls } from "@/lib/game/meridianSense";
 import { loadBestFourCorners } from "@/lib/game/fourCorners";
 import { fcDayRun, loadFcDays } from "@/lib/game/fcDaily";
+import { loadQuarterCalls } from "@/lib/game/quarterSense";
 import { loadBestHemisphere } from "@/lib/game/hemisphere";
 import { loadHemiCalls } from "@/lib/game/hemiSense";
 import { hemiDayRun, loadHemiDays } from "@/lib/game/hemiDaily";
@@ -361,7 +364,10 @@ export type EastWestStampId = (typeof EAST_WEST_STAMP_IDS)[number];
  */
 export const FOUR_CORNERS_RUN_STAMP = 10;
 
-export const FOUR_CORNERS_STAMP_IDS = ["fc-compass-rose"] as const;
+/** Four corners calls counted before putting more right than Atlas earns a stamp. */
+export const FOUR_CORNERS_STAMP_CALLS = 40;
+
+export const FOUR_CORNERS_STAMP_IDS = ["fc-compass-rose", "fc-astrolabe"] as const;
 export type FourCornersStampId = (typeof FOUR_CORNERS_STAMP_IDS)[number];
 
 export type StampId =
@@ -534,6 +540,8 @@ export interface StampSources {
 export interface FourCornersSources {
   /** The longest run of right calls, free or today's. */
   bestRun: number;
+  /** Every call, as your sense of the quarters on Your map counts them. */
+  calls: LatTally;
 }
 
 /** What East or west? keeps, for its stamps. */
@@ -2186,9 +2194,26 @@ export function loadEastWestSources(): EastWestSources {
   return { bestRun: loadBestEastWest(), calls: latSenseTotals(loadMeridianCalls()) };
 }
 
-/** Four corners' stamp. Compass rose counts the longest run kept, free or today's. */
+/**
+ * Four corners' stamps. Compass rose counts the longest run kept, free or today's. Astrolabe sets
+ * your right calls against Atlas's over the photos it pinned (it sits out a photo it never
+ * pinned), once enough calls are counted; level is not ahead.
+ */
 function fourCornersStamps({ fourCorners }: StampSources): Stamp[] {
   const bestRun = Math.min(fourCorners?.bestRun ?? 0, FOUR_CORNERS_RUN_STAMP);
+  const calls = fourCorners?.calls.calls ?? 0;
+  const you = fourCorners?.calls.rightWhereAtlas ?? 0;
+  const atlas = fourCorners?.calls.atlasRight ?? 0;
+  const atlasPlayed = fourCorners?.calls.atlasPlayed ?? 0;
+  const enough = calls >= FOUR_CORNERS_STAMP_CALLS;
+  const ahead = enough && you > atlas;
+  const n = (v: number) => v.toLocaleString("en-US");
+  const counts = `on the ${n(atlasPlayed)} Atlas pinned, you put ${n(you)} right, Atlas ${n(atlas)}`;
+  let note: string | null = null;
+  if (ahead) note = `Over ${n(calls)} photos, ${counts}`;
+  else if (enough) {
+    note = `Over ${n(calls)} photos, ${counts}. Your map shows your sense of the quarters.`;
+  } else if (atlasPlayed > 0) note = `So far, ${counts}`;
   return [
     {
       id: "fc-compass-rose",
@@ -2204,17 +2229,33 @@ function fourCornersStamps({ fourCorners }: StampSources): Stamp[] {
       },
       note: null,
     },
+    {
+      id: "fc-astrolabe",
+      group: "fourCorners",
+      name: "Astrolabe",
+      how: `Call more photos' quarter right than Atlas over at least ${FOUR_CORNERS_STAMP_CALLS} Four corners photos, set against the ones it pinned`,
+      icon: "🛰️",
+      earned: ahead,
+      progress: enough
+        ? null
+        : { have: calls, need: FOUR_CORNERS_STAMP_CALLS, unit: ["photo called", "photos called"] },
+      note,
+    },
   ];
 }
 
 /**
  * What Four corners keeps in this browser, for `StampSources.fourCorners`: the free runs' best
  * (kept after every right call, so a run left midway counts as far as it got), or the longest of
- * today's runs kept, judged again from the places each keeps.
+ * today's runs kept, judged again from the places each keeps, and every call as your sense of the
+ * quarters counts them.
  */
 export function loadFourCornersSources(): FourCornersSources {
   const days = Object.values(loadFcDays()).map((d) => fcDayRun(d).streak);
-  return { bestRun: Math.max(loadBestFourCorners(), ...days) };
+  return {
+    bestRun: Math.max(loadBestFourCorners(), ...days),
+    calls: latSenseTotals(loadQuarterCalls()),
+  };
 }
 
 /**

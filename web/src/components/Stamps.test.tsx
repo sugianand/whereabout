@@ -75,7 +75,7 @@ beforeEach(() => localStorage.clear());
 describe("Stamps", () => {
   it("shows every stamp uncollected on a first visit, with the next one up", async () => {
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
-    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^0 of 79 collected\.$/);
+    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^0 of 80 collected\.$/);
     expect(screen.getByRole("heading", { name: "Continents cleared" })).toBeInTheDocument();
     expect(screen.getByTestId("stamp-cleared-oceania")).toHaveAttribute("data-earned", "false");
     expect(screen.getByTestId("stamp-cleared-oceania-progress")).toHaveTextContent(
@@ -114,7 +114,7 @@ describe("Stamps", () => {
     );
     const { unmount } = render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     const standing = await screen.findByTestId("stamps-standing");
-    expect(standing).toHaveTextContent("2 of 79 collected. 2 new stamps since you last looked.");
+    expect(standing).toHaveTextContent("2 of 80 collected. 2 new stamps since you last looked.");
     const oceania = screen.getByTestId("stamp-cleared-oceania");
     expect(oceania).toHaveAttribute("data-earned", "true");
     expect(within(oceania).getByText("New")).toBeInTheDocument();
@@ -135,7 +135,7 @@ describe("Stamps", () => {
     // The map forgotten, the stamp stays, no longer new.
     localStorage.removeItem(PLAYED_KEY);
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
-    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^2 of 79 collected\.$/);
+    expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(/^2 of 80 collected\.$/);
     const kept = screen.getByTestId("stamp-cleared-oceania");
     expect(kept).toHaveAttribute("data-earned", "true");
     expect(within(kept).queryByText("New")).toBeNull();
@@ -148,7 +148,7 @@ describe("Stamps", () => {
     rememberOddDay("2026-11-10", { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" });
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(
-      "1 of 79 collected. 1 new stamp since you last looked.",
+      "1 of 80 collected. 1 new stamp since you last looked.",
     );
     expect(screen.getByRole("heading", { name: "Beat Atlas" })).toBeInTheDocument();
     const won = screen.getByTestId("stamp-beat-atlas-name-country");
@@ -200,7 +200,7 @@ describe("Stamps", () => {
     );
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     expect(await screen.findByTestId("stamps-standing")).toHaveTextContent(
-      "4 of 79 collected. 4 new stamps since you last looked.",
+      "4 of 80 collected. 4 new stamps since you last looked.",
     );
     expect(screen.getByRole("heading", { name: "Reading the clues" })).toBeInTheDocument();
     expect(screen.getByTestId("stamp-road-reader")).toHaveAttribute("data-earned", "true");
@@ -936,7 +936,7 @@ describe("Stamps", () => {
     );
   });
 
-  it("shows Four corners' Compass rose from the best run, and links to the game", async () => {
+  it("shows Four corners' stamps, Compass rose from the best run, and links to the game and Your map", async () => {
     localStorage.setItem(BEST_FOUR_CORNERS_KEY, "4");
     render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
     expect(await screen.findByRole("heading", { name: "Four corners" })).toBeInTheDocument();
@@ -945,6 +945,10 @@ describe("Stamps", () => {
       "href",
       "/four-corners",
     );
+    expect(
+      within(intro).getByRole("link", { name: "your sense of the quarters on Your map" }),
+    ).toHaveAttribute("href", "/map");
+    expect(screen.getByTestId("stamp-fc-astrolabe")).toHaveAttribute("data-earned", "false");
     expect(screen.getByTestId("stamp-fc-compass-rose")).toHaveAttribute("data-earned", "false");
     expect(screen.getByTestId("stamp-fc-compass-rose-progress")).toHaveTextContent(
       `4 of ${FOUR_CORNERS_RUN_STAMP} calls in a row`,
