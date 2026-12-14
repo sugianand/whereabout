@@ -65,6 +65,12 @@ test("East or west? opens from the Games menu, plays a run to the first miss aga
     await expect(card.getByRole("heading")).toHaveText(n < 3 ? "Right" : "Wrong");
     await expect(card).toContainText(/\d+° [EW]: (east|west) of Greenwich\./);
     await expect(card).toContainText(/Atlas never pinned|Atlas called (east|west)/);
+    // On the miss, the meridian crossed and how far over it the photo sat.
+    if (n === 3) {
+      await expect(card.getByTestId("ew-miss-line")).toHaveText(
+        /^Your call crossed (Greenwich|the 180th meridian): the photo sat [\d.]+° (east|west) of it, a (slip|wild miss)\.$/,
+      );
+    } else await expect(card.getByTestId("ew-miss-line")).toHaveCount(0);
     // The strip from the 180th meridian round to the 180th marks the photo, inside the card.
     const mark = (await card.getByTestId("ew-strip-photo").boundingBox())!;
     expect(mark.x).toBeGreaterThanOrEqual(0);

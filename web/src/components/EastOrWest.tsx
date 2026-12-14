@@ -155,6 +155,21 @@ export function eastWestAtlasLine(r: EastWestResult): string {
 }
 
 /**
+ * On your miss, the meridian your call crossed and how far over it the photo sat: Greenwich, or
+ * the 180th when the photo is nearer that, a slip within `MERIDIAN_SLIP_DEG` as Atlas's line
+ * reads. Null on a right call.
+ */
+export function eastWestMissLine(r: EastWestResult): string | null {
+  if (r.correct) return null;
+  const { meridian, deg } = nearestMeridian(r.lng);
+  const greenwich = meridian === "greenwich";
+  // Past the 180th the sides turn round: 178° E is west of it.
+  const east = greenwich ? r.lng > 0 : r.lng < 0;
+  const line = greenwich ? "Greenwich" : "the 180th meridian";
+  return `Your call crossed ${line}: the photo sat ${formatDegrees(deg)} ${east ? "east" : "west"} of it, ${deg < MERIDIAN_SLIP_DEG ? "a slip" : "a wild miss"}.`;
+}
+
+/**
  * East or west? (src/lib/game/eastWest.ts): one photo at a time, called west or east of the prime
  * meridian by tapping a side or pressing 1 or 2. A run plays on while the calls are right and ends
  * at the first miss; the best run is kept in this browser.
@@ -688,6 +703,11 @@ function EastWestCard({
       </h2>
       <p className="mt-1 text-chalk">{eastWestTruthLine(result)}</p>
       <p className="text-sm text-chalk-dim">{place}</p>
+      {!result.correct && (
+        <p className="text-sm text-chalk" data-testid="ew-miss-line">
+          {eastWestMissLine(result)}
+        </p>
+      )}
       <MeridianStrip result={result} />
       <p className="mt-2 text-sm text-chalk-dim">
         {`${eastWestAtlasLine(result)} Atlas this run: ${atlasRight} of ${played}.`}

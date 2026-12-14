@@ -17,7 +17,12 @@ import { MERIDIAN_CALLS_KEY } from "@/lib/game/meridianSense";
 import type { CatalogPhoto } from "@/lib/game/types";
 import { gameFor } from "@/test/deck";
 
-import EastOrWest, { MeridianStrip, eastWestAtlasLine, eastWestTruthLine } from "./EastOrWest";
+import EastOrWest, {
+  MeridianStrip,
+  eastWestAtlasLine,
+  eastWestMissLine,
+  eastWestTruthLine,
+} from "./EastOrWest";
 
 function record(id: string, lng: number, pinned: boolean): GameRecord {
   const photo: CatalogPhoto = {
@@ -106,6 +111,7 @@ describe("EastOrWest", () => {
     fireEvent.click(screen.getByTestId(`ew-${other(first)}`));
 
     expect(within(card()).getByRole("heading")).toHaveTextContent("Wrong");
+    expect(screen.getByTestId("ew-miss-line")).toHaveTextContent(/^Your call crossed /);
     expect(card()).toHaveTextContent("Run over: 0 in a row. Your best is 5 in a row.");
     expect(localStorage.getItem(BEST_EAST_WEST_KEY)).toBe("5");
     // A key pressed on the answer makes no call.
@@ -289,6 +295,25 @@ describe("East or west? near Greenwich", () => {
 });
 
 describe("the answer's words", () => {
+  it("on your miss, names the meridian crossed and how far over it the photo sat", () => {
+    expect(eastWestMissLine(judgeEastWest("w2", "east", MAP.w2))).toBe(
+      "Your call crossed Greenwich: the photo sat 1.5° west of it, a slip.",
+    );
+    expect(eastWestMissLine(judgeEastWest("e3", "west", MAP.e3))).toBe(
+      "Your call crossed Greenwich: the photo sat 31° east of it, a wild miss.",
+    );
+    // Fiji at 178.1° E is 1.9° short of the 180th, so west of it; Samoa at 171.8° W is east of it.
+    const fiji = { lng: 178.1, atlasLng: null };
+    expect(eastWestMissLine(judgeEastWest("fj", "west", fiji))).toBe(
+      "Your call crossed the 180th meridian: the photo sat 1.9° west of it, a slip.",
+    );
+    const samoa = { lng: -171.8, atlasLng: null };
+    expect(eastWestMissLine(judgeEastWest("ws", "east", samoa))).toBe(
+      "Your call crossed the 180th meridian: the photo sat 8.2° east of it, a wild miss.",
+    );
+    expect(eastWestMissLine(judgeEastWest("w1", "west", MAP.w1))).toBeNull();
+  });
+
   it("gives the longitude and the side, and what Atlas called from its pin", () => {
     const madrid = judgeEastWest("w1", "west", MAP.w1);
     expect(eastWestTruthLine(madrid)).toBe("4° W: west of Greenwich.");

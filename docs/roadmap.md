@@ -1554,6 +1554,27 @@ no accounts.
   practice run or a friend's challenge never counts; `FOUR_CORNERS_SPREAD_STAMP`. Unit tests for
   the spread, the stamp and its sources; component tests for a free run, today's and a challenge)
 
+## Milestone 47 — The compass games, side by side
+
+North or south? and East or west? get the sharper answers and end-of-run tallies Four corners
+grew, and Your map sets the three compass games against each other. Still the static site with no
+accounts.
+
+- [x] Web: East or west?'s answer on your miss names the meridian you crossed, Greenwich or the
+  180th, and how far over it the photo sat, a slip or a wild miss as Atlas's line reads
+  (`eastWestMissLine`: the side turns round past the 180th, so 178° E is west of it; a slip within
+  `MERIDIAN_SLIP_DEG`. Unit and component tests; e2e on desktop and phone reads it on the miss and
+  fits the card)
+- [ ] Web: North or south?'s answer on your miss says how far the photo sat from the equator, a
+  slip or a wild miss (unit and component tests)
+- [ ] Web: East or west?'s end of run tallies west and east beside Atlas on the same photos, as
+  Four corners' 2×2 does (unit, component and e2e tests)
+- [ ] Web: North or south?'s end of run tallies north and south beside Atlas on the same photos
+  (unit, component and e2e tests)
+- [ ] Web: Your map sets the three compass games side by side: your share of right calls in North
+  or south?, East or west? and Four corners beside Atlas's, from the senses already kept (unit,
+  component and e2e tests; axe on the section)
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New
