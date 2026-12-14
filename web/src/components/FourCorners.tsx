@@ -49,10 +49,12 @@ import {
   BEST_FC_CROSS_KEY,
   BEST_FOUR_CORNERS_KEY,
   CROSS_NEAR_DEG,
+  cornerTally,
   crossMap,
   loadBestFourCorners,
   rememberFourCorners,
   type Corner,
+  type CornerTally,
   type FourCornersMap,
   type FourCornersResult,
   type LatLng,
@@ -547,6 +549,7 @@ export default function FourCorners({
             streak={totals.streak}
             atlasTally={[totals.atlasRight, totals.atlasPlayed]}
             over={over}
+            tally={over ? cornerTally(results) : null}
             best={practice ? 0 : best}
             newBest={!challenge && !practice && over && totals.streak > bestBeforeRun}
             friend={
@@ -677,12 +680,64 @@ export function CornersSquare({ result }: { result: FourCornersResult }) {
   );
 }
 
+/** The fraction a quarter's cell shows: right calls of photos, or a dash when there were none. */
+function ofPhotos(right: number, of: number): string {
+  return of === 0 ? "–" : `${right}/${of}`;
+}
+
+/**
+ * A finished run summed up by quarter, laid out as on a map: in each quarter, the photos you
+ * called right beside Atlas's on the photos it pinned there.
+ */
+export function CornersTally({ tally }: { tally: Record<Corner, CornerTally> }) {
+  return (
+    <ul
+      aria-label="This run by quarter"
+      data-testid="fc-tally"
+      className="mt-3 grid grid-cols-2 overflow-hidden rounded-md border border-chalk/40 text-xs"
+    >
+      {CORNERS.map((corner) => {
+        const t = tally[corner];
+        const atlas =
+          t.photos === 0
+            ? ""
+            : t.atlasPlayed === 0
+              ? "Atlas sat these out"
+              : `Atlas ${t.atlas} of ${t.atlasPlayed}`;
+        return (
+          <li
+            key={corner}
+            data-corner={corner}
+            className={`px-2 py-1.5 ${t.photos === 0 ? "text-chalk-dim" : "text-chalk"} ${corner[1] === "e" ? "border-l-2 border-chalk/60" : ""} ${corner[0] === "s" ? "border-t-2 border-chalk/60" : ""}`}
+          >
+            <span className="block font-semibold">{CORNER_NAME[corner]}</span>
+            {t.photos === 0 ? (
+              <span>No photos</span>
+            ) : (
+              <>
+                <span className="sr-only">{`You ${t.you} of ${t.photos}. ${atlas}.`}</span>
+                <span aria-hidden="true">
+                  {`You ${ofPhotos(t.you, t.photos)}`}
+                  <span className="text-chalk-dim">
+                    {` · Atlas ${t.atlasPlayed === 0 ? "–" : ofPhotos(t.atlas, t.atlasPlayed)}`}
+                  </span>
+                </span>
+              </>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function CornersCard({
   result,
   place,
   streak,
   atlasTally,
   over,
+  tally,
   best,
   newBest,
   friend,
@@ -695,6 +750,8 @@ function CornersCard({
   streak: number;
   atlasTally: readonly [number, number];
   over: boolean;
+  /** Once the run is over: its calls by quarter, for the 2×2 tally. */
+  tally: Record<Corner, CornerTally> | null;
   best: number;
   newBest: boolean;
   /** On a friend's challenge: what they called here and, once the run is over, who won. */
@@ -732,6 +789,7 @@ function CornersCard({
       <p className="mt-2 text-sm text-chalk-dim">
         {`${fourCornersAtlasLine(result)} Atlas this run: ${atlasRight} of ${played}.`}
       </p>
+      {tally && <CornersTally tally={tally} />}
       {friend && (
         <p className="text-sm text-chalk-dim" data-testid="fc-friend">
           {friend.words}

@@ -8,6 +8,7 @@ import {
   BEST_FOUR_CORNERS_KEY,
   CORNERS,
   cornerOf,
+  cornerTally,
   dealFcPractice,
   dealFourCorners,
   judgeFourCorners,
@@ -20,6 +21,7 @@ import { gameFor } from "@/test/deck";
 
 import FourCorners, {
   CornersSquare,
+  CornersTally,
   formatPlace,
   fourCornersAtlasLine,
   fourCornersMissLine,
@@ -105,6 +107,8 @@ describe("FourCorners", () => {
     expect(within(card()).getByRole("heading")).toHaveTextContent("Right");
     expect(streak()).toHaveTextContent("1");
     expect(localStorage.getItem(BEST_FOUR_CORNERS_KEY)).toBe("1");
+    // The tally by quarter waits for the run to end.
+    expect(screen.queryByTestId("fc-tally")).toBeNull();
     fireEvent.click(within(card()).getByRole("button", { name: "Next photo" }));
 
     const second = await truthOnScreen();
@@ -128,6 +132,12 @@ describe("FourCorners", () => {
 
     expect(within(card()).getByRole("heading")).toHaveTextContent("Wrong");
     expect(card()).toHaveTextContent("Run over: 0 in a row. Your best is 5 in a row.");
+    // The run's one photo is tallied under its own quarter as a miss; the others had none.
+    const tally = within(card()).getByRole("list", { name: "This run by quarter" });
+    const cell = tally.querySelector(`[data-corner='${first}']`)!;
+    expect(cell).toHaveTextContent("You 0 of 1.");
+    for (const c of CORNERS.filter((c) => c !== first))
+      expect(tally.querySelector(`[data-corner='${c}']`)).toHaveTextContent("No photos");
     expect(localStorage.getItem(BEST_FOUR_CORNERS_KEY)).toBe("5");
     // A key pressed on the answer makes no call.
     fireEvent.keyDown(window, { key: "1" });
@@ -348,6 +358,30 @@ describe("the answer's words", () => {
     expect(fourCornersAtlasLine(judgeFourCorners("ws", "sw", samoa))).toBe(
       "Atlas called south-east, from its pin at 14° S, 178° E, wrong: a slip, its pin 2.0° past the 180th meridian.",
     );
+  });
+});
+
+describe("CornersTally", () => {
+  it("lays the run's quarters out as on a map, you beside Atlas in each", () => {
+    // Two right in the north-east (Atlas right on one), a miss in the south-west Atlas got,
+    // and a south-east photo Atlas never pinned.
+    const results = [
+      judgeFourCorners("ne1", "ne", MAP.ne1),
+      judgeFourCorners("ne2", "ne", { ...MAP.ne2, atlas: { lat: -5, lng: 135 } }),
+      judgeFourCorners("se1", "se", { ...MAP.se1, atlas: null }),
+      judgeFourCorners("sw1", "nw", MAP.sw1),
+    ];
+    render(<CornersTally tally={cornerTally(results)} />);
+    const items = within(screen.getByRole("list", { name: "This run by quarter" })).getAllByRole(
+      "listitem",
+    );
+    expect(items.map((li) => li.getAttribute("data-corner"))).toEqual(["nw", "ne", "sw", "se"]);
+    expect(items[0]).toHaveTextContent("North-westNo photos");
+    expect(items[1]).toHaveTextContent("You 2 of 2. Atlas 1 of 2.");
+    expect(items[1]).toHaveTextContent("You 2/2 · Atlas 1/2");
+    expect(items[2]).toHaveTextContent("You 0 of 1. Atlas 1 of 1.");
+    expect(items[3]).toHaveTextContent("You 1 of 1. Atlas sat these out.");
+    expect(items[3]).toHaveTextContent("You 1/1 · Atlas –");
   });
 });
 

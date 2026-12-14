@@ -12,6 +12,7 @@ import {
   CORNER_MARGIN_DEG,
   CORNER_SLIP_DEG,
   cornerOf,
+  cornerTally,
   isCornerSlip,
   dealFourCorners,
   fourCornersMap,
@@ -278,6 +279,31 @@ describe("fourCornersTotals", () => {
       judgeFourCorners("c", "nw", { lat: -10, lng: 10, atlas: null }),
     ];
     expect(fourCornersTotals(results)).toEqual({ streak: 2, atlasRight: 1, atlasPlayed: 2 });
+  });
+});
+
+describe("cornerTally", () => {
+  it("sorts a run by the photo's own quarter, Atlas counted only on the photos it pinned", () => {
+    const results = [
+      judgeFourCorners("a", "ne", { lat: 10, lng: 10, atlas: { lat: 20, lng: 20 } }),
+      judgeFourCorners("b", "ne", { lat: 30, lng: 40, atlas: { lat: -5, lng: 40 } }),
+      judgeFourCorners("c", "se", { lat: -10, lng: 10, atlas: null }),
+      // A miss is filed under the quarter the photo was in, not the one called.
+      judgeFourCorners("d", "nw", { lat: -10, lng: -10, atlas: { lat: -20, lng: -30 } }),
+    ];
+    expect(cornerTally(results)).toEqual({
+      nw: { photos: 0, you: 0, atlas: 0, atlasPlayed: 0 },
+      ne: { photos: 2, you: 2, atlas: 1, atlasPlayed: 2 },
+      sw: { photos: 1, you: 0, atlas: 1, atlasPlayed: 1 },
+      se: { photos: 1, you: 1, atlas: 0, atlasPlayed: 0 },
+    });
+  });
+
+  it("is all zeros for a run with no calls", () => {
+    const tally = cornerTally([]);
+    expect(Object.keys(tally)).toEqual([...CORNERS]);
+    for (const c of CORNERS)
+      expect(tally[c]).toEqual({ photos: 0, you: 0, atlas: 0, atlasPlayed: 0 });
   });
 });
 

@@ -346,6 +346,31 @@ export function fourCornersTotals(results: readonly FourCornersResult[]) {
   };
 }
 
+/** One quarter's share of a run: its photos, your right calls, and Atlas's on those it pinned. */
+export interface CornerTally {
+  photos: number;
+  you: number;
+  atlas: number;
+  atlasPlayed: number;
+}
+
+/** A run sorted by the quarter each photo was taken in, for the 2×2 tally at its end. */
+export function cornerTally(results: readonly FourCornersResult[]): Record<Corner, CornerTally> {
+  const tally = Object.fromEntries(
+    CORNERS.map((c) => [c, { photos: 0, you: 0, atlas: 0, atlasPlayed: 0 }]),
+  ) as Record<Corner, CornerTally>;
+  for (const r of results) {
+    const t = tally[r.truth];
+    t.photos++;
+    if (r.correct) t.you++;
+    if (r.atlas !== null) {
+      t.atlasPlayed++;
+      if (r.atlas === r.truth) t.atlas++;
+    }
+  }
+  return tally;
+}
+
 function storage(): Storage | null {
   try {
     return typeof window === "undefined" ? null : window.localStorage;

@@ -81,6 +81,20 @@ test("Four corners opens from the Games menu, plays a run to the first miss agai
     if (n < 3) await card.getByRole("button", { name: "Next photo" }).click();
   }
   await expect(card).toContainText("Run over: 3 in a row. That's your new best!");
+  // The run summed up by quarter, as on a map, inside the card (whose fit the loop checked):
+  // the four photos tallied, three of them right.
+  const tally = card.getByRole("list", { name: "This run by quarter" });
+  const cells = tally.getByRole("listitem");
+  await expect(cells).toHaveCount(4);
+  const said = (await cells.allTextContents()).join(" ");
+  const sums = [...said.matchAll(/You (\d+) of (\d+)\./g)];
+  expect(sums.reduce((n, m) => n + Number(m[1]), 0)).toBe(3);
+  expect(sums.reduce((n, m) => n + Number(m[2]), 0)).toBe(4);
+  const [nw, ne, sw] = await Promise.all(
+    [0, 1, 2].map(async (i) => (await cells.nth(i).boundingBox())!),
+  );
+  expect(nw.x).toBeLessThan(ne.x);
+  expect(nw.y).toBeLessThan(sw.y);
   await expect(card.getByRole("button", { name: "Start a new run" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(card).toBeHidden();

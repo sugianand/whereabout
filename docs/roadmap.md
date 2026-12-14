@@ -1542,8 +1542,11 @@ no accounts.
   both, and how far the photo sat from it, so a near-the-line miss reads differently from a wild one
   (`linesMissed`: the 180th when it is the nearer meridian; a slip when within `CORNER_SLIP_DEG` of
   every line crossed, as Atlas's line reads. Unit and component tests)
-- [ ] Web: Four corners' end of run sums it up: the quarters you called right as a small 2×2 tally
-  beside Atlas's on the same photos (component test, e2e at phone width)
+- [x] Web: Four corners' end of run sums it up: the quarters you called right as a small 2×2 tally
+  beside Atlas's on the same photos (`cornerTally` files each call under the photo's own quarter,
+  Atlas counted only on the photos it pinned; `CornersTally` on the card once the run ends, a dash
+  for a quarter with no photos. Unit tests for the tally; component tests for the cells and the
+  card; e2e on desktop and phone checks the sums, the map layout and the card's fit)
 - [ ] Web: Four corners stamp for a run that calls all four quarters right at least twice each
   (unit and component tests)
 
