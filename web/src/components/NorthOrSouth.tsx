@@ -152,6 +152,17 @@ export function hemisphereAtlasLine(r: HemisphereResult, units: Units = "km"): s
 }
 
 /**
+ * On your miss, how far over the equator the photo sat, in the player's units: a slip within
+ * `HEMI_SLIP_DEG` of the line, as Atlas's line reads, or a wild miss. Null on a right call.
+ */
+export function hemisphereMissLine(r: HemisphereResult, units: Units = "km"): string | null {
+  if (r.correct) return null;
+  const far = formatDistance(kmFromEquator(r.lat), units);
+  const kind = Math.abs(r.lat) < HEMI_SLIP_DEG ? "a slip" : "a wild miss";
+  return `Your call crossed the equator: the photo sat ${far} ${r.truth} of it, ${kind}.`;
+}
+
+/**
  * North or south? (src/lib/game/hemisphere.ts): one photo at a time, called north or south of
  * the equator by tapping a side or pressing 1 or 2. A run plays on while the calls are right and
  * ends at the first miss; the best run is kept in this browser.
@@ -690,6 +701,11 @@ function HemisphereCard({
       </h2>
       <p className="mt-1 text-chalk">{hemisphereTruthLine(result)}</p>
       <p className="text-sm text-chalk-dim">{place}</p>
+      {!result.correct && (
+        <p className="text-sm text-chalk" data-testid="hemi-miss-line">
+          {hemisphereMissLine(result, units)}
+        </p>
+      )}
       <HemiStrip result={result} />
       <p className="mt-2 text-sm text-chalk-dim">
         {`${hemisphereAtlasLine(result, units)} Atlas this run: ${atlasRight} of ${played}.`}

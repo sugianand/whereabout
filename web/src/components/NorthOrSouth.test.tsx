@@ -17,7 +17,12 @@ import { HEMI_CALLS_KEY } from "@/lib/game/hemiSense";
 import type { CatalogPhoto } from "@/lib/game/types";
 import { gameFor } from "@/test/deck";
 
-import NorthOrSouth, { HemiStrip, hemisphereAtlasLine, hemisphereTruthLine } from "./NorthOrSouth";
+import NorthOrSouth, {
+  HemiStrip,
+  hemisphereAtlasLine,
+  hemisphereMissLine,
+  hemisphereTruthLine,
+} from "./NorthOrSouth";
 
 function record(id: string, lat: number, pinned: boolean): GameRecord {
   const photo: CatalogPhoto = {
@@ -110,6 +115,9 @@ describe("NorthOrSouth", () => {
     fireEvent.click(screen.getByTestId(`hemi-${other(second)}`));
 
     expect(within(card()).getByRole("heading")).toHaveTextContent("Wrong");
+    expect(screen.getByTestId("hemi-miss-line")).toHaveTextContent(
+      /^Your call crossed the equator: the photo sat [\d,]+ km (north|south) of it, a (slip|wild miss)\.$/,
+    );
     expect(card()).toHaveTextContent("Run over: 1 in a row. Your best is 5 in a row.");
     // The miss doesn't touch the stored best.
     expect(localStorage.getItem(BEST_HEMISPHERE_KEY)).toBe("5");
@@ -272,6 +280,21 @@ describe("NorthOrSouth, today's run", () => {
 });
 
 describe("the answer's lines", () => {
+  it("on your miss, say how far over the equator the photo sat, a slip or a wild miss", () => {
+    // Quito at 0.2° S is a slip; Cape Town at 33.9° S is a wild miss.
+    const quito = { lat: -0.2, atlasLat: null };
+    expect(hemisphereMissLine(judgeHemisphere("q", "north", quito))).toBe(
+      "Your call crossed the equator: the photo sat 20 km south of it, a slip.",
+    );
+    expect(hemisphereMissLine(judgeHemisphere("s1", "north", MAP.s1))).toBe(
+      "Your call crossed the equator: the photo sat 3,770 km south of it, a wild miss.",
+    );
+    expect(hemisphereMissLine(judgeHemisphere("n2", "south", MAP.n2), "mi")).toBe(
+      "Your call crossed the equator: the photo sat 864 mi north of it, a wild miss.",
+    );
+    expect(hemisphereMissLine(judgeHemisphere("n1", "north", MAP.n1))).toBeNull();
+  });
+
   it("give the latitude and side, and Atlas's call from its pin", () => {
     const right = judgeHemisphere("s1", "south", MAP.s1);
     expect(hemisphereTruthLine(right)).toBe("33.9° S: south of the equator.");

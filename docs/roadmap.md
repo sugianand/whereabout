@@ -1565,8 +1565,10 @@ accounts.
   (`eastWestMissLine`: the side turns round past the 180th, so 178° E is west of it; a slip within
   `MERIDIAN_SLIP_DEG`. Unit and component tests; e2e on desktop and phone reads it on the miss and
   fits the card)
-- [ ] Web: North or south?'s answer on your miss says how far the photo sat from the equator, a
-  slip or a wild miss (unit and component tests)
+- [x] Web: North or south?'s answer on your miss says how far the photo sat from the equator, a
+  slip or a wild miss (`hemisphereMissLine`: the distance in the player's units, a slip within
+  `HEMI_SLIP_DEG` as Atlas's line reads. Unit and component tests; e2e on desktop and phone reads
+  it on the miss and fits the card)
 - [ ] Web: East or west?'s end of run tallies west and east beside Atlas on the same photos, as
   Four corners' 2×2 does (unit, component and e2e tests)
 - [ ] Web: North or south?'s end of run tallies north and south beside Atlas on the same photos

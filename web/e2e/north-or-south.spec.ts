@@ -62,6 +62,12 @@ test("North or south? opens from the Games menu, plays a run to the first miss a
     await expect(card.getByRole("heading")).toHaveText(n < 3 ? "Right" : "Wrong");
     await expect(card).toContainText(/\d+\.\d° [NS]: (north|south) of the equator\./);
     await expect(card).toContainText(/Atlas never pinned|Atlas called (north|south)/);
+    // On the miss, how far over the equator the photo sat.
+    if (n === 3) {
+      await expect(card.getByTestId("hemi-miss-line")).toHaveText(
+        /^Your call crossed the equator: the photo sat [\d,]+ (km|mi) (north|south) of it, a (slip|wild miss)\.$/,
+      );
+    } else await expect(card.getByTestId("hemi-miss-line")).toHaveCount(0);
     // The strip from pole to pole marks the photo's latitude, inside the card.
     const mark = (await card.getByTestId("hemi-strip-photo").boundingBox())!;
     expect(mark.x).toBeGreaterThanOrEqual(0);
