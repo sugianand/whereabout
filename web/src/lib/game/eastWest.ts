@@ -244,6 +244,32 @@ export function eastWestTotals(results: readonly EastWestResult[]) {
   };
 }
 
+/** One side's share of a run: its photos, your right calls, and Atlas's on those it pinned. */
+export interface SideTally {
+  photos: number;
+  you: number;
+  atlas: number;
+  atlasPlayed: number;
+}
+
+/** A run sorted by the side of Greenwich each photo was taken on, for the tally at its end. */
+export function meridianTally(results: readonly EastWestResult[]): Record<MeridianSide, SideTally> {
+  const tally = Object.fromEntries(
+    MERIDIAN_SIDES.map((side) => [side, { photos: 0, you: 0, atlas: 0, atlasPlayed: 0 }]),
+  ) as Record<MeridianSide, SideTally>;
+  for (const r of results) {
+    // A miss is filed under the side the photo was on, not the one called.
+    const t = tally[r.truth];
+    t.photos++;
+    if (r.correct) t.you++;
+    if (r.atlas !== null) {
+      t.atlasPlayed++;
+      if (r.atlas === r.truth) t.atlas++;
+    }
+  }
+  return tally;
+}
+
 function storage(): Storage | null {
   try {
     return typeof window === "undefined" ? null : window.localStorage;

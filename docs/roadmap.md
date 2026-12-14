@@ -1569,8 +1569,11 @@ accounts.
   slip or a wild miss (`hemisphereMissLine`: the distance in the player's units, a slip within
   `HEMI_SLIP_DEG` as Atlas's line reads. Unit and component tests; e2e on desktop and phone reads
   it on the miss and fits the card)
-- [ ] Web: East or west?'s end of run tallies west and east beside Atlas on the same photos, as
-  Four corners' 2×2 does (unit, component and e2e tests)
+- [x] Web: East or west?'s end of run tallies west and east beside Atlas on the same photos, as
+  Four corners' 2×2 does (`meridianTally` files each call under the photo's own side, Atlas
+  counted only on the photos it pinned; `MeridianTally` on the card once the run ends, west left
+  of east. Unit tests for the tally; component tests for the cells and the card; e2e on desktop
+  and phone checks the sums, the layout and the card's fit)
 - [ ] Web: North or south?'s end of run tallies north and south beside Atlas on the same photos
   (unit, component and e2e tests)
 - [ ] Web: Your map sets the three compass games side by side: your share of right calls in North

@@ -9,6 +9,7 @@ import {
   dealEwPractice,
   judgeEastWest,
   meridianSideOf,
+  meridianTally,
   type EastWestMap,
   type MeridianSide,
 } from "@/lib/game/eastWest";
@@ -19,6 +20,7 @@ import { gameFor } from "@/test/deck";
 
 import EastOrWest, {
   MeridianStrip,
+  MeridianTally,
   eastWestAtlasLine,
   eastWestMissLine,
   eastWestTruthLine,
@@ -94,6 +96,8 @@ describe("EastOrWest", () => {
     expect(within(card()).getByRole("heading")).toHaveTextContent("Right");
     expect(streak()).toHaveTextContent("1");
     expect(localStorage.getItem(BEST_EAST_WEST_KEY)).toBe("1");
+    // The tally by side waits for the run to end.
+    expect(screen.queryByTestId("ew-tally")).toBeNull();
     fireEvent.click(within(card()).getByRole("button", { name: "Next photo" }));
 
     const second = await truthOnScreen();
@@ -113,6 +117,10 @@ describe("EastOrWest", () => {
     expect(within(card()).getByRole("heading")).toHaveTextContent("Wrong");
     expect(screen.getByTestId("ew-miss-line")).toHaveTextContent(/^Your call crossed /);
     expect(card()).toHaveTextContent("Run over: 0 in a row. Your best is 5 in a row.");
+    // The run's one photo is tallied under its own side as a miss; the other side had none.
+    const tally = within(card()).getByRole("list", { name: "This run by side" });
+    expect(tally.querySelector(`[data-side='${first}']`)).toHaveTextContent("You 0 of 1.");
+    expect(tally.querySelector(`[data-side='${other(first)}']`)).toHaveTextContent("No photos");
     expect(localStorage.getItem(BEST_EAST_WEST_KEY)).toBe("5");
     // A key pressed on the answer makes no call.
     fireEvent.keyDown(window, { key: "1" });
@@ -353,6 +361,40 @@ describe("Atlas's wrong side", () => {
     expect(call(150, -120)).toBe(
       "Atlas called west, from its pin at 120° W, wrong: a wild miss, its pin 60° past the 180th meridian.",
     );
+  });
+});
+
+describe("MeridianTally", () => {
+  it("lays the run out west then east, you beside Atlas on each side", () => {
+    // Two right in the west (Atlas right on one), a miss in the east Atlas got, and an east
+    // photo Atlas never pinned.
+    const results = [
+      judgeEastWest("w1", "west", MAP.w1),
+      judgeEastWest("w2", "west", MAP.w2),
+      judgeEastWest("e3", "west", MAP.e3),
+      judgeEastWest("e1", "east", { ...MAP.e1, atlasLng: null }),
+    ];
+    render(<MeridianTally tally={meridianTally(results)} />);
+    const items = within(screen.getByRole("list", { name: "This run by side" })).getAllByRole(
+      "listitem",
+    );
+    expect(items.map((li) => li.getAttribute("data-side"))).toEqual(["west", "east"]);
+    expect(items[0]).toHaveTextContent("You 2 of 2. Atlas 1 of 2.");
+    expect(items[0]).toHaveTextContent("You 2/2 · Atlas 1/2");
+    expect(items[1]).toHaveTextContent("You 1 of 2. Atlas 1 of 1.");
+    expect(items[1]).toHaveTextContent("You 1/2 · Atlas 1/1");
+  });
+
+  it("dims a side with no photos, and dashes Atlas where it sat every photo out", () => {
+    const results = [judgeEastWest("w3", "west", MAP.w3)];
+    render(<MeridianTally tally={meridianTally(results)} />);
+    const items = within(screen.getByRole("list", { name: "This run by side" })).getAllByRole(
+      "listitem",
+    );
+    expect(items[0]).toHaveTextContent("You 1 of 1. Atlas sat these out.");
+    expect(items[0]).toHaveTextContent("You 1/1 · Atlas –");
+    expect(items[1]).toHaveTextContent("EastNo photos");
+    expect(items[1].className).toContain("text-chalk-dim");
   });
 });
 

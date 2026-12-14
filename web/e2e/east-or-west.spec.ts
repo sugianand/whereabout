@@ -83,6 +83,20 @@ test("East or west? opens from the Games menu, plays a run to the first miss aga
     if (n < 3) await card.getByRole("button", { name: "Next photo" }).click();
   }
   await expect(card).toContainText("Run over: 3 in a row. That's your new best!");
+  // The run summed up by side, west left of east, inside the card (whose fit the loop checked):
+  // the four photos tallied, three of them right.
+  const tally = card.getByRole("list", { name: "This run by side" });
+  const cells = tally.getByRole("listitem");
+  await expect(cells).toHaveCount(2);
+  const said = (await cells.allTextContents()).join(" ");
+  const sums = [...said.matchAll(/You (\d+) of (\d+)\./g)];
+  expect(sums.reduce((n, m) => n + Number(m[1]), 0)).toBe(3);
+  expect(sums.reduce((n, m) => n + Number(m[2]), 0)).toBe(4);
+  const [west, east] = await Promise.all(
+    [0, 1].map(async (i) => (await cells.nth(i).boundingBox())!),
+  );
+  expect(west.x).toBeLessThan(east.x);
+  expect(west.y).toBe(east.y);
   await expect(card.getByRole("button", { name: "Start a new run" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(card).toBeHidden();

@@ -30,11 +30,13 @@ import {
   initialEastWest,
   lngStripPos,
   loadBestEastWest,
+  meridianTally,
   nearestMeridian,
   rememberEastWest,
   type EastWestMap,
   type EastWestResult,
   type MeridianSide,
+  type SideTally,
 } from "@/lib/game/eastWest";
 import {
   dailyEwOrder,
@@ -527,6 +529,7 @@ export default function EastOrWest({
             streak={totals.streak}
             atlasTally={[totals.atlasRight, totals.atlasPlayed]}
             over={over}
+            tally={over ? meridianTally(results) : null}
             best={practice ? 0 : best}
             newBest={!challenge && !practice && over && totals.streak > bestBeforeRun}
             friend={
@@ -657,12 +660,60 @@ export function MeridianStrip({ result }: { result: EastWestResult }) {
   );
 }
 
+/** The fraction a side's cell shows: right calls of photos, or a dash when there were none. */
+function ofPhotos(right: number, of: number): string {
+  return of === 0 ? "–" : `${right}/${of}`;
+}
+
+/**
+ * A finished run summed up by side, west on the left as on a map: on each side of Greenwich, the
+ * photos you called right beside Atlas's on the photos it pinned there.
+ */
+export function MeridianTally({ tally }: { tally: Record<MeridianSide, SideTally> }) {
+  return (
+    <ul
+      aria-label="This run by side"
+      data-testid="ew-tally"
+      className="mt-3 grid grid-cols-2 overflow-hidden rounded-md border border-chalk/40 text-xs"
+    >
+      {MERIDIAN_SIDES.map((side) => {
+        const t = tally[side];
+        const atlas =
+          t.atlasPlayed === 0 ? "Atlas sat these out" : `Atlas ${t.atlas} of ${t.atlasPlayed}`;
+        return (
+          <li
+            key={side}
+            data-side={side}
+            className={`px-2 py-1.5 ${t.photos === 0 ? "text-chalk-dim" : "text-chalk"} ${side === "east" ? "border-l-2 border-chalk/60" : ""}`}
+          >
+            <span className="block font-semibold">{MERIDIAN_SIDE_NAME[side]}</span>
+            {t.photos === 0 ? (
+              <span>No photos</span>
+            ) : (
+              <>
+                <span className="sr-only">{`You ${t.you} of ${t.photos}. ${atlas}.`}</span>
+                <span aria-hidden="true">
+                  {`You ${ofPhotos(t.you, t.photos)}`}
+                  <span className="text-chalk-dim">
+                    {` · Atlas ${t.atlasPlayed === 0 ? "–" : ofPhotos(t.atlas, t.atlasPlayed)}`}
+                  </span>
+                </span>
+              </>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function EastWestCard({
   result,
   place,
   streak,
   atlasTally,
   over,
+  tally,
   best,
   newBest,
   friend,
@@ -675,6 +726,8 @@ function EastWestCard({
   streak: number;
   atlasTally: readonly [number, number];
   over: boolean;
+  /** Once the run is over: its calls by side, for the tally. */
+  tally: Record<MeridianSide, SideTally> | null;
   best: number;
   newBest: boolean;
   /** On a friend's challenge: what they called here and, once the run is over, who won. */
@@ -712,6 +765,7 @@ function EastWestCard({
       <p className="mt-2 text-sm text-chalk-dim">
         {`${eastWestAtlasLine(result)} Atlas this run: ${atlasRight} of ${played}.`}
       </p>
+      {tally && <MeridianTally tally={tally} />}
       {friend && (
         <p className="text-sm text-chalk-dim" data-testid="ew-friend">
           {friend.words}

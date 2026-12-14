@@ -16,6 +16,7 @@ import {
   lngStripPos,
   loadBestEastWest,
   meridianSideOf,
+  meridianTally,
   rememberEastWest,
   type EastWestMap,
   type EastWestState,
@@ -191,6 +192,29 @@ describe("Atlas's call", () => {
       atlasRight: 1,
       atlasPlayed: 2,
     });
+  });
+});
+
+describe("meridianTally", () => {
+  it("sorts a run by the photo's own side, Atlas counted only on the photos it pinned", () => {
+    const results = [
+      judgeEastWest("a", "west", { lng: -3.7, atlasLng: -8.6 }),
+      judgeEastWest("b", "west", { lng: -70, atlasLng: 2.3 }),
+      // A miss is filed under the side the photo was on, not the one called.
+      judgeEastWest("c", "west", { lng: 151.2, atlasLng: 150 }),
+      judgeEastWest("d", "east", { lng: 30, atlasLng: null }),
+    ];
+    expect(meridianTally(results)).toEqual({
+      west: { photos: 2, you: 2, atlas: 1, atlasPlayed: 2 },
+      east: { photos: 2, you: 1, atlas: 1, atlasPlayed: 1 },
+    });
+  });
+
+  it("is all zeros, west then east, for a run with no calls", () => {
+    const tally = meridianTally([]);
+    expect(Object.keys(tally)).toEqual(["west", "east"]);
+    expect(tally.west).toEqual({ photos: 0, you: 0, atlas: 0, atlasPlayed: 0 });
+    expect(tally.east).toEqual({ photos: 0, you: 0, atlas: 0, atlasPlayed: 0 });
   });
 });
 
