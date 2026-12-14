@@ -44,6 +44,7 @@ import {
   fourCornersTotals,
   initialFourCorners,
   isCornerSlip,
+  linesMissed,
   linesPassed,
   BEST_FC_CROSS_KEY,
   BEST_FOUR_CORNERS_KEY,
@@ -171,6 +172,23 @@ export function fourCornersAtlasLine(r: FourCornersResult): string {
   const passed = linesPassed(r.atlasPin, r.truth);
   const past = passed.map((p) => `${formatDegrees(p.deg)} past ${LINE_NAME[p.line]}`).join(" and ");
   return `${head}, wrong: ${isCornerSlip(passed) ? "a slip" : "a wild miss"}, its pin ${past}.`;
+}
+
+/**
+ * On your miss, the line or lines your call crossed and how far the photo sat from each: a slip
+ * when it was close to every one, a wild miss when far from any. Null when the call was right.
+ */
+export function fourCornersMissLine(r: FourCornersResult): string | null {
+  if (r.correct) return null;
+  const missed = linesMissed({ lat: r.lat, lng: r.lng }, r.picked);
+  const lines = missed.map((m) => LINE_NAME[m.line]).join(" and ");
+  const from = missed
+    .map(
+      (m) =>
+        `${formatDegrees(m.deg)} ${m.side} of ${missed.length === 1 ? "it" : LINE_NAME[m.line]}`,
+    )
+    .join(" and ");
+  return `Your call crossed ${lines}: the photo sat ${from}, ${isCornerSlip(missed) ? "a slip" : "a wild miss"}.`;
 }
 
 /**
@@ -705,6 +723,11 @@ function CornersCard({
       </h2>
       <p className="mt-1 text-chalk">{fourCornersTruthLine(result)}</p>
       <p className="text-sm text-chalk-dim">{place}</p>
+      {!result.correct && (
+        <p className="text-sm text-chalk" data-testid="fc-miss-line">
+          {fourCornersMissLine(result)}
+        </p>
+      )}
       <CornersSquare result={result} />
       <p className="mt-2 text-sm text-chalk-dim">
         {`${fourCornersAtlasLine(result)} Atlas this run: ${atlasRight} of ${played}.`}

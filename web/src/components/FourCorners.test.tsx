@@ -22,6 +22,7 @@ import FourCorners, {
   CornersSquare,
   formatPlace,
   fourCornersAtlasLine,
+  fourCornersMissLine,
   fourCornersTruthLine,
 } from "./FourCorners";
 
@@ -567,5 +568,35 @@ describe("Four corners practice", () => {
     expect(localStorage.getItem(BEST_FOUR_CORNERS_KEY)).toBeNull();
     // The call still feeds Your sense of the quarters.
     expect(loadQuarterCalls()).toHaveLength(4);
+  });
+});
+
+describe("the line your miss crossed", () => {
+  it("names the line and how far the photo sat from it: a slip near it, a wild miss far off", () => {
+    expect(fourCornersMissLine(judgeFourCorners("se2", "ne", MAP.se2))).toBe(
+      "Your call crossed the equator: the photo sat 1.3° south of it, a slip.",
+    );
+    expect(fourCornersMissLine(judgeFourCorners("nw1", "se", MAP.nw1))).toBe(
+      "Your call crossed the equator and Greenwich: the photo sat 40° north of the equator and 3.7° west of Greenwich, a wild miss.",
+    );
+    const fiji = { lat: -17.8, lng: 178.1, atlas: null };
+    expect(fourCornersMissLine(judgeFourCorners("fj", "sw", fiji))).toBe(
+      "Your call crossed the 180th meridian: the photo sat 1.9° west of it, a slip.",
+    );
+    expect(fourCornersMissLine(judgeFourCorners("ne1", "ne", MAP.ne1))).toBeNull();
+  });
+
+  it("shows on the answer card after a miss, and not after a right call", async () => {
+    setup();
+    const truth = await truthOnScreen();
+    fireEvent.click(screen.getByTestId(`fc-${truth}`));
+    expect(screen.queryByTestId("fc-miss-line")).toBeNull();
+    fireEvent.click(within(card()).getByRole("button", { name: "Next photo" }));
+    const next = await truthOnScreen();
+    const id = photoId()!;
+    fireEvent.click(screen.getByTestId(`fc-${wrong(next)}`));
+    expect(screen.getByTestId("fc-miss-line")).toHaveTextContent(
+      fourCornersMissLine(judgeFourCorners(id, wrong(next), MAP[id]))!,
+    );
   });
 });

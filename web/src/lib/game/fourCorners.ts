@@ -96,6 +96,31 @@ export function linesPassed(pin: LatLng, truth: Corner): LinePassed[] {
   });
 }
 
+/** A line a wrong call crossed, how far the photo sat from it, and on which side. */
+export interface LineMissed extends LinePassed {
+  side: "north" | "south" | "east" | "west";
+}
+
+/**
+ * The lines a wrong call into `picked` crossed, each with how far the photo sat from it and on
+ * which side, measured as `linesPassed` measures a pin: degrees of latitude from the equator, and of
+ * longitude from whichever of Greenwich or the 180th is nearer. Empty when the call was right.
+ */
+export function linesMissed(photo: LatLng, picked: Corner): LineMissed[] {
+  return linesPassed(photo, picked).map((p) => ({
+    ...p,
+    side:
+      p.line === "equator"
+        ? photo.lat >= 0
+          ? "north"
+          : "south"
+        : // East of Greenwich is west of the 180th.
+          photo.lng >= 0 === (p.line === "greenwich")
+          ? "east"
+          : "west",
+  }));
+}
+
 /** True when a wrong pin crossed every line it crossed by less than `CORNER_SLIP_DEG`. */
 export function isCornerSlip(passed: readonly LinePassed[]): boolean {
   return passed.length > 0 && passed.every((p) => p.deg < CORNER_SLIP_DEG);

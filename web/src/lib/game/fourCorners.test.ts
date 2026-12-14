@@ -21,6 +21,7 @@ import {
   initialFourCorners,
   judgeFourCorners,
   linesCrossed,
+  linesMissed,
   linesPassed,
   loadBestFourCorners,
   rememberFourCorners,
@@ -362,5 +363,30 @@ describe("dealFcPractice", () => {
     }
     const three = Object.fromEntries(Object.entries(small).filter(([id]) => id !== "se"));
     expect(dealFcPractice(three, "ne", 1)).toEqual([]);
+  });
+});
+
+describe("linesMissed", () => {
+  it("is empty for a right call", () => {
+    expect(linesMissed({ lat: 40, lng: -3 }, "nw")).toEqual([]);
+  });
+
+  it("gives how far the photo sat from each line the call crossed, and on which side", () => {
+    expect(linesMissed({ lat: -1.34, lng: 36.8 }, "ne")).toEqual([
+      { line: "equator", deg: 1.3, side: "south" },
+    ]);
+    expect(linesMissed({ lat: 40.4, lng: -3.7 }, "se")).toEqual([
+      { line: "equator", deg: 40.4, side: "north" },
+      { line: "greenwich", deg: 3.7, side: "west" },
+    ]);
+  });
+
+  it("measures from the 180th near it, where east of Greenwich is west of the line", () => {
+    expect(linesMissed({ lat: -17.8, lng: 178.1 }, "sw")).toEqual([
+      { line: "antimeridian", deg: 1.9, side: "west" },
+    ]);
+    expect(linesMissed({ lat: -14.3, lng: -170.7 }, "se")).toEqual([
+      { line: "antimeridian", deg: 9.3, side: "east" },
+    ]);
   });
 });

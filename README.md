@@ -519,7 +519,9 @@ quarter or press 1 to 4 (laid out as on a map); the run ends at the first miss a
 in your browser. A fair four-sided die draws each photo's quarter, and photos within 1° of the
 equator, Greenwich or the 180th meridian are left out. The answer gives the place, Atlas's call from
 its own pin and, when wrong, how far its pin sat past each line it crossed (a slip when under 5°
-past every one, a wild miss otherwise), on a small world cut by the equator and Greenwich.
+past every one, a wild miss otherwise), on a small world cut by the equator and Greenwich. On your
+own miss it names the line or lines your call crossed and how far the photo sat from each, read the
+same way: a slip when the photo was under 5° from every one.
 **Today's run** (at `/four-corners/daily`, on Today from 2026-12-14 and set against Atlas when it
 pinned every photo you were shown, which adds a Beat Atlas stamp) deals everyone the same photos on the same UTC day, one
 try a day, kept through a reload: each call with the places it was judged on, judged again on

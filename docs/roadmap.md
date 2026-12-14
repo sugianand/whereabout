@@ -1538,9 +1538,10 @@ no accounts.
   calls miss most, from your sense of the quarters, linked from Your map (`/four-corners/practice`:
   up to `FC_PRACTICE_PHOTOS` photos, half from that quarter and a sixth from each other; never a
   best or a challenge. Unit, component and e2e tests on desktop and phone; axe on the page)
-- [ ] Web: Four corners' answer on a miss names the line you crossed: the equator, Greenwich or
+- [x] Web: Four corners' answer on a miss names the line you crossed: the equator, Greenwich or
   both, and how far the photo sat from it, so a near-the-line miss reads differently from a wild one
-  (unit and component tests)
+  (`linesMissed`: the 180th when it is the nearer meridian; a slip when within `CORNER_SLIP_DEG` of
+  every line crossed, as Atlas's line reads. Unit and component tests)
 - [ ] Web: Four corners' end of run sums it up: the quarters you called right as a small 2×2 tally
   beside Atlas's on the same photos (component test, e2e at phone width)
 - [ ] Web: Four corners stamp for a run that calls all four quarters right at least twice each
