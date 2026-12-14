@@ -25,6 +25,7 @@ import {
   dealHemisphere,
   hemisphereOver,
   hemisphereReducer,
+  hemisphereTally,
   hemisphereTotals,
   initialHemisphere,
   kmFromEquator,
@@ -35,6 +36,7 @@ import {
   type HemisphereMap,
   type HemisphereResult,
 } from "@/lib/game/hemisphere";
+import type { SideTally } from "@/lib/game/eastWest";
 import {
   dailyHemiOrder,
   hemiCall,
@@ -523,6 +525,7 @@ export default function NorthOrSouth({
             streak={totals.streak}
             atlasTally={[totals.atlasRight, totals.atlasPlayed]}
             over={over}
+            tally={over ? hemisphereTally(results) : null}
             best={practice ? 0 : best}
             newBest={!challenge && !practice && over && totals.streak > bestBeforeRun}
             friend={
@@ -654,12 +657,60 @@ export function HemiStrip({ result }: { result: HemisphereResult }) {
   );
 }
 
+/** The fraction a side's row shows: right calls of photos, or a dash when there were none. */
+function ofPhotos(right: number, of: number): string {
+  return of === 0 ? "–" : `${right}/${of}`;
+}
+
+/**
+ * A finished run summed up by side, north above south as on a map: on each side of the equator,
+ * the photos you called right beside Atlas's on the photos it pinned there.
+ */
+export function HemiTally({ tally }: { tally: Record<Hemisphere, SideTally> }) {
+  return (
+    <ul
+      aria-label="This run by side"
+      data-testid="hemi-tally"
+      className="mt-3 overflow-hidden rounded-md border border-chalk/40 text-xs"
+    >
+      {HEMISPHERES.map((side) => {
+        const t = tally[side];
+        const atlas =
+          t.atlasPlayed === 0 ? "Atlas sat these out" : `Atlas ${t.atlas} of ${t.atlasPlayed}`;
+        return (
+          <li
+            key={side}
+            data-side={side}
+            className={`flex items-baseline justify-between gap-2 px-2 py-1.5 ${t.photos === 0 ? "text-chalk-dim" : "text-chalk"} ${side === "south" ? "border-t-2 border-chalk/60" : ""}`}
+          >
+            <span className="font-semibold">{HEMI_NAME[side]}</span>
+            {t.photos === 0 ? (
+              <span>No photos</span>
+            ) : (
+              <>
+                <span className="sr-only">{`You ${t.you} of ${t.photos}. ${atlas}.`}</span>
+                <span aria-hidden="true">
+                  {`You ${ofPhotos(t.you, t.photos)}`}
+                  <span className="text-chalk-dim">
+                    {` · Atlas ${t.atlasPlayed === 0 ? "–" : ofPhotos(t.atlas, t.atlasPlayed)}`}
+                  </span>
+                </span>
+              </>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function HemisphereCard({
   result,
   place,
   streak,
   atlasTally,
   over,
+  tally,
   best,
   newBest,
   friend,
@@ -672,6 +723,8 @@ function HemisphereCard({
   streak: number;
   atlasTally: readonly [number, number];
   over: boolean;
+  /** Once the run is over: its calls by side, for the tally. */
+  tally: Record<Hemisphere, SideTally> | null;
   best: number;
   newBest: boolean;
   /** On a friend's challenge: what they called here and, once the run is over, who won. */
@@ -710,6 +763,7 @@ function HemisphereCard({
       <p className="mt-2 text-sm text-chalk-dim">
         {`${hemisphereAtlasLine(result, units)} Atlas this run: ${atlasRight} of ${played}.`}
       </p>
+      {tally && <HemiTally tally={tally} />}
       {friend && (
         <p className="text-sm text-chalk-dim" data-testid="hemi-friend">
           {friend.words}

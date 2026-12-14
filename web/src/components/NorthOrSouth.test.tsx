@@ -8,6 +8,7 @@ import {
   dealHemiPractice,
   dealHemisphere,
   hemisphereOf,
+  hemisphereTally,
   judgeHemisphere,
   type Hemisphere,
   type HemisphereMap,
@@ -19,6 +20,7 @@ import { gameFor } from "@/test/deck";
 
 import NorthOrSouth, {
   HemiStrip,
+  HemiTally,
   hemisphereAtlasLine,
   hemisphereMissLine,
   hemisphereTruthLine,
@@ -95,6 +97,8 @@ describe("NorthOrSouth", () => {
     expect(within(card()).getByRole("heading")).toHaveTextContent("Right");
     expect(streak()).toHaveTextContent("1");
     expect(localStorage.getItem(BEST_HEMISPHERE_KEY)).toBe("1");
+    // The tally by side waits for the run to end.
+    expect(screen.queryByTestId("hemi-tally")).toBeNull();
     fireEvent.click(within(card()).getByRole("button", { name: "Next photo" }));
 
     const second = await truthOnScreen();
@@ -119,6 +123,14 @@ describe("NorthOrSouth", () => {
       /^Your call crossed the equator: the photo sat [\d,]+ km (north|south) of it, a (slip|wild miss)\.$/,
     );
     expect(card()).toHaveTextContent("Run over: 1 in a row. Your best is 5 in a row.");
+    // Both photos tallied under their own sides: the first right, the second a miss.
+    const tally = within(card()).getByRole("list", { name: "This run by side" });
+    const sides = [...tally.querySelectorAll("li")].map((li) => li.getAttribute("data-side"));
+    expect(sides).toEqual(["north", "south"]);
+    const said = tally.textContent!;
+    const sums = [...said.matchAll(/You (\d+) of (\d+)\./g)];
+    expect(sums.reduce((n, m) => n + Number(m[1]), 0)).toBe(1);
+    expect(sums.reduce((n, m) => n + Number(m[2]), 0)).toBe(2);
     // The miss doesn't touch the stored best.
     expect(localStorage.getItem(BEST_HEMISPHERE_KEY)).toBe("5");
     // A key pressed on the answer makes no call.
@@ -316,6 +328,39 @@ describe("the answer's lines", () => {
     expect(hemisphereAtlasLine(judgeHemisphere("n3", "south", MAP.n3))).toBe(
       "Atlas never pinned this photo.",
     );
+  });
+});
+
+describe("HemiTally", () => {
+  it("lays the run out north above south, you beside Atlas on each side", () => {
+    // Two right in the north (Atlas right on one), a miss in the south Atlas got, and a south
+    // photo Atlas never pinned.
+    const results = [
+      judgeHemisphere("n1", "north", MAP.n1),
+      judgeHemisphere("n2", "north", MAP.n2),
+      judgeHemisphere("s1", "north", MAP.s1),
+      judgeHemisphere("s2", "south", { ...MAP.s2, atlasLat: null }),
+    ];
+    render(<HemiTally tally={hemisphereTally(results)} />);
+    const items = within(screen.getByRole("list", { name: "This run by side" })).getAllByRole(
+      "listitem",
+    );
+    expect(items.map((li) => li.getAttribute("data-side"))).toEqual(["north", "south"]);
+    expect(items[0]).toHaveTextContent("You 2 of 2. Atlas 1 of 2.");
+    expect(items[0]).toHaveTextContent("You 2/2 · Atlas 1/2");
+    expect(items[1]).toHaveTextContent("You 1 of 2. Atlas 1 of 1.");
+    expect(items[1]).toHaveTextContent("You 1/2 · Atlas 1/1");
+  });
+
+  it("dims a side with no photos, and dashes Atlas where it sat every photo out", () => {
+    render(<HemiTally tally={hemisphereTally([judgeHemisphere("n3", "north", MAP.n3)])} />);
+    const items = within(screen.getByRole("list", { name: "This run by side" })).getAllByRole(
+      "listitem",
+    );
+    expect(items[0]).toHaveTextContent("You 1 of 1. Atlas sat these out.");
+    expect(items[0]).toHaveTextContent("You 1/1 · Atlas –");
+    expect(items[1]).toHaveTextContent("SouthNo photos");
+    expect(items[1].className).toContain("text-chalk-dim");
   });
 });
 

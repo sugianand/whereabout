@@ -14,6 +14,7 @@ import {
   kmFromEquator,
   hemisphereOver,
   hemisphereReducer,
+  hemisphereTally,
   hemisphereTotals,
   initialHemisphere,
   judgeHemisphere,
@@ -174,6 +175,29 @@ describe("Atlas's call", () => {
       atlasRight: 1,
       atlasPlayed: 2,
     });
+  });
+});
+
+describe("hemisphereTally", () => {
+  it("sorts a run by the photo's own side, Atlas counted only on the photos it pinned", () => {
+    const results = [
+      judgeHemisphere("a", "north", { lat: 48.9, atlasLat: 51.5 }),
+      judgeHemisphere("b", "north", { lat: 35.7, atlasLat: -12 }),
+      // A miss is filed under the side the photo was on, not the one called.
+      judgeHemisphere("c", "north", { lat: -33.9, atlasLat: -30 }),
+      judgeHemisphere("d", "south", { lat: -22.9, atlasLat: null }),
+    ];
+    expect(hemisphereTally(results)).toEqual({
+      north: { photos: 2, you: 2, atlas: 1, atlasPlayed: 2 },
+      south: { photos: 2, you: 1, atlas: 1, atlasPlayed: 1 },
+    });
+  });
+
+  it("is all zeros, north then south, for a run with no calls", () => {
+    const tally = hemisphereTally([]);
+    expect(Object.keys(tally)).toEqual(["north", "south"]);
+    expect(tally.north).toEqual({ photos: 0, you: 0, atlas: 0, atlasPlayed: 0 });
+    expect(tally.south).toEqual({ photos: 0, you: 0, atlas: 0, atlasPlayed: 0 });
   });
 });
 

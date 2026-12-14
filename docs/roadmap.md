@@ -1574,8 +1574,11 @@ accounts.
   counted only on the photos it pinned; `MeridianTally` on the card once the run ends, west left
   of east. Unit tests for the tally; component tests for the cells and the card; e2e on desktop
   and phone checks the sums, the layout and the card's fit)
-- [ ] Web: North or south?'s end of run tallies north and south beside Atlas on the same photos
-  (unit, component and e2e tests)
+- [x] Web: North or south?'s end of run tallies north and south beside Atlas on the same photos
+  (`hemisphereTally` files each call under the photo's own side, Atlas counted only on the photos
+  it pinned; `HemiTally` on the card once the run ends, north above south as on a map. Unit tests
+  for the tally; component tests for the rows and the card; e2e on desktop and phone checks the
+  sums, the layout and the card's fit)
 - [ ] Web: Your map sets the three compass games side by side: your share of right calls in North
   or south?, East or west? and Four corners beside Atlas's, from the senses already kept (unit,
   component and e2e tests; axe on the section)

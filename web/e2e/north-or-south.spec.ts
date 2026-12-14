@@ -80,6 +80,20 @@ test("North or south? opens from the Games menu, plays a run to the first miss a
     if (n < 3) await card.getByRole("button", { name: "Next photo" }).click();
   }
   await expect(card).toContainText("Run over: 3 in a row. That's your new best!");
+  // The run summed up by side, north above south, inside the card (whose fit the loop checked):
+  // the four photos tallied, three of them right.
+  const tally = card.getByRole("list", { name: "This run by side" });
+  const cells = tally.getByRole("listitem");
+  await expect(cells).toHaveCount(2);
+  const said = (await cells.allTextContents()).join(" ");
+  const sums = [...said.matchAll(/You (\d+) of (\d+)\./g)];
+  expect(sums.reduce((n, m) => n + Number(m[1]), 0)).toBe(3);
+  expect(sums.reduce((n, m) => n + Number(m[2]), 0)).toBe(4);
+  const [north, south] = await Promise.all(
+    [0, 1].map(async (i) => (await cells.nth(i).boundingBox())!),
+  );
+  expect(north.y + north.height).toBeLessThanOrEqual(south.y + 1);
+  expect(north.x).toBe(south.x);
   await expect(card.getByRole("button", { name: "Start a new run" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(card).toBeHidden();

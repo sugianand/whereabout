@@ -18,6 +18,7 @@
 
 import { mulberry32, seededShuffle } from "./daily";
 import { EARTH_RADIUS_KM } from "../geo";
+import type { SideTally } from "./eastWest";
 import { LAT_EDGES_DEG } from "./equator";
 
 export const BEST_HEMISPHERE_KEY = "whereabout:hemisphere-best";
@@ -243,6 +244,26 @@ export function hemisphereTotals(results: readonly HemisphereResult[]) {
     atlasRight: results.filter((r) => r.atlas !== null && r.atlas === r.truth).length,
     atlasPlayed: results.filter((r) => r.atlas !== null).length,
   };
+}
+
+/** A run sorted by the side of the equator each photo was taken on, for the tally at its end. */
+export function hemisphereTally(
+  results: readonly HemisphereResult[],
+): Record<Hemisphere, SideTally> {
+  const tally = Object.fromEntries(
+    HEMISPHERES.map((side) => [side, { photos: 0, you: 0, atlas: 0, atlasPlayed: 0 }]),
+  ) as Record<Hemisphere, SideTally>;
+  for (const r of results) {
+    // A miss is filed under the side the photo was on, not the one called.
+    const t = tally[r.truth];
+    t.photos++;
+    if (r.correct) t.you++;
+    if (r.atlas !== null) {
+      t.atlasPlayed++;
+      if (r.atlas === r.truth) t.atlas++;
+    }
+  }
+  return tally;
 }
 
 function storage(): Storage | null {
