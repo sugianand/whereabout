@@ -78,8 +78,9 @@
  *   photos it pinned, once at least `EAST_WEST_STAMP_CALLS` calls are counted in your sense of the
  *   meridian on Your map.
  * - Four corners (`lib/game/fourCorners.ts`): Compass rose for `FOUR_CORNERS_RUN_STAMP` quarters
- *   of the globe called right in a row in one run, free or today's, and Astrolabe for more right
- *   than Atlas over the photos it pinned, once at least `FOUR_CORNERS_STAMP_CALLS` calls are
+ *   of the globe called right in a row in one run, free or today's, Four winds for one run that
+ *   calls every quarter right at least `FOUR_CORNERS_SPREAD_STAMP` times, and Astrolabe for more
+ *   right than Atlas over the photos it pinned, once at least `FOUR_CORNERS_STAMP_CALLS` calls are
  *   counted in your sense of the quarters on Your map.
  *
  * The days every game keeps are the last `ARCHIVE_DAYS`, and the map's history is capped, so a
@@ -166,8 +167,8 @@ import { EQUATOR_PHOTOS, equatorTotals, loadBestEquator } from "@/lib/game/equat
 import { equatorDayDone, equatorDayResults, loadEquatorDays } from "@/lib/game/equatorDaily";
 import { loadBestEastWest } from "@/lib/game/eastWest";
 import { loadMeridianCalls } from "@/lib/game/meridianSense";
-import { loadBestFourCorners } from "@/lib/game/fourCorners";
-import { fcDayRun, loadFcDays } from "@/lib/game/fcDaily";
+import { cornerSpread, FC_SPREAD_KEY, loadBestFourCorners } from "@/lib/game/fourCorners";
+import { fcDayCounted, fcDayRun, loadFcDays } from "@/lib/game/fcDaily";
 import { loadQuarterCalls } from "@/lib/game/quarterSense";
 import { loadBestHemisphere } from "@/lib/game/hemisphere";
 import { loadHemiCalls } from "@/lib/game/hemiSense";
@@ -367,7 +368,13 @@ export const FOUR_CORNERS_RUN_STAMP = 10;
 /** Four corners calls counted before putting more right than Atlas earns a stamp. */
 export const FOUR_CORNERS_STAMP_CALLS = 40;
 
-export const FOUR_CORNERS_STAMP_IDS = ["fc-compass-rose", "fc-astrolabe"] as const;
+/**
+ * Right calls every quarter of the globe needs in one Four corners run for Four winds, so a run
+ * dealt mostly from one quarter doesn't earn it.
+ */
+export const FOUR_CORNERS_SPREAD_STAMP = 2;
+
+export const FOUR_CORNERS_STAMP_IDS = ["fc-compass-rose", "fc-four-winds", "fc-astrolabe"] as const;
 export type FourCornersStampId = (typeof FOUR_CORNERS_STAMP_IDS)[number];
 
 export type StampId =
@@ -540,6 +547,8 @@ export interface StampSources {
 export interface FourCornersSources {
   /** The longest run of right calls, free or today's. */
   bestRun: number;
+  /** The best `cornerSpread` of one run, free, near the cross or today's. */
+  bestSpread: number;
   /** Every call, as your sense of the quarters on Your map counts them. */
   calls: LatTally;
 }
@@ -2201,6 +2210,7 @@ export function loadEastWestSources(): EastWestSources {
  */
 function fourCornersStamps({ fourCorners }: StampSources): Stamp[] {
   const bestRun = Math.min(fourCorners?.bestRun ?? 0, FOUR_CORNERS_RUN_STAMP);
+  const bestSpread = Math.min(fourCorners?.bestSpread ?? 0, FOUR_CORNERS_SPREAD_STAMP);
   const calls = fourCorners?.calls.calls ?? 0;
   const you = fourCorners?.calls.rightWhereAtlas ?? 0;
   const atlas = fourCorners?.calls.atlasRight ?? 0;
@@ -2230,6 +2240,20 @@ function fourCornersStamps({ fourCorners }: StampSources): Stamp[] {
       note: null,
     },
     {
+      id: "fc-four-winds",
+      group: "fourCorners",
+      name: "Four winds",
+      how: `Call every quarter of the globe right at least ${FOUR_CORNERS_SPREAD_STAMP} times in one Four corners run`,
+      icon: "🌬️",
+      earned: bestSpread >= FOUR_CORNERS_SPREAD_STAMP,
+      progress: {
+        have: bestSpread,
+        need: FOUR_CORNERS_SPREAD_STAMP,
+        unit: ["right call in every quarter", "right calls in every quarter"],
+      },
+      note: null,
+    },
+    {
       id: "fc-astrolabe",
       group: "fourCorners",
       name: "Astrolabe",
@@ -2247,13 +2271,18 @@ function fourCornersStamps({ fourCorners }: StampSources): Stamp[] {
 /**
  * What Four corners keeps in this browser, for `StampSources.fourCorners`: the free runs' best
  * (kept after every right call, so a run left midway counts as far as it got), or the longest of
- * today's runs kept, judged again from the places each keeps, and every call as your sense of the
- * quarters counts them.
+ * today's runs kept, judged again from the places each keeps, the same for how evenly one run's
+ * right calls covered the quarters, and every call as your sense of the quarters counts them.
  */
 export function loadFourCornersSources(): FourCornersSources {
-  const days = Object.values(loadFcDays()).map((d) => fcDayRun(d).streak);
+  const kept = Object.values(loadFcDays());
+  const days = kept.map((d) => fcDayRun(d).streak);
   return {
     bestRun: Math.max(loadBestFourCorners(), ...days),
+    bestSpread: Math.max(
+      loadBestFourCorners(FC_SPREAD_KEY),
+      ...kept.map((d) => cornerSpread(fcDayCounted(d))),
+    ),
     calls: latSenseTotals(loadQuarterCalls()),
   };
 }

@@ -7,6 +7,7 @@ import {
   BEST_FC_CROSS_KEY,
   BEST_FOUR_CORNERS_KEY,
   CORNERS,
+  FC_SPREAD_KEY,
   cornerOf,
   cornerTally,
   dealFcPractice,
@@ -65,10 +66,10 @@ const wrong = (c: Corner): Corner => (c === "ne" ? "sw" : "ne");
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
-function setup(map: FourCornersMap = MAP) {
+function setup(map: FourCornersMap = MAP, r = 0) {
   const game = gameFor(RECORDS);
   const loadRecords = vi.fn(game.loadRecords);
-  render(<FourCorners deck={game.deck} corners={map} loadRecords={loadRecords} random={() => 0} />);
+  render(<FourCorners deck={game.deck} corners={map} loadRecords={loadRecords} random={() => r} />);
   return { loadRecords };
 }
 
@@ -122,6 +123,24 @@ describe("FourCorners", () => {
       [CORNERS.indexOf(first), CORNERS.indexOf(first)],
       [CORNERS.indexOf(second), CORNERS.indexOf(second)],
     ]);
+  });
+
+  it("keeps how evenly a free run covered the quarters, for the Four winds stamp", async () => {
+    // random() = 0.9 deals all eight photos, two from each quarter.
+    setup(MAP, 0.9);
+    const right = Object.fromEntries(CORNERS.map((c) => [c, 0])) as Record<Corner, number>;
+    for (;;) {
+      const truth = await truthOnScreen();
+      fireEvent.click(screen.getByTestId(`fc-${truth}`));
+      right[truth]++;
+      const spread = Math.min(...Object.values(right));
+      // Stored only once every quarter has a right call, and raised as the run evens out.
+      expect(localStorage.getItem(FC_SPREAD_KEY)).toBe(spread === 0 ? null : String(spread));
+      fireEvent.click(within(card()).getByRole("button", { name: "Next photo" }));
+      if (screen.queryByText(/You called every photo/)) break;
+    }
+    expect(right).toEqual({ nw: 2, ne: 2, sw: 2, se: 2 });
+    expect(localStorage.getItem(FC_SPREAD_KEY)).toBe("2");
   });
 
   it("ends the run at the first miss, says so, and deals a new run from the card", async () => {
@@ -266,8 +285,9 @@ describe("FourCorners, today's run", () => {
       "/four-corners",
     );
     expect(kept().calls).toHaveLength(2);
-    // Today's run never touches the free runs' best.
+    // Today's run never touches the free runs' best; its spread is read from the day kept.
     expect(localStorage.getItem(BEST_FOUR_CORNERS_KEY)).toBeNull();
+    expect(localStorage.getItem(FC_SPREAD_KEY)).toBeNull();
 
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
@@ -466,6 +486,7 @@ describe("a friend's Four corners challenge", () => {
     );
     // A challenge's photos may have been seen, so it is played for the friend only.
     expect(localStorage.getItem(BEST_FOUR_CORNERS_KEY)).toBeNull();
+    expect(localStorage.getItem(FC_SPREAD_KEY)).toBeNull();
 
     const box = clipboard();
     fireEvent.click(within(card()).getByRole("button", { name: "Send yours back" }));

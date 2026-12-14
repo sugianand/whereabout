@@ -112,6 +112,16 @@ export function fcResume(
     : [];
 }
 
+/**
+ * A kept day's calls as its run counts them, judged again from the places kept: up to and with
+ * its first miss, never a call kept after one.
+ */
+export function fcDayCounted(day: FcDay): FourCornersResult[] {
+  const judged = fcDayResults(day.calls);
+  const miss = judged.findIndex((r) => !r.correct);
+  return miss === -1 ? judged : judged.slice(0, miss + 1);
+}
+
 /** How a day's run ended: at a miss, by calling every photo dealt, or not yet (null). */
 export function fcDayEnded(
   calls: readonly FcDayCall[],
@@ -127,12 +137,10 @@ export function fcDayEnded(
  * its first miss, so any calls kept after one are not counted.
  */
 export function fcDayRun(day: FcDay): DailyRun {
-  const judged = fcDayResults(day.calls);
-  const miss = judged.findIndex((r) => !r.correct);
-  const results = miss === -1 ? judged : judged.slice(0, miss + 1);
+  const results = fcDayCounted(day);
   const { streak, atlasRight, atlasPlayed } = fourCornersTotals(results);
   const ended =
-    miss !== -1
+    results.length > 0 && !results.at(-1)!.correct
       ? "miss"
       : day.dealt !== undefined && day.calls.length >= day.dealt
         ? "cleared"

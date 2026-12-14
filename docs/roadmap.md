@@ -1547,8 +1547,12 @@ no accounts.
   Atlas counted only on the photos it pinned; `CornersTally` on the card once the run ends, a dash
   for a quarter with no photos. Unit tests for the tally; component tests for the cells and the
   card; e2e on desktop and phone checks the sums, the map layout and the card's fit)
-- [ ] Web: Four corners stamp for a run that calls all four quarters right at least twice each
-  (unit and component tests)
+- [x] Web: Four corners stamp: Four winds for one run that calls every quarter of the globe right
+  at least twice, so a run dealt mostly from one quarter doesn't earn it (`cornerSpread`: the
+  fewest right calls any one quarter got; free and near-the-cross runs keep their best under
+  `FC_SPREAD_KEY` after every right call, today's runs are judged again from the days kept, and a
+  practice run or a friend's challenge never counts; `FOUR_CORNERS_SPREAD_STAMP`. Unit tests for
+  the spread, the stamp and its sources; component tests for a free run, today's and a challenge)
 
 ## Beyond
 

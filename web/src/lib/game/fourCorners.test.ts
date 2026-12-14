@@ -12,6 +12,7 @@ import {
   CORNER_MARGIN_DEG,
   CORNER_SLIP_DEG,
   cornerOf,
+  cornerSpread,
   cornerTally,
   isCornerSlip,
   dealFourCorners,
@@ -304,6 +305,32 @@ describe("cornerTally", () => {
     expect(Object.keys(tally)).toEqual([...CORNERS]);
     for (const c of CORNERS)
       expect(tally[c]).toEqual({ photos: 0, you: 0, atlas: 0, atlasPlayed: 0 });
+  });
+});
+
+describe("cornerSpread", () => {
+  const right = (id: string, lat: number, lng: number) =>
+    judgeFourCorners(id, cornerOf({ lat, lng }), { lat, lng, atlas: null });
+
+  it("is the fewest right calls any one quarter got", () => {
+    const quarters = [
+      right("a", 10, -10),
+      right("b", 10, 10),
+      right("c", -10, -10),
+      right("d", -10, 10),
+    ];
+    expect(cornerSpread(quarters)).toBe(1);
+    expect(cornerSpread([...quarters, right("e", 50, 50), right("f", 50, -50)])).toBe(1);
+    expect(cornerSpread([...quarters, ...quarters])).toBe(2);
+  });
+
+  it("is 0 while a quarter has no right call, and a miss adds nothing", () => {
+    expect(cornerSpread([])).toBe(0);
+    const three = [right("a", 10, -10), right("b", 10, 10), right("c", -10, -10)];
+    expect(cornerSpread(three)).toBe(0);
+    // The south-east photo called north-east: filed under no quarter's right calls.
+    const miss = judgeFourCorners("d", "ne", { lat: -10, lng: 10, atlas: null });
+    expect(cornerSpread([...three, miss])).toBe(0);
   });
 });
 

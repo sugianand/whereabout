@@ -22,6 +22,11 @@ export const BEST_FOUR_CORNERS_KEY = "whereabout:four-corners-best";
 /** Near the cross's best, kept apart from the free runs': a harder deal is its own record. */
 export const BEST_FC_CROSS_KEY = "whereabout:four-corners-cross-best";
 /**
+ * The best `cornerSpread` of any free or near-the-cross run, kept with `rememberFourCorners` like
+ * a best, for the Four winds stamp.
+ */
+export const FC_SPREAD_KEY = "whereabout:four-corners-spread";
+/**
  * Near the cross deals only photos closer than this, in degrees, to the equator or to Greenwich:
  * the tropics and the band from Britain down to Ghana, where one of the two lines is hard to tell.
  */
@@ -369,6 +374,15 @@ export function cornerTally(results: readonly FourCornersResult[]): Record<Corne
     }
   }
   return tally;
+}
+
+/**
+ * How evenly a run's right calls cover the globe: the fewest any one quarter got, by the quarter
+ * each photo was taken in. 2 means every quarter was called right at least twice; a miss adds
+ * nothing.
+ */
+export function cornerSpread(results: readonly FourCornersResult[]): number {
+  return Math.min(...CORNERS.map((c) => results.filter((r) => r.correct && r.truth === c).length));
 }
 
 function storage(): Storage | null {

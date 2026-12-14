@@ -47,8 +47,10 @@ import {
   linesMissed,
   linesPassed,
   BEST_FC_CROSS_KEY,
+  FC_SPREAD_KEY,
   BEST_FOUR_CORNERS_KEY,
   CROSS_NEAR_DEG,
+  cornerSpread,
   cornerTally,
   crossMap,
   loadBestFourCorners,
@@ -355,6 +357,8 @@ export default function FourCorners({
         // Kept after every right call, so leaving mid-run keeps how far it got. Never a friend's
         // challenge: its photos may have been seen before, so it is played for the friend only.
         setBest(rememberFourCorners(fourCornersTotals(after.results).streak, bestKey));
+        // Free and near-the-cross runs share one spread for Four winds, kept the same way.
+        rememberFourCorners(cornerSpread(after.results), FC_SPREAD_KEY);
       }
       dispatch(action);
     },

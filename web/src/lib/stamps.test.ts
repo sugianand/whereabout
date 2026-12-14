@@ -63,7 +63,7 @@ import { keepSeaCall, seaSenseTotals, type SeaTally } from "@/lib/game/seaSense"
 import { BEST_EQUATOR_KEY, judgeEquator } from "@/lib/game/equator";
 import { rememberEquatorDay, type EquatorDayCall } from "@/lib/game/equatorDaily";
 import { BEST_EAST_WEST_KEY, judgeEastWest } from "@/lib/game/eastWest";
-import { BEST_FOUR_CORNERS_KEY, judgeFourCorners } from "@/lib/game/fourCorners";
+import { BEST_FOUR_CORNERS_KEY, FC_SPREAD_KEY, judgeFourCorners } from "@/lib/game/fourCorners";
 import { keepQuarterCall } from "@/lib/game/quarterSense";
 import { rememberFcDay, type FcDayCall } from "@/lib/game/fcDaily";
 import { BEST_HEMISPHERE_KEY, judgeHemisphere } from "@/lib/game/hemisphere";
@@ -130,6 +130,7 @@ import {
   EAST_WEST_RUN_STAMP,
   loadFourCornersSources,
   FOUR_CORNERS_RUN_STAMP,
+  FOUR_CORNERS_SPREAD_STAMP,
   FOUR_CORNERS_STAMP_CALLS,
   EAST_WEST_STAMP_CALLS,
   HEMI_STAMP_CALLS,
@@ -259,6 +260,7 @@ describe("readStamps", () => {
       "ew-meridian-walker",
       "ew-chronometer",
       "fc-compass-rose",
+      "fc-four-winds",
       "fc-astrolabe",
     ]);
     expect(stamps.every((s) => !s.earned)).toBe(true);
@@ -2810,13 +2812,21 @@ describe("Four corners stamps", () => {
     atlasRight: atlas,
     rightWhereAtlas: you,
   });
-  const fourCorners = (bestRun: number, calls: LatTally = latSenseTotals([])) =>
-    sources({ fourCorners: { bestRun, calls } });
+  const fourCorners = (bestRun: number, calls: LatTally = latSenseTotals([]), bestSpread = 0) =>
+    sources({ fourCorners: { bestRun, bestSpread, calls } });
 
   it("lists both under Four corners, none earned in a fresh browser", () => {
     const stamps = readStamps(sources()).filter((s) => s.group === "fourCorners");
-    expect(stamps.map((s) => s.id)).toEqual(["fc-compass-rose", "fc-astrolabe"]);
+    expect(stamps.map((s) => s.id)).toEqual(["fc-compass-rose", "fc-four-winds", "fc-astrolabe"]);
     expect(stamps[1]).toMatchObject({
+      earned: false,
+      progress: {
+        have: 0,
+        need: FOUR_CORNERS_SPREAD_STAMP,
+        unit: ["right call in every quarter", "right calls in every quarter"],
+      },
+    });
+    expect(stamps[2]).toMatchObject({
       earned: false,
       progress: {
         have: 0,
@@ -2844,6 +2854,21 @@ describe("Four corners stamps", () => {
     );
     expect(byId(readStamps(fourCorners(30)), "fc-compass-rose").progress?.have).toBe(
       FOUR_CORNERS_RUN_STAMP,
+    );
+  });
+
+  it("earns Four winds once one run calls every quarter right twice, and counts no further", () => {
+    const once = byId(readStamps(fourCorners(12, undefined, 1)), "fc-four-winds");
+    expect(once.earned).toBe(false);
+    expect(toGo(once.progress!)).toBe("1 right call in every quarter to go");
+    // A long run in one quarter is not a spread.
+    expect(byId(readStamps(fourCorners(30)), "fc-four-winds").earned).toBe(false);
+    expect(
+      byId(readStamps(fourCorners(8, undefined, FOUR_CORNERS_SPREAD_STAMP)), "fc-four-winds")
+        .earned,
+    ).toBe(true);
+    expect(byId(readStamps(fourCorners(20, undefined, 5)), "fc-four-winds").progress?.have).toBe(
+      FOUR_CORNERS_SPREAD_STAMP,
     );
   });
 
@@ -2884,7 +2909,11 @@ describe("loadFourCornersSources", () => {
   });
 
   it("is empty in a fresh browser, and reads the free runs' best", () => {
-    expect(loadFourCornersSources()).toEqual({ bestRun: 0, calls: latSenseTotals([]) });
+    expect(loadFourCornersSources()).toEqual({
+      bestRun: 0,
+      bestSpread: 0,
+      calls: latSenseTotals([]),
+    });
     localStorage.setItem(BEST_FOUR_CORNERS_KEY, "5");
     expect(loadFourCornersSources().bestRun).toBe(5);
   });
@@ -2926,6 +2955,25 @@ describe("loadFourCornersSources", () => {
       call(6, "se"),
     ]);
     expect(loadFourCornersSources().bestRun).toBe(6);
+  });
+
+  it("takes the best spread of the free runs' and today's, never a call after a day's miss", () => {
+    localStorage.setItem(FC_SPREAD_KEY, "1");
+    expect(loadFourCornersSources().bestSpread).toBe(1);
+    // New York, Tokyo, Santiago and Sydney, each called right twice.
+    const places = [
+      { lat: 40.7, lng: -74, picked: "nw" },
+      { lat: 35.7, lng: 139.7, picked: "ne" },
+      { lat: -33.4, lng: -70.7, picked: "sw" },
+      { lat: -33.9, lng: 151.2, picked: "se" },
+    ] as const;
+    const twice = [...places, ...places].map((p, i) => ({ ...call(i, p.picked), ...p }));
+    rememberFcDay(TODAY, twice);
+    expect(loadFourCornersSources().bestSpread).toBe(2);
+    // The same calls kept after a miss on the first photo count for nothing.
+    localStorage.clear();
+    rememberFcDay(TODAY, [call(99, "se"), ...twice]);
+    expect(loadFourCornersSources().bestSpread).toBe(0);
   });
 
   it("judges a kept day again from its places, not the quarter it says was right", () => {
