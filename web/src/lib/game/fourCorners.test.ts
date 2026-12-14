@@ -6,6 +6,8 @@ import {
   BEST_FOUR_CORNERS_KEY,
   CROSS_NEAR_DEG,
   crossMap,
+  dealFcPractice,
+  FC_PRACTICE_PHOTOS,
   CORNERS,
   CORNER_MARGIN_DEG,
   CORNER_SLIP_DEG,
@@ -319,5 +321,46 @@ describe("near the cross", () => {
     expect(loadBestFourCorners()).toBe(0);
     expect(rememberFourCorners(1)).toBe(1);
     expect(loadBestFourCorners(BEST_FC_CROSS_KEY)).toBe(3);
+  });
+});
+
+describe("dealFcPractice", () => {
+  const at = { nw: [30, -30], ne: [30, 30], sw: [-30, -30], se: [-30, 30] } as const;
+  const map = Object.fromEntries(
+    CORNERS.flatMap((c) =>
+      Array.from({ length: 20 }, (_, i) => [
+        `${c}${i}`,
+        { lat: at[c][0] + Math.sign(at[c][0]) * i, lng: at[c][1], atlas: null },
+      ]),
+    ),
+  );
+
+  it("deals up to ten different photos, pure in the seed", () => {
+    const run = dealFcPractice(map, "sw", 7);
+    expect(run).toHaveLength(FC_PRACTICE_PHOTOS);
+    expect(new Set(run).size).toBe(run.length);
+    expect(dealFcPractice(map, "sw", 7)).toEqual(run);
+  });
+
+  it("leans to the quarter practised, though every other quarter still turns up", () => {
+    const seen: Record<string, number> = { nw: 0, ne: 0, sw: 0, se: 0 };
+    for (let seed = 0; seed < 200; seed++) {
+      for (const id of dealFcPractice(map, "sw", seed)) seen[id.slice(0, 2)] += 1;
+    }
+    const total = Object.values(seen).reduce((a, b) => a + b, 0);
+    expect(seen.sw / total).toBeGreaterThan(0.42);
+    expect(seen.sw / total).toBeLessThan(0.58);
+    for (const c of ["nw", "ne", "se"]) expect(seen[c] / total).toBeGreaterThan(0.1);
+  });
+
+  it("stops when the die lands on an empty quarter, and deals nothing without all four", () => {
+    const small = Object.fromEntries(
+      CORNERS.map((c) => [c, { lat: at[c][0], lng: at[c][1], atlas: null }]),
+    );
+    for (let seed = 0; seed < 20; seed++) {
+      expect(dealFcPractice(small, "ne", seed).length).toBeLessThanOrEqual(4);
+    }
+    const three = Object.fromEntries(Object.entries(small).filter(([id]) => id !== "se"));
+    expect(dealFcPractice(three, "ne", 1)).toEqual([]);
   });
 });

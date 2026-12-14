@@ -12,8 +12,10 @@ import {
   quarterCallLog,
   quarterMisses,
   quarterMissesLine,
+  quarterPracticeCorner,
   quarterSenseQuarters,
   quarterSenseVerdict,
+  quarterWords,
   type QuarterCallLog,
 } from "./quarterSense";
 
@@ -128,5 +130,27 @@ describe("reading the calls", () => {
       "On the same photos you put 1 right to Atlas's 1: level with Atlas.",
     );
     expect(quarterSenseVerdict(latSenseTotals([call(0, 0, null)]))).toBeNull();
+  });
+});
+
+describe("the quarter to practise", () => {
+  it("is the quarter whose photos you miss most, and none before a miss", () => {
+    expect(quarterPracticeCorner([])).toBeNull();
+    expect(quarterPracticeCorner([call(0, 0, null), call(3, 3, null)])).toBeNull();
+    expect(
+      quarterPracticeCorner([call(2, 0, null), call(2, 3, null), call(1, 0, null), call(1, 1, 1)]),
+    ).toBe("sw");
+  });
+
+  it("ties to the quarter you get right least often, then the first on the map", () => {
+    // One miss each; south-east's is its only call, north-east's is one of two.
+    expect(quarterPracticeCorner([call(1, 0, null), call(1, 1, null), call(3, 2, null)])).toBe(
+      "se",
+    );
+    expect(quarterPracticeCorner([call(3, 2, null), call(1, 0, null)])).toBe("ne");
+  });
+
+  it("names the quarter in a sentence", () => {
+    expect(quarterWords("sw")).toBe("photos from the south-west");
   });
 });

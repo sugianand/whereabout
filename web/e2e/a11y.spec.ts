@@ -79,6 +79,7 @@ const FIRST_SCREENS = [
   "./four-corners",
   "./four-corners/daily",
   "./four-corners/near-the-cross",
+  "./four-corners/practice",
   "./east-or-west/near-greenwich",
   "./east-or-west/practice",
   "./bullseye/daily",

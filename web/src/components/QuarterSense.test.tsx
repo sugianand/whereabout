@@ -58,4 +58,19 @@ describe("Your sense of the quarters", () => {
     expect(screen.getAllByTestId("quarter-sense-quarter")).toHaveLength(1);
     expect(screen.queryByTestId("quarter-sense-misses")).toBeNull();
   });
+
+  it("offers a practice run of the quarter you miss most, and none without a miss", async () => {
+    keep([call(3, 1, null), call(0, 0, 0)]);
+    const { unmount } = render(<QuarterSense />);
+    const link = await screen.findByRole("link", { name: "Practise the quarter you miss" });
+    expect(link).toHaveAttribute("href", "/four-corners/practice");
+    expect(link).toHaveAccessibleDescription(
+      "A run of mostly photos from the south-east: the quarter you miss most.",
+    );
+    unmount();
+    keep([call(0, 0, 0)]);
+    render(<QuarterSense />);
+    await screen.findByRole("heading", { level: 2, name: "Your sense of the quarters" });
+    expect(screen.queryByRole("link", { name: "Practise the quarter you miss" })).toBeNull();
+  });
 });

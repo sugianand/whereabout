@@ -37,6 +37,7 @@ import {
 import {
   CORNERS,
   CORNER_NAME,
+  dealFcPractice,
   dealFourCorners,
   fourCornersOver,
   fourCornersReducer,
@@ -57,7 +58,12 @@ import {
   worldSquarePos,
 } from "@/lib/game/fourCorners";
 import { formatLongitude } from "@/lib/game/lineUp";
-import { keepQuarterCall } from "@/lib/game/quarterSense";
+import {
+  keepQuarterCall,
+  loadQuarterCalls,
+  quarterPracticeCorner,
+  quarterWords,
+} from "@/lib/game/quarterSense";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 import { sendShare, type ShareOutcome } from "@/lib/share";
 
@@ -84,6 +90,11 @@ type FourCornersProps = {
    * Greenwich, where one of the two lines is hard to tell, with a best of their own.
    */
   nearCross?: boolean;
+  /**
+   * A practice run (src/lib/game/quarterSense.ts): photos weighted to the quarter you miss most,
+   * dealt from the calls this browser keeps. It never counts as a best and sends no challenge.
+   */
+  practice?: boolean;
   /** For tests: the clock that picks today's run. */
   now?: () => Date;
 };
@@ -174,6 +185,7 @@ export default function FourCorners({
   random,
   daily = false,
   nearCross = false,
+  practice = false,
   now,
 }: FourCornersProps) {
   // The deck this page deals from: the whole catalog, or near the cross only the photos close to it.
@@ -195,6 +207,8 @@ export default function FourCorners({
   const [challenge, setChallenge] = useState<FcChallenge | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [seed, setSeed] = useState(0);
+  // A practice run's quarter, as it was dealt; null when there was nothing to practise yet.
+  const [practising, setPractising] = useState<Corner | null>(null);
 
   /** Deal a run; `fromLink` takes up a challenge the address carries, as the page opens. */
   const start = useCallback(
@@ -210,6 +224,14 @@ export default function FourCorners({
           return;
         }
         dispatch({ type: "start", order, from: fcDayResults(kept) });
+        return;
+      }
+      if (practice) {
+        // Dealt from what this browser keeps now, so a run after a practice one follows it.
+        const corner = quarterPracticeCorner(loadQuarterCalls());
+        setPractising(corner);
+        const dealt = Math.floor((random ?? Math.random)() * 2 ** 32);
+        dispatch({ type: "start", order: corner ? dealFcPractice(corners, corner, dealt) : [] });
         return;
       }
       const stored = loadBestFourCorners(bestKey);
@@ -233,7 +255,7 @@ export default function FourCorners({
       setSeed(dealt);
       dispatch({ type: "start", order: dealFourCorners(corners, dealt) });
     },
-    [corners, random, daily, now, bestKey],
+    [corners, random, daily, practice, now, bestKey],
   );
 
   // The run is dealt in the browser after hydration, never at build time.
@@ -304,14 +326,19 @@ export default function FourCorners({
             after.order.length,
           );
         }
-      } else if (!challenge && after.phase === "answered" && after.results.at(-1)!.correct) {
+      } else if (
+        !challenge &&
+        !practice &&
+        after.phase === "answered" &&
+        after.results.at(-1)!.correct
+      ) {
         // Kept after every right call, so leaving mid-run keeps how far it got. Never a friend's
         // challenge: its photos may have been seen before, so it is played for the friend only.
         setBest(rememberFourCorners(fourCornersTotals(after.results).streak, bestKey));
       }
       dispatch(action);
     },
-    [state, record, corners, day, bestKey, challenge],
+    [state, record, corners, day, bestKey, challenge, practice],
   );
 
   // 1 to 4 make the call from the keyboard.
@@ -339,11 +366,17 @@ export default function FourCorners({
       <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-6 py-16">
         <p className="text-sm text-gold">Four corners</p>
         <h1 className="mt-2 font-sign text-5xl font-extrabold leading-none tracking-tight">
-          {none ? "No photos to play yet" : "You called every photo"}
+          {none
+            ? practice && !practising
+              ? "Nothing to practise yet"
+              : "No photos to play yet"
+            : "You called every photo"}
         </h1>
         <p className="mt-4 text-lg text-chalk-dim">
           {none
-            ? "Four corners needs photos from every quarter of the globe to deal a run."
+            ? practice && !practising
+              ? "A practice run is dealt from the quarter you miss most. Miss a call in Four corners first."
+              : "Four corners needs photos from every quarter of the globe to deal a run."
             : `${inARow(streak)}, every photo the run could deal.`}
         </p>
         {challenge && !none && (
@@ -361,10 +394,21 @@ export default function FourCorners({
               {challenge ? "Start a fresh run" : "Play again"}
             </button>
           )}
-          {!none && <ChallengeButton seed={seed} results={state.results} answering={challenge} />}
-          <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
-            Back to the main game
-          </Link>
+          {!none && !practice && (
+            <ChallengeButton seed={seed} results={state.results} answering={challenge} />
+          )}
+          {practice ? (
+            <Link
+              href="/four-corners"
+              className="text-chalk-dim underline underline-offset-2 hover:text-chalk"
+            >
+              Play Four corners
+            </Link>
+          ) : (
+            <Link href="/" className="text-chalk-dim underline underline-offset-2 hover:text-chalk">
+              Back to the main game
+            </Link>
+          )}
         </div>
       </main>
     );
@@ -380,7 +424,7 @@ export default function FourCorners({
       className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "picking"}
     >
-      <h1 className="sr-only">{`Whereabout: Four corners, streak ${totals.streak}`}</h1>
+      <h1 className="sr-only">{`Whereabout: Four corners${practice ? ", practice" : ""}, streak ${totals.streak}`}</h1>
 
       <header className="flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6">
         <div className="min-w-0">
@@ -395,12 +439,14 @@ export default function FourCorners({
               ? `Four corners, today's run (${day}): which quarter of the globe?`
               : challenge
                 ? `A friend's challenge: ${inARow(challenge.streak)} to beat.`
-                : nearCross
-                  ? `Four corners near the cross: every photo is within ${CROSS_NEAR_DEG}° of the equator or Greenwich.`
-                  : "Four corners: which quarter of the globe was it taken in?"}
+                : practice && practising
+                  ? `Four corners, practice: mostly ${quarterWords(practising)}, the quarter you miss most. It never counts as a best.`
+                  : nearCross
+                    ? `Four corners near the cross: every photo is within ${CROSS_NEAR_DEG}° of the equator or Greenwich.`
+                    : "Four corners: which quarter of the globe was it taken in?"}
           </p>
           <span className="mt-0.5 flex flex-wrap gap-x-3 text-sm">
-            {(daily || nearCross
+            {(daily || nearCross || practice
               ? [["/four-corners", "Free runs"]]
               : [
                   ["/four-corners/daily", "Today's run"],
@@ -425,7 +471,7 @@ export default function FourCorners({
             <dd className="font-sign tabular text-3xl font-bold leading-none" aria-live="polite">
               {totals.streak}
             </dd>
-            {!daily && (
+            {!daily && !practice && (
               <div className="mt-1 flex justify-end gap-1.5 text-sm text-chalk-dim">
                 <dt>Best</dt>
                 <dd className="tabular">{best}</dd>
@@ -483,8 +529,8 @@ export default function FourCorners({
             streak={totals.streak}
             atlasTally={[totals.atlasRight, totals.atlasPlayed]}
             over={over}
-            best={best}
-            newBest={!challenge && over && totals.streak > bestBeforeRun}
+            best={practice ? 0 : best}
+            newBest={!challenge && !practice && over && totals.streak > bestBeforeRun}
             friend={
               challenge
                 ? {
@@ -494,7 +540,7 @@ export default function FourCorners({
                 : null
             }
             challenge={
-              over && !day ? (
+              over && !day && !practice ? (
                 <ChallengeButton seed={seed} results={results} answering={challenge} />
               ) : null
             }

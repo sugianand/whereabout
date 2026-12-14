@@ -8,12 +8,13 @@ import {
   BEST_FOUR_CORNERS_KEY,
   CORNERS,
   cornerOf,
+  dealFcPractice,
   dealFourCorners,
   judgeFourCorners,
   type Corner,
   type FourCornersMap,
 } from "@/lib/game/fourCorners";
-import { loadQuarterCalls } from "@/lib/game/quarterSense";
+import { QUARTER_CALLS_KEY, loadQuarterCalls } from "@/lib/game/quarterSense";
 import type { CatalogPhoto } from "@/lib/game/types";
 import { gameFor } from "@/test/deck";
 
@@ -511,5 +512,60 @@ describe("a friend's Four corners challenge", () => {
     const truth = await truthOnScreen();
     fireEvent.click(screen.getByTestId(`fc-${wrong(truth)}`));
     expect(within(card()).queryByRole("button", { name: "Challenge a friend" })).toBeNull();
+  });
+});
+
+describe("Four corners practice", () => {
+  const practise = () => {
+    const game = gameFor(RECORDS);
+    render(
+      <FourCorners
+        deck={game.deck}
+        corners={MAP}
+        loadRecords={game.loadRecords}
+        random={() => 0}
+        practice
+      />,
+    );
+  };
+
+  it("asks for a miss first when there is nothing to practise", async () => {
+    practise();
+    expect(await screen.findByText("Nothing to practise yet")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Play Four corners" })).toHaveAttribute(
+      "href",
+      "/four-corners",
+    );
+  });
+
+  it("deals the quarter you miss, never sets a best and sends no challenge", async () => {
+    // Two south-western photos called wrong: the south-west is the quarter to practise.
+    localStorage.setItem(
+      QUARTER_CALLS_KEY,
+      JSON.stringify([
+        { truth: 2, pick: 0, atlas: 2 },
+        { truth: 2, pick: 3, atlas: null },
+        { truth: 1, pick: 0, atlas: 1 },
+      ]),
+    );
+    practise();
+    expect(
+      await screen.findByText(
+        "Four corners, practice: mostly photos from the south-west, the quarter you miss most. It never counts as a best.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText("Best")).toBeNull();
+    expect(screen.getByRole("link", { name: "Free runs" })).toHaveAttribute(
+      "href",
+      "/four-corners",
+    );
+    const truth = await truthOnScreen();
+    expect(photoId()).toBe(dealFcPractice(MAP, "sw", 0)[0]);
+    fireEvent.click(screen.getByTestId(`fc-${wrong(truth)}`));
+    expect(card()).toHaveTextContent("Run over: 0 in a row.");
+    expect(within(card()).queryByRole("button", { name: /Challenge a friend/ })).toBeNull();
+    expect(localStorage.getItem(BEST_FOUR_CORNERS_KEY)).toBeNull();
+    // The call still feeds Your sense of the quarters.
+    expect(loadQuarterCalls()).toHaveLength(4);
   });
 });

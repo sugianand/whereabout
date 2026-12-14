@@ -13,7 +13,13 @@
  * same way.
  */
 
-import { CORNERS, linesCrossed, type Corner, type FourCornersResult } from "./fourCorners";
+import {
+  CORNER_NAME,
+  CORNERS,
+  linesCrossed,
+  type Corner,
+  type FourCornersResult,
+} from "./fourCorners";
 import { latSenseTotals, type LatTally } from "./latSense";
 
 export const QUARTER_CALLS_KEY = "whereabout:quarter-calls";
@@ -163,3 +169,23 @@ export function quarterMissesLine(m: QuarterMisses): string | null {
   if (m.meridian > m.equator) return `${head}: the meridian trips you most.`;
   return `${head}: neither line more than the other.`;
 }
+
+/**
+ * The quarter to practise, or null before any miss: the quarter whose photos you miss most, ties to
+ * the one you get right least often, then the first in `CORNERS` order.
+ */
+export function quarterPracticeCorner(log: readonly QuarterCallLog[]): Corner | null {
+  const missed = (i: number) => log.filter((c) => c.truth === i && c.pick !== i).length;
+  const rate = (i: number) => {
+    const of = log.filter((c) => c.truth === i);
+    return of.length === 0 ? 1 : of.filter((c) => c.pick === i).length / of.length;
+  };
+  const [first] = [0, 1, 2, 3]
+    .filter((i) => missed(i) > 0)
+    .sort((a, b) => missed(b) - missed(a) || rate(a) - rate(b) || a - b);
+  return first === undefined ? null : CORNERS[first];
+}
+
+/** A quarter in a sentence: "photos from the south-west". */
+export const quarterWords = (corner: Corner) =>
+  `photos from the ${CORNER_NAME[corner].toLowerCase()}`;

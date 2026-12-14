@@ -9,8 +9,10 @@ import {
   loadQuarterCalls,
   quarterMisses,
   quarterMissesLine,
+  quarterPracticeCorner,
   quarterSenseQuarters,
   quarterSenseVerdict,
+  quarterWords,
   type QuarterCallLog,
 } from "@/lib/game/quarterSense";
 
@@ -46,6 +48,7 @@ export default function QuarterSense() {
   const totals = latSenseTotals(log);
   const verdict = quarterSenseVerdict(totals);
   const misses = quarterMissesLine(quarterMisses(log));
+  const practice = quarterPracticeCorner(log);
 
   return (
     <section className="mt-12" aria-labelledby="quarter-sense-heading" data-testid="quarter-sense">
@@ -110,6 +113,20 @@ export default function QuarterSense() {
         </p>
       )}
       <div className="mt-4 flex flex-wrap items-start gap-3">
+        {practice && (
+          <span className="flex max-w-md flex-col gap-1">
+            <Link
+              href="/four-corners/practice"
+              className="self-start rounded-full bg-gold px-4 py-2 font-semibold text-ocean-deep transition hover:brightness-110"
+              aria-describedby="quarter-practice-line"
+            >
+              Practise the quarter you miss
+            </Link>
+            <span id="quarter-practice-line" className="text-sm text-chalk-dim">
+              {`A run of mostly ${quarterWords(practice)}: the quarter you miss most.`}
+            </span>
+          </span>
+        )}
         <Link href="/four-corners" className={LINK}>
           Play Four corners
         </Link>

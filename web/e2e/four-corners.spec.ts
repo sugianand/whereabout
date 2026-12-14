@@ -312,3 +312,42 @@ test("a Four corners run challenges a friend, who plays the same photos and sees
   expect(await page.evaluate(() => localStorage.getItem("whereabout:four-corners-best"))).toBe("1");
   expect(errors).toEqual([]);
 });
+
+test("Your map's practice link deals a run weighted to the quarter you miss, with no best", async ({
+  page,
+}) => {
+  // Two south-western photos called wrong: the south-west is the quarter to practise.
+  await page.addInitScript(() => {
+    if (localStorage.getItem("whereabout:quarter-calls")) return;
+    localStorage.setItem(
+      "whereabout:quarter-calls",
+      JSON.stringify([
+        { truth: 2, pick: 0, atlas: 2 },
+        { truth: 2, pick: 3, atlas: null },
+      ]),
+    );
+  });
+  await page.goto("./map");
+  await page
+    .getByTestId("quarter-sense")
+    .getByRole("link", { name: "Practise the quarter you miss" })
+    .click();
+  await expect(
+    page.getByText("Four corners, practice: mostly photos from the south-west"),
+  ).toBeVisible();
+  await expect(page.getByText("Best", { exact: true })).toBeHidden();
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  const truth = await cornerOnScreen(page);
+  await page.getByTestId(`fc-${wrong(truth)}`).click();
+  await expect(card).toContainText("Run over: 0 in a row.");
+  await expect(card.getByRole("button", { name: /Challenge a friend/ })).toHaveCount(0);
+  const { width, height } = page.viewportSize()!;
+  const box = (await card.boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(height + 1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    width,
+  );
+  expect(
+    await page.evaluate(() => localStorage.getItem("whereabout:four-corners-best")),
+  ).toBeNull();
+});

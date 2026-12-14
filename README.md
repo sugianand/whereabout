@@ -538,6 +538,10 @@ never a place or a quarter. A link from near the cross deals from near the cross
 friend sees what you called on each photo once they have called it (on your miss, only that it was
 wrong), plays on past it, and can *Send yours back* with a head-to-head picture; a challenge never
 counts as a best.
+Once you have missed a call, *Practise the quarter you miss* (at `/four-corners/practice`, from Your
+map) deals a run of up to 10 photos, each from the quarter whose photos you miss most half the time
+and from each other quarter a sixth of the time, so always calling it is a coin toss at best. A
+practice run never counts as a best or sends a challenge, and its calls still feed Your map.
 **Photo by photo** (at `/photo-by-photo`, in the Games menu) deals five countries, each with up to
 four of its photos and four names from its continent. The first photo is out; name the country (tap
 or 1 to 4) for 4 points, or show another (*Another photo* or N) for one point less each time, down

@@ -1534,9 +1534,10 @@ no accounts.
   free, near the cross or today's; a friend's challenge too; level is not ahead. The group's intro
   links to Your map. Unit tests for the wait, the earn, level and behind and the sources; component
   test for the stamp and the link)
-- [ ] Web: practise the quarter you miss in Four corners: a short run weighted to the quarter your
-  calls miss most, from your sense of the quarters, linked from Your map (unit, component and e2e
-  tests on desktop and phone; axe on the page)
+- [x] Web: practise the quarter you miss in Four corners: a short run weighted to the quarter your
+  calls miss most, from your sense of the quarters, linked from Your map (`/four-corners/practice`:
+  up to `FC_PRACTICE_PHOTOS` photos, half from that quarter and a sixth from each other; never a
+  best or a challenge. Unit, component and e2e tests on desktop and phone; axe on the page)
 - [ ] Web: Four corners' answer on a miss names the line you crossed: the equator, Greenwich or
   both, and how far the photo sat from it, so a near-the-line miss reads differently from a wild one
   (unit and component tests)

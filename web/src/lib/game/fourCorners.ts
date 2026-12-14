@@ -181,6 +181,46 @@ export function dealFourCorners(map: FourCornersMap, seed: number): string[] {
   }
 }
 
+/** The photos a practice run deals at most, and the chance each is from the quarter you miss. */
+export const FC_PRACTICE_PHOTOS = 10;
+export const FC_PRACTICE_WEIGHT = 0.5;
+
+/**
+ * A practice run for `seed`, weighted to `corner`: each photo's quarter is drawn by a die that
+ * lands on `corner` half the time and on each other quarter a sixth of the time, from that
+ * quarter's shuffled pile, up to `FC_PRACTICE_PHOTOS` photos or until the die lands on an empty
+ * pile. The other quarters still turn up, so always calling `corner` is a coin toss at best. Pure
+ * in the seed; empty when any quarter has no photos.
+ */
+export function dealFcPractice(map: FourCornersMap, corner: Corner, seed: number): string[] {
+  const ids = Object.keys(map).sort();
+  const piles = CORNERS.map((c, i) =>
+    seededShuffle(
+      ids.filter((id) => cornerOf(map[id]) === c),
+      (seed + i * 0x9e3779b9) >>> 0,
+    ),
+  );
+  if (piles.some((p) => p.length === 0)) return [];
+  const mine = CORNERS.indexOf(corner);
+  const others = [0, 1, 2, 3].filter((i) => i !== mine);
+  const die = mulberry32((seed ^ 0x5bd1e995) >>> 0);
+  const out: string[] = [];
+  while (out.length < FC_PRACTICE_PHOTOS) {
+    const roll = die();
+    const pile =
+      roll < FC_PRACTICE_WEIGHT
+        ? piles[mine]
+        : piles[
+            others[
+              Math.min(2, Math.floor(((roll - FC_PRACTICE_WEIGHT) / (1 - FC_PRACTICE_WEIGHT)) * 3))
+            ]
+          ];
+    if (pile.length === 0) break;
+    out.push(pile.shift()!);
+  }
+  return out;
+}
+
 /** One photo as it was called. */
 export interface FourCornersResult {
   id: string;
