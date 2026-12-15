@@ -134,6 +134,39 @@ for (const colorScheme of ["dark", "light"] as const) {
       });
     }
 
+    test("a day and a week Atlas took, and a weak spot on Your map, pass axe", async ({ page }) => {
+      await page.clock.setFixedTime(new Date("2026-12-22T12:00:00Z"));
+      // Atlas ahead on every mark: both days' compass sets, and rounds far off in one continent.
+      await page.addInitScript(() => {
+        const keep = (game: string, calls: unknown[]) => {
+          const run = { calls, dealt: 40 };
+          const days = { "2026-12-21": run, "2026-12-22": run };
+          localStorage.setItem(`whereabout:${game}-daily`, JSON.stringify(days));
+        };
+        keep("hemisphere", [{ id: "h", picked: "north", lat: -33, atlasLat: -30 }]);
+        keep("east-west", [{ id: "w", picked: "east", lng: -74, atlasLng: -70 }]);
+        keep("four-corners", [
+          { id: "c", picked: "se", lat: 40.7, lng: -74, atlas: { lat: 41, lng: -70 } },
+        ]);
+        const round = (i: number, country: string, km: number) => ({
+          ...{ id: `seed${i}`, lng: 0, lat: 0, place: `Seeded place ${i}` },
+          ...{ country, km, score: 3000, day: "2026-12-01" },
+        });
+        const rounds = [0, 1, 2, 3, 4].flatMap((i) => [
+          round(i, "FR", 50),
+          round(i + 5, "AU", 4000),
+        ]);
+        localStorage.setItem("whereabout:played", JSON.stringify(rounds));
+      });
+      await page.goto("./today");
+      await expect(page.getByTestId("atlas-day-call")).toHaveText("Atlas took the day, 3–0.");
+      await expect(page.getByTestId("compass-week-2026-12-21")).toHaveText("MonAtlas");
+      await expectAccessible(page, "Today, taken by Atlas");
+      await page.goto("./map");
+      await expect(page.getByText("Your weak spot", { exact: true })).toBeVisible();
+      await expectAccessible(page, "Your map, with a weak spot");
+    });
+
     test("a whole game passes axe: the round, its help, the Games menu, a reveal, the results, then Your map, Your album, Today and Stamps", async ({
       page,
     }) => {

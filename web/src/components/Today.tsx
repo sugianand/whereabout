@@ -103,7 +103,7 @@ function compassTile(game: TodayGame): string {
 
 const WEEK_STYLE: Record<AtlasCall, string> = {
   you: "border-gold bg-gold font-semibold text-ocean-deep",
-  atlas: "border-flare/60 bg-flare/20 text-flare",
+  atlas: "border-flare/60 bg-flare/20 text-chalk",
   level: "border-chalk/40 text-chalk",
 };
 
@@ -237,7 +237,7 @@ const CALL_WORD: Record<AtlasCall, string> = { you: "You", atlas: "Atlas", level
 
 const CALL_STYLE: Record<AtlasCall, string> = {
   you: "bg-gold text-ocean-deep",
-  atlas: "bg-flare/20 text-flare",
+  atlas: "bg-flare/20 text-chalk",
   level: "bg-chalk/10 text-chalk",
 };
 

@@ -99,7 +99,7 @@ export default function ContinentForm({ played, regions }: Props) {
                   {f.continent}
                   {label && (
                     <span
-                      className={`ml-2 rounded-full px-2 py-0.5 text-xs font-semibold ${label === "Your weak spot" ? "bg-flare/20 text-flare" : "bg-sonar/20 text-sonar"}`}
+                      className={`ml-2 rounded-full px-2 py-0.5 text-xs font-semibold ${label === "Your weak spot" ? "bg-flare/20 text-chalk" : "bg-sonar/20 text-sonar"}`}
                     >
                       {label}
                     </span>
