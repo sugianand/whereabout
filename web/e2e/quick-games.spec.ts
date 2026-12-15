@@ -73,3 +73,68 @@ test("the results screen shows each quick game's best beside its name, and Blitz
   await expect(page.getByTestId("blitz-clock")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("the compass games' answer cards scroll inside a phone held sideways, verdict and button both in reach", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  for (const [game, button] of [
+    ["north-or-south", "hemi-south"],
+    ["east-or-west", "ew-west"],
+    ["four-corners", "fc-sw"],
+  ]) {
+    await page.goto(`./${game}`);
+    // The same call until the first miss, whose card is the tallest: the run's tally is on it.
+    const verdict = card.getByRole("heading");
+    for (;;) {
+      await expect(page.getByTestId(button)).toBeEnabled();
+      await page.getByTestId(button).click();
+      await expect(verdict).toHaveText(/^(Right|Wrong)$/);
+      if ((await verdict.textContent()) === "Wrong") break;
+      await card.getByRole("button", { name: "Next photo" }).click();
+    }
+    const box = (await card.boundingBox())!;
+    expect(box.y, game).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height, game).toBeLessThanOrEqual(361);
+    await verdict.scrollIntoViewIfNeeded();
+    await expect(verdict).toBeInViewport({ ratio: 0.9 });
+    const again = card.getByRole("button", { name: "Start a new run" });
+    await again.scrollIntoViewIfNeeded();
+    await expect(again).toBeInViewport({ ratio: 0.9 });
+  }
+});
+
+test("the other photo games' answer cards stay inside a phone held sideways, with the way on in reach", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  for (const [game, key] of [
+    ["equator", "1"],
+    ["find-country", "1"],
+    ["fooled-atlas", "1"],
+    ["further-north", "1"],
+    ["left-right", "ArrowLeft"],
+    ["next-door", "1"],
+    ["on-the-ground", "1"],
+    ["same-country", "s"],
+    ["to-the-sea", "1"],
+    ["trust-atlas", "y"],
+    ["which-climate", "1"],
+  ]) {
+    await page.goto(`./${game}`);
+    // Each takes its key as an answer, once its photos have loaded.
+    await expect(async () => {
+      await page.keyboard.press(key);
+      await expect(card).toBeVisible({ timeout: 500 });
+    }, game).toPass();
+    const box = (await card.boundingBox())!;
+    expect(box.y, game).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height, game).toBeLessThanOrEqual(361);
+    await card.getByRole("heading").first().scrollIntoViewIfNeeded();
+    await expect(card.getByRole("heading").first(), game).toBeInViewport({ ratio: 0.9 });
+    await card.getByRole("button").last().scrollIntoViewIfNeeded();
+    await expect(card.getByRole("button").last(), game).toBeInViewport({ ratio: 0.9 });
+  }
+});

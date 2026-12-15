@@ -557,7 +557,7 @@ function ClimateCard({
   return (
     <section
       aria-labelledby="climate-verdict"
-      className="pointer-events-auto w-full max-w-md rounded-2xl border border-graticule/70 bg-ocean-deep/95 p-4 shadow-2xl md:p-5"
+      className="pointer-events-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-graticule/70 bg-ocean-deep/95 p-4 shadow-2xl md:p-5"
     >
       <h2
         id="climate-verdict"
