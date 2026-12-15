@@ -1644,6 +1644,16 @@ with no accounts.
 - [x] Web: a run of days with all three compass games finished, counted on Today's compass card
   (`compassRun`, by the same rule as full days, `dayRun`: today's still to play doesn't break it.
   Unit and component tests; e2e runs axe over the filled-in card in both themes)
+- [x] Web: the compass share tells that run of days too, once today makes it two or more
+  (`compassDayShare`, as the whole day's share tells full days; unit and component tests)
+- [ ] Web: a stamp for a whole week of the compass, all three games finished seven days in a row,
+  with how far the run has got (unit and component tests; e2e from kept days)
+- [ ] Web: the last compass daily's answer card says how many days in a row the three make, where
+  the run is extended, not only on Today (component test; e2e for the card's fit on a phone)
+- [ ] Web: Your map's three compass games side by side say how many days' sets you took from Atlas
+  over the days kept (unit tests for the count; component test)
+- [ ] Web: a missed compass day on Today's last seven days says what it broke, the run that ended
+  there (unit and component tests)
 
 ## Beyond
 

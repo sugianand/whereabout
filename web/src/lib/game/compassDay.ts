@@ -60,13 +60,24 @@ export function compassDayWords(set: readonly TodayGame[]): string | null {
   return atlasDayWords(atlasDay(set), "the compass");
 }
 
-/** The three runs as one line: "🌐 6 · 🧭 4 · ➕ 2 in a row", with who took the set. */
-export function compassDayShare(day: string, set: readonly TodayGame[], href: string): string {
+/**
+ * The three runs as one line: "🌐 6 · 🧭 4 · ➕ 2 in a row", with who took the set, and the run of
+ * days with all three finished (`compassRun`) once today makes it two or more.
+ */
+export function compassDayShare(
+  day: string,
+  set: readonly TodayGame[],
+  href: string,
+  run?: FullDayStreak,
+): string {
   const rival = compassDayWords(set);
   return [
     `Whereabout · The compass · ${day}`,
     `${set.map((g) => `${g.icon} ${g.streak ?? 0}`).join(" · ")} in a row`,
     ...(rival ? [`🤖 ${rival}`] : []),
+    ...(run?.today && run.days > 1
+      ? [`🔥 All three finished ${run.days}${run.orMore ? "+" : ""} days in a row`]
+      : []),
     dailyRunUrl(href),
   ].join("\n");
 }

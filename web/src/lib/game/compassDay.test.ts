@@ -150,6 +150,20 @@ describe("compassDayShare", () => {
       "Whereabout · The compass · 2026-12-14\n🌐 0 · 🧭 1 · ➕ 0 in a row\nhttps://example.com/today",
     );
   });
+
+  it("tells the run of days with all three finished once today makes it two or more", () => {
+    const share = (days: number, today = true, orMore = false) =>
+      compassDayShare(DAY, SET, "https://example.com/today", { days, orMore, today }).split("\n");
+    expect(share(2).slice(2)).toEqual([
+      "🤖 You took the compass from Atlas, 2–1",
+      "🔥 All three finished 2 days in a row",
+      "https://example.com/today",
+    ]);
+    expect(share(30, true, true)).toContain("🔥 All three finished 30+ days in a row");
+    // Today alone is no run, and a run up to yesterday isn't today's to share.
+    expect(share(1).join()).not.toContain("🔥");
+    expect(share(2, false).join()).not.toContain("🔥");
+  });
 });
 
 const THREE = ["north-or-south", "east-or-west", "four-corners"] as const;

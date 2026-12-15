@@ -180,7 +180,8 @@ function CompassDayCard({
   const done = compassDone(set);
   const words = compassDayWords(set);
   const start = compassStart(set);
-  const run = compassRunWords(compassRun(tallies));
+  const run = compassRun(tallies);
+  const runWords = compassRunWords(run);
   return (
     <section
       aria-labelledby="compass-day"
@@ -197,9 +198,9 @@ function CompassDayCard({
             : "All three played."
           : `Three quick runs, each until your first miss. ${left} left to finish.`}
       </p>
-      {run && (
+      {runWords && (
         <p className="mt-1 font-semibold text-gold" data-testid="compass-day-run">
-          {run}
+          {runWords}
         </p>
       )}
       {start && (
@@ -233,7 +234,7 @@ function CompassDayCard({
         <ShareDay
           label="Share the compass"
           squares={false}
-          shareText={(href) => compassDayShare(day, set, href)}
+          shareText={(href) => compassDayShare(day, set, href, run)}
         />
       )}
       <CompassWeek week={compassWeek(tallies)} today={day} />

@@ -287,7 +287,7 @@ describe("Today", () => {
     );
   });
 
-  it("counts the days in a row with all three compass games finished", async () => {
+  it("counts the days in a row with all three compass games finished, and shares them", async () => {
     const play = (day: string) => {
       rememberHemiDay(day, [{ id: "h", picked: "north", lat: -33, atlasLat: -30 }], 40);
       rememberEwDay(day, [{ id: "w", picked: "east", lng: -74, atlasLng: -70 }], 40);
@@ -309,9 +309,18 @@ describe("Today", () => {
     second.unmount();
 
     play("2026-12-16");
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     render(<Today deckIds={IDS} now={now} />);
     expect(await screen.findByTestId("compass-day-run")).toHaveTextContent(
       /^All three finished 3 days in a row\.$/,
     );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Share the compass" }));
+    });
+    expect(writeText.mock.calls[0]).toEqual([
+      expect.stringContaining("\n🔥 All three finished 3 days in a row\n"),
+    ]);
   });
 });
