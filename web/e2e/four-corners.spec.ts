@@ -443,3 +443,46 @@ test("the compass games side by side send you to practise the game Atlas beats y
     page.getByText("East or west?, practice: mostly photos west of Greenwich"),
   ).toBeVisible();
 });
+
+test("the compass games side by side copy as one line that names no place, with a game to play", async ({
+  page,
+}) => {
+  await page.goto("./map");
+  await page.evaluate(() => {
+    const call = (truth: number, pick: number, atlas: number | null) => ({ truth, pick, atlas });
+    localStorage.setItem("whereabout:quarter-calls", JSON.stringify([call(0, 0, 1)]));
+    localStorage.setItem(
+      "whereabout:meridian-calls",
+      JSON.stringify([call(0, 1, 0), call(1, 1, 1)]),
+    );
+  });
+  await page.reload();
+  const section = page.getByTestId("compass-sense");
+  const share = section.getByRole("button", { name: "Share your compass" });
+  await expect(share).toBeVisible();
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (t: string) => void ((window as unknown as { sent: string }).sent = t),
+      },
+      configurable: true,
+    });
+  });
+  await share.click();
+  await expect(section.getByText("Result copied. Paste it anywhere.")).toBeVisible();
+  const { width } = page.viewportSize()!;
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    width,
+  );
+  const sent = await page.evaluate(() => (window as unknown as { sent: string }).sent);
+  const lines = sent.split("\n");
+  expect(lines.slice(0, 3)).toEqual([
+    "Whereabout · The compass games",
+    "🧭 50%, −50 points · ➕ 100%, +100 points",
+    "My share of right calls, and my edge over Atlas",
+  ]);
+  // The address is a game the friend can play, not the sender's own map.
+  await page.goto(lines[3]);
+  await expect(page.getByTestId("fc-nw")).toBeEnabled();
+});

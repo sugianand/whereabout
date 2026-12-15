@@ -1,5 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HEMI_CALLS_KEY } from "@/lib/game/hemiSense";
 import { MERIDIAN_CALLS_KEY } from "@/lib/game/meridianSense";
@@ -68,5 +68,22 @@ describe("The compass games side by side", () => {
     render(<CompassSense />);
     expect(await screen.findByTestId("compass-sense-line")).toBeInTheDocument();
     expect(screen.queryByTestId("compass-practice")).not.toBeInTheDocument();
+  });
+
+  it("shares the games played as one line of shares and edges", async () => {
+    keep(HEMI_CALLS_KEY, [call(0, 0, 0), call(1, 0, 1)]);
+    keep(QUARTER_CALLS_KEY, [call(2, 2, 1)]);
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<CompassSense />);
+    const button = await screen.findByRole("button", { name: "Share your compass" });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(writeText.mock.calls[0]).toEqual([
+      expect.stringContaining("\n🌐 50%, −50 points · ➕ 100%, +100 points\n"),
+    ]);
+    expect(screen.getByText("Result copied. Paste it anywhere.")).toBeInTheDocument();
   });
 });

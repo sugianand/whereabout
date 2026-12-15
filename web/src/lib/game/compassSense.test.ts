@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { compassEdge, compassLine, compassRows, compassWeakest, edgeWords } from "./compassSense";
+import {
+  COMPASS_GAMES,
+  compassEdge,
+  compassLine,
+  compassRows,
+  compassShare,
+  compassWeakest,
+  edgeWords,
+} from "./compassSense";
 import { latSenseTotals, type LatCallLog } from "./latSense";
+import { TODAY_GAMES } from "./today";
 
 const call = (truth: number, pick: number, atlas: number | null): LatCallLog => ({
   truth,
@@ -102,5 +111,40 @@ describe("the game to practise", () => {
     });
     expect(compassWeakest(rows)).toBeNull();
     expect(compassWeakest(compassRows({ ...none, "east-or-west": [call(0, 1, null)] }))).toBeNull();
+  });
+});
+
+describe("the share", () => {
+  it("is one line of shares and edges, with Four corners to play", () => {
+    const rows = compassRows({
+      "north-or-south": [call(0, 0, 0), call(1, 1, 0), call(0, 1, 0)],
+      "east-or-west": [call(0, 0, null), call(1, 0, null)],
+      "four-corners": [call(1, 2, 1)],
+    });
+    expect(compassShare(rows, "https://example.com/whereabout/map/?x=1#compass")).toBe(
+      [
+        "Whereabout · The compass games",
+        "🌐 67%, level · 🧭 50% · ➕ 0%, −100 points",
+        "My share of right calls, and my edge over Atlas",
+        "https://example.com/whereabout/four-corners/",
+      ].join("\n"),
+    );
+  });
+
+  it("leaves Atlas out when it pinned none of the photos", () => {
+    const rows = compassRows({
+      ...none,
+      "north-or-south": [call(0, 0, null)],
+      "east-or-west": [call(1, 1, null)],
+    });
+    expect(compassShare(rows, "https://example.com/map")).toBe(
+      "Whereabout · The compass games\n🌐 100% · 🧭 100%\nMy share of right calls\nhttps://example.com/four-corners",
+    );
+  });
+
+  it("marks each game as Today does", () => {
+    for (const { game, icon, name } of COMPASS_GAMES) {
+      expect(TODAY_GAMES.find((g) => g.id === game)).toMatchObject({ icon, name });
+    }
   });
 });

@@ -7,6 +7,7 @@ import {
   compassLine,
   compassWeakest,
   compassRows,
+  compassShare,
   edgeWords,
   type CompassGame,
   type CompassRow,
@@ -15,6 +16,8 @@ import { loadHemiCalls } from "@/lib/game/hemiSense";
 import { latBandLine } from "@/lib/game/latSense";
 import { loadMeridianCalls } from "@/lib/game/meridianSense";
 import { loadQuarterCalls } from "@/lib/game/quarterSense";
+
+import { ShareDay } from "./DailyRunShare";
 
 /** A share as a bar's width, so a game with no Atlas calls draws no Atlas bar. */
 const width = (n: number, of: number) => `${of === 0 ? 0 : Math.round((n / of) * 100)}%`;
@@ -128,6 +131,11 @@ export default function CompassSense() {
           </span>
         </span>
       )}
+      <ShareDay
+        label="Share your compass"
+        squares={false}
+        shareText={(href) => compassShare(rows, href)}
+      />
     </section>
   );
 }

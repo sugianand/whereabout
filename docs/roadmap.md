@@ -1607,8 +1607,9 @@ static site with no accounts.
 - [x] Web: the Games menu sets North or south?, East or west? and Four corners under one Compass
   heading, on desktop and phone (component and e2e tests; axe on the open menu; `COMPASS_MODES`
   in `QuickGames`, so the home page's quick games group them too)
-- [ ] Web: the compass games side by side share as one line of shares and edges, never a place or
-  a photo (unit and component tests; e2e checks the copied text)
+- [x] Web: the compass games side by side share as one line of shares and edges, never a place or
+  a photo (`compassShare`, its address Four corners, so a friend lands on a game and not on an
+  empty map; unit and component tests; e2e checks the copied text and opens its address)
 
 ## Beyond
 

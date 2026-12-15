@@ -16,15 +16,17 @@ export type CompassGame = "north-or-south" | "east-or-west" | "four-corners";
 export interface CompassGameInfo {
   game: CompassGame;
   name: string;
+  /** Marks the game in a share, the same as on Today. */
+  icon: string;
   /** How often a blind guess is right: one side in two, one quarter in four. */
   chance: number;
 }
 
 /** The games in the order Your map lists them: the equator, Greenwich, then both at once. */
 export const COMPASS_GAMES: readonly CompassGameInfo[] = [
-  { game: "north-or-south", name: "North or south?", chance: 1 / 2 },
-  { game: "east-or-west", name: "East or west?", chance: 1 / 2 },
-  { game: "four-corners", name: "Four corners", chance: 1 / 4 },
+  { game: "north-or-south", name: "North or south?", icon: "🌐", chance: 1 / 2 },
+  { game: "east-or-west", name: "East or west?", icon: "🧭", chance: 1 / 2 },
+  { game: "four-corners", name: "Four corners", icon: "➕", chance: 1 / 4 },
 ];
 
 export interface CompassRow extends CompassGameInfo {
@@ -81,4 +83,30 @@ export function compassWeakest(rows: readonly CompassRow[]): CompassRow | null {
   const behind = rows.filter((r) => r.edge !== null && r.edge < 0);
   if (behind.length === 0) return null;
   return behind.reduce((a, b) => (b.edge! < a.edge! ? b : a));
+}
+
+/** Your share of right calls as a whole percentage. */
+const rightPct = (t: LatTally) => Math.round((t.right / t.calls) * 100);
+
+/**
+ * The games side by side as one line to send: "🌐 62%, +12 points · 🧭 50%, level", what the
+ * numbers are, and Four corners to play, since Your map would open on the friend's own calls.
+ * Shares and edges only, so it names no place, side or photo.
+ */
+export function compassShare(rows: readonly CompassRow[], href: string): string {
+  const url = new URL(href);
+  url.search = "";
+  url.hash = "";
+  url.pathname = url.pathname.replace(/\/map(\/?)$/, "/four-corners$1");
+  const against = rows.some((r) => r.edge !== null);
+  return [
+    "Whereabout · The compass games",
+    rows
+      .map(
+        (r) => `${r.icon} ${rightPct(r.tally)}%${r.edge === null ? "" : `, ${edgeWords(r.edge)}`}`,
+      )
+      .join(" · "),
+    `My share of right calls${against ? ", and my edge over Atlas" : ""}`,
+    url.toString(),
+  ].join("\n");
 }
