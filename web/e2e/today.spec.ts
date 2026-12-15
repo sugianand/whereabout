@@ -320,9 +320,7 @@ test("full days count up on a calendar that fits the screen", async ({ page }) =
       // And Four corners from 2026-12-14 on: a run ended at its first photo, a north-western one
       // called north-east.
       keep("whereabout:four-corners-daily", {
-        calls: [
-          { id: "c0", picked: "ne", lat: 40.7, lng: -74, atlas: { lat: 41, lng: -70 } },
-        ],
+        calls: [{ id: "c0", picked: "ne", lat: 40.7, lng: -74, atlas: { lat: 41, lng: -70 } }],
         dealt: 40,
       });
     },
@@ -375,4 +373,88 @@ test("the results screen leads to Today, already counting the game just finished
     timeout: 30_000,
   });
   await expect(page.getByTestId("today-daily-five")).toContainText(/[\d,]+ of 25,000/);
+});
+
+test("the three compass dailies sit side by side, and share as one once all are played", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const day = utcDay();
+  await page.goto("./today");
+  const compass = page.getByRole("region", { name: "The compass" });
+  await expect(compass.getByTestId("compass-day-line")).toContainText("3 left to finish");
+  await expect(compass.getByRole("link")).toHaveCount(3);
+
+  // Side by side and inside the page, down to a 320px phone.
+  const full = page.viewportSize()!.width;
+  for (const width of [full, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const tiles = await compass
+      .getByRole("link")
+      .evaluateAll((els) =>
+        els.map((e) => [
+          e.getBoundingClientRect().top,
+          e.getBoundingClientRect().right,
+          e.scrollWidth - e.clientWidth,
+        ]),
+      );
+    for (const [top, right, spill] of tiles) {
+      expect(top).toBeCloseTo(tiles[0][0], 0);
+      expect(right).toBeLessThanOrEqual(width);
+      expect(spill).toBeLessThanOrEqual(0);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  }
+
+  // A tile opens its own day, and a real call there shows on the way back.
+  await compass.getByTestId("compass-day-north-or-south").click();
+  await expect(page).toHaveURL(/\/north-or-south\/daily/);
+  await expect(page.getByTestId("hemi-north")).toBeEnabled();
+  await page.getByTestId("hemi-north").click();
+  await expect(page.getByTestId("hemi-north")).toHaveCount(0);
+  await page.goto("./today");
+  await expect(compass.getByTestId("compass-day-north-or-south")).toHaveAttribute(
+    "data-status",
+    /^(going|done)$/,
+  );
+
+  // All three ended, as each game keeps its day: one right call, then none in the other two.
+  await page.evaluate((d) => {
+    const keep = (key: string, calls: unknown[]) =>
+      localStorage.setItem(key, JSON.stringify({ [d]: { calls, dealt: 40 } }));
+    keep("whereabout:hemisphere-daily", [
+      { id: "h0", picked: "north", lat: 48, atlasLat: -3 },
+      { id: "h1", picked: "north", lat: -33, atlasLat: 4 },
+    ]);
+    keep("whereabout:east-west-daily", [{ id: "w0", picked: "east", lng: -74, atlasLng: -70 }]);
+    keep("whereabout:four-corners-daily", [
+      { id: "c0", picked: "ne", lat: 40.7, lng: -74, atlas: { lat: 41, lng: 3 } },
+    ]);
+  }, day);
+  await page.reload();
+  await expect(compass.getByTestId("compass-day-line")).toHaveText(
+    "Level with Atlas, 1–1, 1 level.",
+  );
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (t: string) => void ((window as unknown as { sent: string }).sent = t),
+      },
+      configurable: true,
+    });
+  });
+  await compass.getByRole("button", { name: "Share the compass" }).click();
+  await expect(compass.getByText("Result copied. Paste it anywhere.")).toBeVisible();
+  const sent = await page.evaluate(() => (window as unknown as { sent: string }).sent);
+  expect(sent).toMatch(
+    new RegExp(
+      `^Whereabout · The compass · ${day}\\n🌐 1 · 🧭 0 · ➕ 0 in a row\\n🤖 Level with Atlas, 1–1, 1 level\\nhttp\\S+/today/?$`,
+      "u",
+    ),
+  );
+  expect(errors).toEqual([]);
 });

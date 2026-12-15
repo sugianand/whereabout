@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+
+import { compassDay, compassDayShare, compassDayWords, compassDone } from "./compassDay";
+import { TODAY_GAMES, type TodayGame, type TodayGameId, type Versus } from "./today";
+
+const DAY = "2026-12-14";
+
+const game = (id: TodayGameId, extra: Partial<TodayGame> = {}): TodayGame => ({
+  ...TODAY_GAMES.find((g) => g.id === id)!,
+  status: "new",
+  line: "Not started",
+  atlas: null,
+  versus: null,
+  ...extra,
+});
+
+const ended = (id: TodayGameId, streak: number, atlas: number | null) => {
+  const call = atlas === null ? null : streak > atlas ? "you" : streak < atlas ? "atlas" : "level";
+  const versus: Versus | null = call && { you: streak, atlas: atlas!, unit: "right", call };
+  return game(id, { status: "done", streak, versus });
+};
+
+const SET = [
+  ended("north-or-south", 6, 3),
+  ended("east-or-west", 4, 5),
+  ended("four-corners", 2, 1),
+];
+
+describe("compassDay", () => {
+  it("picks the three compass games out of the day's, in Your map's order", () => {
+    const day = [
+      game("four-corners"),
+      game("equator"),
+      game("east-or-west"),
+      game("north-or-south"),
+    ];
+    expect(compassDay(day).map((g) => g.id)).toEqual([
+      "north-or-south",
+      "east-or-west",
+      "four-corners",
+    ]);
+  });
+
+  it("is empty on a day before all three were dealt", () => {
+    expect(compassDay([game("north-or-south"), game("east-or-west")])).toEqual([]);
+  });
+});
+
+describe("compassDone", () => {
+  it("waits for every run to end", () => {
+    expect(compassDone(SET)).toBe(true);
+    expect(
+      compassDone([SET[0], SET[1], game("four-corners", { status: "going", streak: 2 })]),
+    ).toBe(false);
+    expect(compassDone([])).toBe(false);
+  });
+});
+
+describe("compassDayWords", () => {
+  it("says who took the set", () => {
+    expect(compassDayWords(SET)).toBe("You took the compass from Atlas, 2–1");
+    expect(
+      compassDayWords([ended("north-or-south", 0, 1), SET[1], ended("four-corners", 1, 1)]),
+    ).toBe("Atlas took the compass, 2–0, 1 level");
+  });
+
+  it("makes no call where Atlas sat out part of every run", () => {
+    expect(compassDayWords([ended("north-or-south", 6, null)])).toBeNull();
+  });
+});
+
+describe("compassDayShare", () => {
+  it("tells the three runs on one line, with who took the set", () => {
+    expect(compassDayShare(DAY, SET, "https://example.com/today/?from=x#top")).toBe(
+      [
+        "Whereabout · The compass · 2026-12-14",
+        "🌐 6 · 🧭 4 · ➕ 2 in a row",
+        "🤖 You took the compass from Atlas, 2–1",
+        "https://example.com/today/",
+      ].join("\n"),
+    );
+  });
+
+  it("leaves Atlas out when no run can be called", () => {
+    const set = [
+      ended("north-or-south", 0, null),
+      ended("east-or-west", 1, null),
+      ended("four-corners", 0, null),
+    ];
+    expect(compassDayShare(DAY, set, "https://example.com/today")).toBe(
+      "Whereabout · The compass · 2026-12-14\n🌐 0 · 🧭 1 · ➕ 0 in a row\nhttps://example.com/today",
+    );
+  });
+});

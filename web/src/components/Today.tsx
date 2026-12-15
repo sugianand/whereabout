@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { formatPoints } from "@/lib/geo";
+import { compassDay, compassDayShare, compassDayWords, compassDone } from "@/lib/game/compassDay";
 import { runToday, untilNextRun } from "@/lib/game/dailyRuns";
 import {
   CALENDAR_WEEKS,
@@ -81,6 +82,65 @@ function GameCard({ info, game }: { info: TodayGameInfo; game?: TodayGame }) {
         )}
       </Link>
     </li>
+  );
+}
+
+/** A compass game's standing on its tile: the run told short, as the card below tells it whole. */
+function compassTile(game: TodayGame): string {
+  if (game.status === "new") return "To play";
+  return `${game.streak ?? 0} in a row${game.status === "going" ? " so far" : ""}`;
+}
+
+/**
+ * The day's three compass games side by side above the list, each done or still to play, and once
+ * all three have ended who took the set and one share for the three (`lib/game/compassDay.ts`).
+ */
+function CompassDayCard({ day, set }: { day: string; set: readonly TodayGame[] }) {
+  const left = set.length - gamesDone(set);
+  const done = compassDone(set);
+  const words = compassDayWords(set);
+  return (
+    <section
+      aria-labelledby="compass-day"
+      data-testid="compass-day"
+      className="mt-6 rounded-2xl border border-graticule p-4 sm:p-5"
+    >
+      <h2 id="compass-day" className="font-sign text-2xl font-bold">
+        The compass
+      </h2>
+      <p className="mt-1 text-chalk-dim" data-testid="compass-day-line">
+        {done
+          ? words
+            ? `${words}.`
+            : "All three played."
+          : `Three quick runs, each until your first miss. ${left} left to finish.`}
+      </p>
+      {/* One column on a narrow phone with large text, three side by side on any other. */}
+      <ul className="mt-3 grid gap-2 min-[20rem]:grid-cols-3" aria-label="Today's compass games">
+        {set.map((g) => (
+          <li key={g.id}>
+            <Link
+              href={g.href}
+              data-testid={`compass-day-${g.id}`}
+              data-status={g.status}
+              className={`flex h-full flex-col justify-between gap-1 rounded-xl border p-3 transition ${STATUS_STYLE[g.status]}`}
+            >
+              <span className="font-sign text-lg font-bold leading-tight">{g.name}</span>
+              <span className={`text-sm font-semibold ${STATUS_TEXT[g.status]}`}>
+                {compassTile(g)}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {done && (
+        <ShareDay
+          label="Share the compass"
+          squares={false}
+          shareText={(href) => compassDayShare(day, set, href)}
+        />
+      )}
+    </section>
   );
 }
 
@@ -284,6 +344,7 @@ export default function Today({
 
   const total = view?.games.length ?? TODAY_GAMES.length;
   const done = view ? gamesDone(view.games) : 0;
+  const compass = view ? compassDay(view.games) : [];
 
   return (
     <main className="mx-auto w-full max-w-xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
@@ -302,6 +363,8 @@ export default function Today({
             : `${done} of ${total} played. The next deal is in ${view.until}.`
           : `${total} games, the same deal for everyone.`}
       </p>
+
+      {view && compass.length > 0 && <CompassDayCard day={view.day} set={compass} />}
 
       <ul className="mt-6 space-y-3" aria-label="Today's games">
         {(view?.games ?? TODAY_GAMES).map((info) => (

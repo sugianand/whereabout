@@ -1600,8 +1600,10 @@ static site with no accounts.
   each over at least the calls its own Atlas stamp asks for (unit tests for the stamp and its
   progress; component test on the stamps page; `compassStamps` under its own group, the note
   naming the games still to edge)
-- [ ] Web: Today gathers the three compass dailies in one row, each done or still to play, and a
-  run of all three shares as one line (unit, component and e2e tests)
+- [x] Web: Today gathers the three compass dailies in one row, each done or still to play, and a
+  run of all three shares as one line (`compassDay`, `compassDayShare`: streaks and who took the
+  set only; `CompassDayCard` above the day's list. Unit and component tests; e2e on desktop and
+  phone checks the row down to 320px and the copied text)
 - [x] Web: the Games menu sets North or south?, East or west? and Four corners under one Compass
   heading, on desktop and phone (component and e2e tests; axe on the open menu; `COMPASS_MODES`
   in `QuickGames`, so the home page's quick games group them too)

@@ -1,6 +1,9 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { rememberEwDay } from "@/lib/game/ewDaily";
+import { rememberFcDay } from "@/lib/game/fcDaily";
+import { rememberHemiDay } from "@/lib/game/hemiDaily";
 import { rememberNorthDay } from "@/lib/game/northDaily";
 import { rememberOddDay } from "@/lib/game/oddDaily";
 import { rememberWayDay } from "@/lib/game/wayDaily";
@@ -180,5 +183,60 @@ describe("Today", () => {
     });
     expect(screen.getByTestId("today-further-north")).toHaveAttribute("data-status", "going");
     expect(screen.getByTestId("today-further-north")).toHaveTextContent("2 pairs in a row so far");
+  });
+
+  it("gathers the three compass games from the first day all three are dealt", async () => {
+    const { unmount } = render(<Today deckIds={IDS} now={at("2026-12-13T12:00:00Z")} />);
+    await screen.findByTestId("today-east-or-west");
+    expect(screen.queryByTestId("compass-day")).toBeNull();
+    unmount();
+
+    // One run over, one under way, one to play.
+    rememberHemiDay("2026-12-14", [{ id: "h", picked: "north", lat: -33, atlasLat: -30 }], 40);
+    rememberEwDay("2026-12-14", [{ id: "w", picked: "west", lng: -74, atlasLng: -70 }], 40);
+    render(<Today deckIds={IDS} now={at("2026-12-14T12:00:00Z")} />);
+    const card = await screen.findByRole("region", { name: "The compass" });
+    const tiles = within(card).getAllByRole("link");
+    expect(tiles.map((a) => [a.getAttribute("href"), a.dataset.status])).toEqual([
+      ["/north-or-south/daily", "done"],
+      ["/east-or-west/daily", "going"],
+      ["/four-corners/daily", "new"],
+    ]);
+    expect(tiles[0]).toHaveTextContent("North or south?0 in a row");
+    expect(tiles[1]).toHaveTextContent("East or west?1 in a row so far");
+    expect(tiles[2]).toHaveTextContent("Four cornersTo play");
+    expect(card).toHaveTextContent("2 left to finish.");
+    expect(within(card).queryByRole("button", { name: "Share the compass" })).toBeNull();
+  });
+
+  it("says who took the compass and shares the three runs once all have ended", async () => {
+    const day = "2026-12-14";
+    const place = { lat: -33, lng: 151 };
+    rememberHemiDay(
+      day,
+      [
+        { id: "h0", picked: "north", lat: 48, atlasLat: -3 },
+        { id: "h1", picked: "north", lat: -33, atlasLat: 4 },
+      ],
+      40,
+    );
+    rememberEwDay(day, [{ id: "w0", picked: "east", lng: -74, atlasLng: -70 }], 40);
+    rememberFcDay(day, [{ id: "c0", picked: "se", ...place, atlas: { lat: 41, lng: 2 } }], 1);
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<Today deckIds={IDS} now={at(`${day}T12:00:00Z`)} />);
+
+    expect(await screen.findByTestId("compass-day-line")).toHaveTextContent(
+      "You took the compass from Atlas, 2–1.",
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Share the compass" }));
+    });
+    expect(writeText.mock.calls[0]).toEqual([
+      expect.stringContaining(
+        "Whereabout · The compass · 2026-12-14\n🌐 1 · 🧭 0 · ➕ 1 in a row\n🤖 You took the compass from Atlas, 2–1\n",
+      ),
+    ]);
   });
 });

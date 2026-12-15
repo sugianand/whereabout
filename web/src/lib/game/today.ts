@@ -416,6 +416,8 @@ export interface TodayGame extends TodayGameInfo {
    * did: on fewer, its tally isn't a score to set against yours (see `atlasDay`).
    */
   versus: Versus | null;
+  /** A streak game's run so far, once it has started. */
+  streak?: number;
 }
 
 /** Who came out ahead on one game, or on the whole day. */
@@ -440,7 +442,7 @@ function streakGame(
   run: DailyRun | null,
   noun: string,
   nouns: string = `${noun}s`,
-): Pick<TodayGame, "status" | "line" | "atlas" | "versus"> {
+): Pick<TodayGame, "status" | "line" | "atlas" | "versus" | "streak"> {
   // A run writes itself after its first answer, so a run with nothing to show isn't started.
   if (!run || (run.ended === null && run.streak === 0)) {
     return { status: "new", line: NOT_STARTED, atlas: null, versus: null };
@@ -448,7 +450,7 @@ function streakGame(
   const inARow = `${run.streak} ${run.streak === 1 ? noun : nouns} in a row`;
   const atlas = run.atlasPlayed > 0 ? `${run.atlasRight} of ${run.atlasPlayed}` : null;
   if (run.ended === null) {
-    return { status: "going", line: `${inARow} so far`, atlas, versus: null };
+    return { status: "going", line: `${inARow} so far`, atlas, versus: null, streak: run.streak };
   }
   // The photos you were shown: every one you got right, and the one you missed.
   const played = run.streak + (run.ended === "miss" ? 1 : 0);
@@ -457,6 +459,7 @@ function streakGame(
     line: run.ended === "cleared" ? `${inARow}, every photo` : inARow,
     atlas,
     versus: run.atlasPlayed === played ? versus(run.streak, run.atlasRight, "right") : null,
+    streak: run.streak,
   };
 }
 
@@ -940,15 +943,15 @@ export function atlasDay(games: readonly TodayGame[]): AtlasDay {
 
 /**
  * "You took the day from Atlas, 3–1", "Atlas took the day, 2–1, 1 level" or "Level with Atlas,
- * 1–1"; null before any game can be called.
+ * 1–1"; null before any game can be called. `prize` names what was taken when it isn't the day.
  */
-export function atlasDayWords(day: AtlasDay): string | null {
+export function atlasDayWords(day: AtlasDay, prize = "the day"): string | null {
   if (day.call === null) return null;
   const head =
     day.call === "you"
-      ? `You took the day from Atlas, ${day.you}–${day.atlas}`
+      ? `You took ${prize} from Atlas, ${day.you}–${day.atlas}`
       : day.call === "atlas"
-        ? `Atlas took the day, ${day.atlas}–${day.you}`
+        ? `Atlas took ${prize}, ${day.atlas}–${day.you}`
         : `Level with Atlas, ${day.you}–${day.atlas}`;
   return day.level > 0 ? `${head}, ${day.level} level` : head;
 }
