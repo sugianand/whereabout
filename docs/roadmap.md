@@ -1659,6 +1659,9 @@ with no accounts.
 - [x] Web: a missed compass day on Today's last seven days says what it broke, the run that ended
   there (`compassBrokeWords`, counted over every day kept, so a run older than the week is told
   whole; today's still to play has ended nothing. Unit and component tests; e2e down to 320px)
+- [x] Web: an address with no page, from a mistyped or cut-off link, says so in the game's own look
+  and leads on to a game, Today, Your map and Atlas, where it was the framework's bare 404
+  (`not-found.tsx`; e2e with axe in both themes, down to 320px)
 
 ## Beyond
 

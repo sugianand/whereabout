@@ -38,7 +38,9 @@ createServer((req, res) => {
   }
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
   if (!existsSync(file)) {
-    res.writeHead(404).end("not found");
+    // The host's own answer to an address with no page: 404.html, with the 404 kept.
+    res.writeHead(404, { "content-type": TYPES[".html"] });
+    createReadStream(join(root, "404.html")).pipe(res);
     return;
   }
   res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
