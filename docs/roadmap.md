@@ -1649,8 +1649,10 @@ with no accounts.
 - [x] Web: a stamp for a whole week of the compass, all three games finished seven days in a row,
   with how far the run has got (Seven bearings, `compass-week`, on the Stamps page by the rule
   Today's card counts by; unit tests; e2e from kept days, down to 320px)
-- [ ] Web: the last compass daily's answer card says how many days in a row the three make, where
-  the run is extended, not only on Today (component test; e2e for the card's fit on a phone)
+- [x] Web: the last compass daily's answer card says how many days in a row the three make, where
+  the run is extended, not only on Today (`CompassNext`, by Today's own `compassRun`, read only once
+  the set has ended. Component tests; e2e on desktop and phone checks the card's fit, the result at
+  320px and that Today tells the same run)
 - [ ] Web: Your map's three compass games side by side say how many days' sets you took from Atlas
   over the days kept (unit tests for the count; component test)
 - [ ] Web: a missed compass day on Today's last seven days says what it broke, the run that ended

@@ -575,7 +575,20 @@ test("a compass daily that ends leads straight on to the next one still to play"
     throw new Error("the run never ended");
   };
 
+  // Yesterday's three were finished too, so today's make it two days in a row.
+  await page.clock.setFixedTime(new Date("2026-12-22T12:00:00Z"));
   await page.goto("./north-or-south/daily");
+  await page.evaluate(() => {
+    const keep = (game: string, call: object) =>
+      localStorage.setItem(
+        `whereabout:${game}-daily`,
+        JSON.stringify({ "2026-12-21": { calls: [call], dealt: 40 } }),
+      );
+    keep("hemisphere", { id: "h", picked: "south", lat: 48, atlasLat: 40 });
+    keep("east-west", { id: "w", picked: "east", lng: -74, atlasLng: -70 });
+    keep("four-corners", { id: "c", picked: "se", lat: 48, lng: 2, atlas: { lat: 45, lng: 3 } });
+  });
+  await page.reload();
   await playOut("hemi-south");
   // The way on sits in the card, which still fits the screen.
   const next = card.getByTestId("compass-next");
@@ -596,6 +609,8 @@ test("a compass daily that ends leads straight on to the next one still to play"
   // one's result on a 320px phone.
   const told = /^All three compass games played\.( (You took|Atlas took|Level with) .+\.)?$/;
   await expect(card.getByTestId("compass-set-line")).toHaveText(told);
+  const run = "All three finished 2 days in a row.";
+  await expect(card.getByTestId("compass-set-run")).toHaveText(run);
   await expect(next).toHaveCount(0);
   const last = (await card.boundingBox())!;
   expect(last.y).toBeGreaterThanOrEqual(0);
@@ -605,6 +620,7 @@ test("a compass daily that ends leads straight on to the next one still to play"
   await page.setViewportSize({ width: 320, height });
   await page.goto("./north-or-south/daily");
   await expect(page.getByTestId("compass-set-line")).toHaveText(line);
+  await expect(page.getByTestId("compass-set-run")).toHaveText(run);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.getByRole("link", { name: "See the compass on Today" }).click();
   await expect(page).toHaveURL(/\/today/);
@@ -614,5 +630,6 @@ test("a compass daily that ends leads straight on to the next one still to play"
   await expect(compass.getByTestId("compass-day-line")).toHaveText(
     line.replace(/^All three compass games played\. /, "").replace(/compass games /, ""),
   );
+  await expect(compass.getByTestId("compass-day-run")).toHaveText(run);
   expect(errors).toEqual([]);
 });

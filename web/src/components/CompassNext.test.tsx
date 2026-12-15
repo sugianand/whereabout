@@ -63,6 +63,46 @@ describe("CompassNext", () => {
     );
   });
 
+  describe("the run of days with all three finished", () => {
+    /** Keep all three games, each ended on its first photo, for every one of `days`. */
+    const keepDays = (days: string[]) => {
+      const each = (key: string, call: object) =>
+        localStorage.setItem(
+          key,
+          JSON.stringify(Object.fromEntries(days.map((d) => [d, { calls: [call], dealt: 40 }]))),
+        );
+      each(HEMI_DAILY_KEY, { id: "h0", picked: "south", lat: 48, atlasLat: 40 });
+      each(EW_DAILY_KEY, { id: "w0", picked: "east", lng: -74, atlasLng: -70 });
+      each(FC_DAILY_KEY, { id: "c0", picked: "se", lat: 40.7, lng: -74, atlas: null });
+    };
+    const on = (day: string) =>
+      render(
+        <CompassNext after="four-corners" day={day} now={() => new Date(`${day}T18:48:00Z`)} />,
+      );
+
+    it("is told once today's set extends it", () => {
+      keepDays(["2026-12-16", "2026-12-15", "2026-12-14"]);
+      on("2026-12-16");
+      expect(screen.getByTestId("compass-set-run")).toHaveTextContent(
+        "All three finished 3 days in a row.",
+      );
+    });
+
+    it("goes unsaid on a first day, or after a day missed", () => {
+      keepDays(["2026-12-16", "2026-12-14"]);
+      on("2026-12-16");
+      expect(screen.getByTestId("compass-set-line")).toBeInTheDocument();
+      expect(screen.queryByTestId("compass-set-run")).toBeNull();
+    });
+
+    it("waits for today's set to end", () => {
+      keepDays(["2026-12-15", "2026-12-14"]);
+      on("2026-12-16");
+      expect(screen.getByTestId("compass-next")).toBeInTheDocument();
+      expect(screen.queryByTestId("compass-set-run")).toBeNull();
+    });
+  });
+
   it("does not tell the set once the day has turned", () => {
     hemi("south");
     eastWest("east");
