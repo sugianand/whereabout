@@ -282,7 +282,7 @@ export default function HowFar({ deck, loadRecords, random, daily = false, now }
     >
       <h1 className="sr-only">{`Whereabout: How far apart?${day ? ", today's game" : ""}, pair ${index + 1} of ${pairCount}`}</h1>
 
-      <header className="flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6">
+      <header className="wb-bar flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6">
         <div className="min-w-0">
           <Link
             href="/"

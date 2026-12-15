@@ -690,3 +690,30 @@ body {
     height: 85dvh;
   }
 }
+
+/* ── The quick games' header on narrow phones ──
+   Wordmark, Games, ? and the score don't fit on one line there: Games ran over the end of the
+   wordmark. So the buttons go under the text, as Close-up has them, and the text gets the width
+   up to the score. */
+@media (max-width: 22.49em) {
+  .wb-bar {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+  }
+
+  .wb-bar > :first-child {
+    grid-column: 1 / 4;
+    align-self: start;
+  }
+
+  .wb-bar > :last-child {
+    display: contents;
+  }
+
+  .wb-bar > :last-child > dl {
+    grid-area: 1 / 4;
+    align-self: start;
+  }
+}

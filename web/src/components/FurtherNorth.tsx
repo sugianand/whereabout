@@ -341,7 +341,7 @@ export default function FurtherNorth({
     >
       <h1 className="sr-only">{`Whereabout: Further North, streak ${streak}`}</h1>
 
-      <header className="flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6">
+      <header className="wb-bar flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6">
         <div className="min-w-0">
           <Link
             href="/"

@@ -390,7 +390,7 @@ export default function WhichWay({
       </div>
 
       <header
-        className={`relative z-20 flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6 ${answered ? "bg-gradient-to-b from-ocean-deep via-ocean-deep/80 to-transparent" : ""}`}
+        className={`wb-bar relative z-20 flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6 ${answered ? "bg-gradient-to-b from-ocean-deep via-ocean-deep/80 to-transparent" : ""}`}
       >
         <div className="min-w-0">
           <Link
