@@ -82,6 +82,8 @@
  *   calls every quarter right at least `FOUR_CORNERS_SPREAD_STAMP` times, and Astrolabe for more
  *   right than Atlas over the photos it pinned, once at least `FOUR_CORNERS_STAMP_CALLS` calls are
  *   counted in your sense of the quarters on Your map.
+ * - The compass games together: Boxing the compass for being ahead of Atlas in all three at once,
+ *   each judged as its own Atlas stamp (Pole star, Chronometer, Astrolabe) judges it.
  *
  * The days every game keeps are the last `ARCHIVE_DAYS`, and the map's history is capped, so a
  * stamp could otherwise fade once its proof is gone. Each stamp is therefore written down under
@@ -377,6 +379,9 @@ export const FOUR_CORNERS_SPREAD_STAMP = 2;
 export const FOUR_CORNERS_STAMP_IDS = ["fc-compass-rose", "fc-four-winds", "fc-astrolabe"] as const;
 export type FourCornersStampId = (typeof FOUR_CORNERS_STAMP_IDS)[number];
 
+/** The compass games Boxing the compass asks you to be ahead of Atlas in, each over its own bar. */
+export const COMPASS_STAMP_GAMES = 3;
+
 export type StampId =
   | BadgeId
   | ContinentStampId
@@ -405,7 +410,8 @@ export type StampId =
   | EquatorStampId
   | HemiStampId
   | EastWestStampId
-  | FourCornersStampId;
+  | FourCornersStampId
+  | "compass-boxing";
 
 export type StampGroup =
   | "badges"
@@ -432,7 +438,8 @@ export type StampGroup =
   | "equator"
   | "hemisphere"
   | "eastWest"
-  | "fourCorners";
+  | "fourCorners"
+  | "compass";
 
 export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "badges", title: "Badges" },
@@ -460,6 +467,7 @@ export const STAMP_GROUPS: readonly { id: StampGroup; title: string }[] = [
   { id: "hemisphere", title: "North or south?" },
   { id: "eastWest", title: "East or west?" },
   { id: "fourCorners", title: "Four corners" },
+  { id: "compass", title: "The compass games" },
 ];
 
 /** How far along an unearned stamp is: `have` of `need`, counted in `unit`. */
@@ -775,6 +783,7 @@ export const STAMP_IDS: readonly StampId[] = [
   ...HEMI_STAMP_IDS,
   ...EAST_WEST_STAMP_IDS,
   ...FOUR_CORNERS_STAMP_IDS,
+  "compass-boxing",
 ];
 
 const KNOWN: ReadonlySet<string> = new Set(STAMP_IDS);
@@ -1896,6 +1905,7 @@ export function readStamps(sources: StampSources): Stamp[] {
     ...hemiStamps(sources),
     ...eastWestStamps(sources),
     ...fourCornersStamps(sources),
+    ...compassStamps(sources),
   ];
 }
 
@@ -2263,6 +2273,49 @@ function fourCornersStamps({ fourCorners }: StampSources): Stamp[] {
       progress: enough
         ? null
         : { have: calls, need: FOUR_CORNERS_STAMP_CALLS, unit: ["photo called", "photos called"] },
+      note,
+    },
+  ];
+}
+
+/**
+ * The compass games together. Boxing the compass asks for an edge over Atlas in North or south?,
+ * East or west? and Four corners at once, each judged as its own Atlas stamp judges it: at least
+ * that game's calls counted, and more right than Atlas on the photos it pinned (level is not
+ * ahead). Progress counts the games you are ahead in; the note names the ones still to edge.
+ */
+function compassStamps({ hemisphere, eastWest, fourCorners }: StampSources): Stamp[] {
+  const games = [
+    { name: "North or south?", calls: hemisphere?.calls, need: HEMI_STAMP_CALLS },
+    { name: "East or west?", calls: eastWest?.calls, need: EAST_WEST_STAMP_CALLS },
+    { name: "Four corners", calls: fourCorners?.calls, need: FOUR_CORNERS_STAMP_CALLS },
+  ];
+  const ahead = games.map(
+    (g) => !!g.calls && g.calls.calls >= g.need && g.calls.rightWhereAtlas > g.calls.atlasRight,
+  );
+  const have = ahead.filter(Boolean).length;
+  const behind = games.filter((_, i) => !ahead[i]).map((g) => g.name);
+  const listed =
+    behind.length > 1 ? `${behind.slice(0, -1).join(", ")} and ${behind.at(-1)}` : behind[0];
+  const note =
+    have === 0
+      ? null
+      : have === COMPASS_STAMP_GAMES
+        ? "Ahead of Atlas in all three compass games"
+        : `Ahead of Atlas in ${have} of the ${COMPASS_STAMP_GAMES}; still to edge it in ${listed}`;
+  return [
+    {
+      id: "compass-boxing",
+      group: "compass",
+      name: "Boxing the compass",
+      how: `Call more photos right than Atlas in North or south?, East or west? and Four corners at once, each over at least the photos its own Atlas stamp asks for`,
+      icon: "⚓",
+      earned: have === COMPASS_STAMP_GAMES,
+      progress: {
+        have,
+        need: COMPASS_STAMP_GAMES,
+        unit: ["game ahead of Atlas", "games ahead of Atlas"],
+      },
       note,
     },
   ];

@@ -131,6 +131,7 @@ import {
   loadFourCornersSources,
   FOUR_CORNERS_RUN_STAMP,
   FOUR_CORNERS_SPREAD_STAMP,
+  COMPASS_STAMP_GAMES,
   FOUR_CORNERS_STAMP_CALLS,
   EAST_WEST_STAMP_CALLS,
   HEMI_STAMP_CALLS,
@@ -262,6 +263,7 @@ describe("readStamps", () => {
       "fc-compass-rose",
       "fc-four-winds",
       "fc-astrolabe",
+      "compass-boxing",
     ]);
     expect(stamps.every((s) => !s.earned)).toBe(true);
     // Every id read is one the store accepts.
@@ -2892,6 +2894,75 @@ describe("Four corners stamps", () => {
     );
     expect(byId(readStamps(fourCorners(0, tally(50, 40, 30, 39))), "fc-astrolabe").earned).toBe(
       false,
+    );
+  });
+});
+
+describe("Boxing the compass", () => {
+  const tally = (calls: number, played: number, you: number, atlas: number): LatTally => ({
+    calls,
+    right: you,
+    atlasPlayed: played,
+    atlasRight: atlas,
+    rightWhereAtlas: you,
+  });
+  const AHEAD = tally(40, 36, 34, 33);
+  const LEVEL = tally(44, 36, 33, 33);
+  const compass = (hemi: LatTally, ew: LatTally, fc: LatTally) =>
+    byId(
+      readStamps(
+        sources({
+          hemisphere: { bestRun: 0, calls: hemi },
+          eastWest: { bestRun: 0, calls: ew },
+          fourCorners: { bestRun: 0, bestSpread: 0, calls: fc },
+        }),
+      ),
+      "compass-boxing",
+    );
+
+  it("sits alone under the compass games, unearned and unnoted in a fresh browser", () => {
+    const stamps = readStamps(sources()).filter((s) => s.group === "compass");
+    expect(stamps.map((s) => s.id)).toEqual(["compass-boxing"]);
+    expect(stamps[0]).toMatchObject({
+      earned: false,
+      progress: {
+        have: 0,
+        need: COMPASS_STAMP_GAMES,
+        unit: ["game ahead of Atlas", "games ahead of Atlas"],
+      },
+      note: null,
+    });
+  });
+
+  it("is earned only when ahead of Atlas in all three at once", () => {
+    const all = compass(AHEAD, AHEAD, AHEAD);
+    expect(all.earned).toBe(true);
+    expect(all.progress?.have).toBe(3);
+    expect(all.note).toBe("Ahead of Atlas in all three compass games");
+    // Level in one game is not an edge.
+    const two = compass(AHEAD, LEVEL, AHEAD);
+    expect(two.earned).toBe(false);
+    expect(toGo(two.progress!)).toBe("1 game ahead of Atlas to go");
+    expect(two.note).toBe("Ahead of Atlas in 2 of the 3; still to edge it in East or west?");
+  });
+
+  it("counts a game only once it has the calls its own Atlas stamp asks for", () => {
+    // 39 calls well ahead of Atlas is still short of Pole star's bar.
+    const short = compass(tally(39, 39, 39, 0), AHEAD, LEVEL);
+    expect(short.progress?.have).toBe(1);
+    expect(short.note).toBe(
+      "Ahead of Atlas in 1 of the 3; still to edge it in North or south? and Four corners",
+    );
+    expect(compass(tally(39, 39, 39, 0), AHEAD, AHEAD).earned).toBe(false);
+  });
+
+  it("names the unplayed games still to edge, in order", () => {
+    const one = byId(
+      readStamps(sources({ fourCorners: { bestRun: 0, bestSpread: 0, calls: AHEAD } })),
+      "compass-boxing",
+    );
+    expect(one.note).toBe(
+      "Ahead of Atlas in 1 of the 3; still to edge it in North or south? and East or west?",
     );
   });
 });

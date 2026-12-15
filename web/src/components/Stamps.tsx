@@ -586,6 +586,18 @@ export default function Stamps({
                   .
                 </p>
               )}
+              {group.id === "compass" && (
+                <p className="mt-1 text-sm text-chalk-dim" data-testid="stamps-compass-intro">
+                  From North or south?, East or west? and Four corners together.{" "}
+                  <Link
+                    href="/map#compass-sense-heading"
+                    className="underline underline-offset-2 hover:text-chalk"
+                  >
+                    Your map sets the three side by side
+                  </Link>
+                  .
+                </p>
+              )}
               {group.id === "luck" && (
                 <p className="mt-1 text-sm text-chalk-dim" data-testid="stamps-luck-intro">
                   From{" "}

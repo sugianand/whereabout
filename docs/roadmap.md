@@ -1596,9 +1596,10 @@ static site with no accounts.
 - [x] Web: the compass games side by side offer a practice run of the game where Atlas beats you
   most, straight to that game's practice page (`compassWeakest`: the lowest edge, only while it is
   below level; unit, component and e2e tests)
-- [ ] Web: compass stamp: Boxing the compass for an edge over Atlas in all three compass games,
+- [x] Web: compass stamp: Boxing the compass for an edge over Atlas in all three compass games,
   each over at least the calls its own Atlas stamp asks for (unit tests for the stamp and its
-  progress; component test on the stamps page)
+  progress; component test on the stamps page; `compassStamps` under its own group, the note
+  naming the games still to edge)
 - [ ] Web: Today gathers the three compass dailies in one row, each done or still to play, and a
   run of all three shares as one line (unit, component and e2e tests)
 - [ ] Web: the Games menu sets North or south?, East or west? and Four corners under one Compass
