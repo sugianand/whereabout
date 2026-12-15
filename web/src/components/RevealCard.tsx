@@ -69,19 +69,19 @@ function ScoreLine({
   const pts = useCountUp(score, 900, REVEAL_DRAW_MS - 200);
   const color = tone === "flare" ? "text-flare" : "text-sonar";
   return (
-    <div className="flex items-baseline gap-3">
+    <div className="flex flex-wrap items-baseline gap-x-3">
       <span
         aria-hidden="true"
         className={`size-2.5 shrink-0 -translate-y-0.5 rounded-full ${tone === "flare" ? "bg-flare" : "bg-sonar"}`}
       />
       <span className="w-14 text-chalk-dim">{who}</span>
       <span
-        className={`font-sign tabular text-3xl font-bold ${color}`}
+        className={`whitespace-nowrap font-sign tabular text-3xl font-bold ${color}`}
         data-testid="reveal-distance"
       >
         {distanceKm === null ? "No pin" : formatDistance(km, units)}
       </span>
-      <span className="ml-auto tabular text-chalk-dim">{formatPoints(pts)} points</span>
+      <span className="ml-auto whitespace-nowrap tabular text-chalk-dim">{formatPoints(pts)} points</span>
     </div>
   );
 }

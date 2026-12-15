@@ -114,13 +114,14 @@ describe("revealPadding", () => {
 
   it("keeps a phone's arcs above a card that reaches past half the screen", () => {
     // A card that measures 430 px up from the bottom of an 839 px screen, past half of it.
-    const p = revealPadding(412, 839, 430);
+    const p = revealPadding(412, 839, { bottom: 430, left: 400 });
     expect(p.bottom).toBe(442);
-    expect(revealPadding(412, 839, 200).bottom).toBe(Math.round(839 * 0.5));
+    const low = revealPadding(412, 839, { bottom: 200, left: 400 });
+    expect(low.bottom).toBe(Math.round(839 * 0.5));
   });
 
   it("leaves a phone some globe to frame even under a card filling the screen", () => {
-    const p = revealPadding(320, 568, 560);
+    const p = revealPadding(320, 568, { bottom: 560, left: 308 });
     expect(568 - p.top - p.bottom).toBe(160);
   });
 
@@ -128,5 +129,26 @@ describe("revealPadding", () => {
     const p = revealPadding(1440, 900);
     expect(p.left).toBe(500);
     expect(visibleFrame(1440, 900, p)).toBe(780);
+    // The card there ends inside the room already kept for it, so measuring it changes nothing.
+    expect(revealPadding(1440, 900, { bottom: 700, left: 472 })).toEqual(p);
+  });
+
+  it("frames the arcs beside the card on a phone held sideways", () => {
+    const p = revealPadding(740, 360, { bottom: 348, left: 370 });
+    expect(p.left).toBe(382);
+    expect(p.top + p.bottom).toBeLessThan(136);
+    expect(visibleFrame(740, 360, p)).toBe(248);
+  });
+
+  it("frames above a sideways card too wide to leave room beside it", () => {
+    expect(revealPadding(568, 320, { bottom: 308, left: 460 })).toEqual(
+      revealPadding(568, 320, { bottom: 308, left: 0 }),
+    );
+  });
+
+  it("clears a measured card past the usual room on a wide, short screen, not an upright tablet", () => {
+    // A larger phone held sideways: 36% of it is 304px, but the card runs to 472px.
+    expect(revealPadding(844, 390, { bottom: 366, left: 472 }).left).toBe(484);
+    expect(revealPadding(768, 1024, { bottom: 450, left: 472 }).left).toBe(276);
   });
 });

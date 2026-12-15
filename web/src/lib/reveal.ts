@@ -124,31 +124,50 @@ export interface Padding {
   right: number;
 }
 
-/** Room kept between the lowest pin and the top of a phone's result card. */
+/** How far the result card reaches into the map from its bottom and left edges, in pixels. */
+export interface CardInset {
+  bottom: number;
+  left: number;
+}
+
+/** No card on screen, or none that could be measured. */
+export const NO_CARD: CardInset = { bottom: 0, left: 0 };
+
+/** Room kept between the result card and the nearest pin. */
 const CARD_CLEARANCE_PX = 12;
-/** The least of a phone's map a tall card leaves for the arcs, above the header. */
+/** The least of a phone's map a card leaves for the arcs, above it or beside it. */
 const MIN_PHONE_FRAME_PX = 160;
 
 /**
  * Keep the arcs clear of the result card: on phones the card covers the bottom of the
- * screen, on wider screens it sits bottom-left.
+ * screen; on wider screens, and on a phone held sideways, it sits on the left.
  *
- * `cardInsetPx` is how far up from the bottom of the map a phone's card actually reaches,
- * when it has been measured. A card with more on it than usual (a lesson after a far miss, a
+ * `card` is how far into the map the card actually reaches, when it has been measured. A card with more on it than usual (a lesson after a far miss, a
  * friend's score, a row of replay buttons) can still run past half the screen, and the gold
- * pin would land under it.
+ * pin would land under it. Sideways, a card as wide as its text wants is past the middle of a
+ * short screen, so there the arcs are framed in whatever it leaves beside it.
  */
-export function revealPadding(width: number, height: number, cardInsetPx = 0): Padding {
+export function revealPadding(width: number, height: number, card: CardInset = NO_CARD): Padding {
+  const beside = Math.round(card.left) + CARD_CLEARANCE_PX;
   if (width < 768) {
+    // Held sideways: the round and score over the top, the zoom buttons down the right edge, the
+    // map's credits along the bottom. A card that leaves no room beside it is framed from above.
+    if (card.left > 0 && width > height && height <= 480) {
+      const side = { top: 80, bottom: 32, left: beside, right: 60 };
+      if (width - side.left - side.right >= MIN_PHONE_FRAME_PX) return side;
+    }
     // The game header (title, mode button, round and score) takes the top 136 px on phones,
     // and the folded result card mostly stays within the bottom half: a round looked at again
     // from the results carries an extra line and its own row of buttons, which takes it past 45%.
     const top = 136;
-    const needed = Math.max(Math.round(height * 0.5), Math.round(cardInsetPx) + CARD_CLEARANCE_PX);
+    const needed = Math.max(Math.round(height * 0.5), Math.round(card.bottom) + CARD_CLEARANCE_PX);
     const bottom = Math.max(0, Math.min(needed, height - top - MIN_PHONE_FRAME_PX));
     return { top, bottom, left: 16, right: 16 };
   }
-  return { top: 72, bottom: 48, left: Math.round(Math.min(500, width * 0.36)), right: 48 };
+  // On an upright tablet the card is low enough that the arcs keep the width above it.
+  const usual = Math.round(Math.min(500, width * 0.36));
+  const left = width > height ? Math.max(usual, beside) : usual;
+  return { top: 72, bottom: 48, left, right: 48 };
 }
 
 /** The smaller side of the map area left visible after padding. */

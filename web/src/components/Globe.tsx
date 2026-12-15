@@ -29,6 +29,7 @@ import { formatLngLat, normalize, nudge, type Direction, type LngLat } from "@/l
 import { maplibreWorkerUrl } from "@/lib/maplibre-worker";
 import { useColorScheme } from "@/lib/useTheme";
 import {
+  NO_CARD,
   REVEAL_DRAW_MS,
   easeOut,
   revealCamera,
@@ -36,6 +37,7 @@ import {
   revealPadding,
   ringLines,
   visibleFrame,
+  type CardInset,
   type RevealLines,
   type RevealView,
   type RingMark,
@@ -168,20 +170,24 @@ export const KEY_STEP_LARGE_DEGREES = 10;
 export const INITIAL_VIEW = { center: { lng: 10, lat: 20 } satisfies LngLat, zoom: 1.4 };
 
 /**
- * How far up from the bottom of the globe's frame the stage's result card reaches, in px, or 0
- * when there is no card on screen. The card rises in with a transform, which is taken off so
+ * How far the stage's result card reaches into the globe's frame from its bottom and left edges,
+ * in px, or 0 for both when there is no card on screen. The card rises in with a transform, which is taken off so
  * the camera is framed for where the card comes to rest, not where it starts.
  */
-export function cardInset(frame: HTMLElement | null): number {
+export function cardInset(frame: HTMLElement | null): CardInset {
   const card = frame?.closest(".wb-stage")?.querySelector<HTMLElement>(".wb-card");
-  if (!frame || !card) return 0;
+  if (!frame || !card) return NO_CARD;
   const transform = getComputedStyle(card).transform;
   const shift =
     transform && transform !== "none" && typeof DOMMatrix !== "undefined"
       ? new DOMMatrix(transform).m42
       : 0;
-  const top = card.getBoundingClientRect().top - shift;
-  return Math.max(0, frame.getBoundingClientRect().bottom - top);
+  const at = card.getBoundingClientRect();
+  const within = frame.getBoundingClientRect();
+  return {
+    bottom: Math.max(0, within.bottom - (at.top - shift)),
+    left: Math.max(0, at.right - within.left),
+  };
 }
 
 /** No padding: the globe sits in the middle of the frame. */

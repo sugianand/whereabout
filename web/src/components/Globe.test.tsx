@@ -516,11 +516,11 @@ describe("movedTooFarForClick", () => {
 });
 
 describe("cardInset", () => {
-  const box = (el: HTMLElement, top: number, bottom: number) => {
-    el.getBoundingClientRect = () => ({ top, bottom }) as DOMRect;
+  const box = (el: HTMLElement, top: number, bottom: number, left: number, right: number) => {
+    el.getBoundingClientRect = () => ({ top, bottom, left, right }) as DOMRect;
   };
 
-  it("measures how far up the globe's frame the stage's result card reaches", () => {
+  it("measures how far up and across the globe's frame the stage's result card reaches", () => {
     const stage = document.createElement("div");
     stage.className = "wb-stage";
     const frame = document.createElement("div");
@@ -528,9 +528,9 @@ describe("cardInset", () => {
     card.className = "wb-card";
     stage.append(frame, card);
     document.body.append(stage);
-    box(frame, 0, 839);
-    box(card, 409, 827);
-    expect(cardInset(frame)).toBe(430);
+    box(frame, 0, 839, 0, 412);
+    box(card, 409, 827, 12, 400);
+    expect(cardInset(frame)).toEqual({ bottom: 430, left: 400 });
     stage.remove();
   });
 
@@ -539,7 +539,7 @@ describe("cardInset", () => {
     stage.className = "wb-stage";
     const frame = document.createElement("div");
     stage.append(frame);
-    expect(cardInset(frame)).toBe(0);
-    expect(cardInset(null)).toBe(0);
+    expect(cardInset(frame)).toEqual({ bottom: 0, left: 0 });
+    expect(cardInset(null)).toEqual({ bottom: 0, left: 0 });
   });
 });

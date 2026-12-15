@@ -94,6 +94,53 @@ test("a round plays through sideways: the bigger globe and the reveal still take
   expect((await frame.boundingBox())!.width).toBeCloseTo(size.width, 0);
 });
 
+// The larger phone takes the wide-screen layout, whose card runs past half of so short a screen.
+for (const size of [
+  { width: 568, height: 320 },
+  { width: 740, height: 360 },
+  { width: 844, height: 390 },
+]) {
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`at ${size.width}×${size.height} the answer's pins land beside its card, not under it (motion: ${reducedMotion})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.setViewportSize(size);
+      for (const path of ["?daily", "bullseye"]) {
+        await page.goto(`./${path}`);
+        await expect(page.locator(".globe[data-ready]")).toBeVisible({ timeout: 20_000 });
+        await page.getByRole("application", { name: /Globe/ }).focus();
+        await page.keyboard.press("Enter");
+        await page.locator(".wb-guess-bar button").last().click();
+        const card = page.locator(".wb-card");
+        await expect(page.locator(".globe-pin--truth")).toBeVisible();
+        // The camera eases into place, so wait for every pin to come clear of the card.
+        await expect
+          .poll(
+            async () => {
+              const edge = (await card.boundingBox())!;
+              const pins = await page
+                .locator(".globe-pin")
+                .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().left));
+              expect(pins.length).toBeGreaterThanOrEqual(3);
+              return Math.min(...pins) - (edge.x + edge.width);
+            },
+            { message: path },
+          )
+          .toBeGreaterThanOrEqual(0);
+        // And on the screen, short of the globe's own buttons.
+        const buttons = (await page.getByRole("group", { name: "Globe view" }).boundingBox())!;
+        for (const pin of await page.locator(".globe-pin").all()) {
+          const at = (await pin.boundingBox())!;
+          expect(at.x + at.width, path).toBeLessThanOrEqual(buttons.x);
+          expect(at.y, path).toBeGreaterThanOrEqual(0);
+          expect(at.y + at.height, path).toBeLessThanOrEqual(size.height);
+        }
+      }
+    });
+  }
+}
+
 test("the tallest answer card, a challenge's last, scrolls sideways instead of losing its verdict off the top", async ({
   page,
 }) => {

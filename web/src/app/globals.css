@@ -144,6 +144,13 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
+
+  /* Even 1ms starts the globe's new size from its old one, and the reveal's camera measures it at
+     once: on a phone held sideways it was framed for the half-width globe of the guess. */
+  .wb-globe-panel,
+  .wb-globe-frame {
+    transition-property: none !important;
+  }
 }
 
 /* The player's guess pin on the globe: a flare-colored drop with a dark rim. */
@@ -535,6 +542,19 @@ body {
      the wordmark instead of running over it. */
   .wb-stage:not([data-phase="revealed"]) .wb-dots > li {
     width: 14px;
+  }
+
+  /* The answer card keeps to the left half, where the photo was, and the globe frames the pins in
+     the half beside it (revealPadding in lib/reveal.ts), its buttons down the far edge, clear
+     of the header's score above and the map's credits below. */
+  .wb-reveal {
+    right: 50%;
+  }
+
+  .wb-stage[data-phase="revealed"] .globe-controls {
+    top: auto;
+    bottom: 2.5rem;
+    flex-direction: column;
   }
 }
 
