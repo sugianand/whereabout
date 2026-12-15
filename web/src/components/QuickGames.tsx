@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import {
   NO_BESTS,
@@ -249,6 +249,9 @@ function CardBody({
  * what to beat before opening one (src/lib/game/quickBests.ts). The bests are read after
  * hydration: the static page is built with none, and storage only exists in the browser.
  */
+/** The three compass games, set under one Compass heading in the list. */
+export const COMPASS_MODES = ["north-or-south", "east-or-west", "four-corners"] as const;
+
 export default function QuickGames({
   onPlayBlitz,
   streakHref,
@@ -265,6 +268,7 @@ export default function QuickGames({
   }, []);
   const shown = blitzBest === undefined ? bests : { ...bests, blitz: blitzBest };
   const cardClass = compact ? COMPACT_CARD : CARD;
+  const compassId = useId();
 
   // Each mode's card: the one being played reads "Playing now" and goes nowhere; the others
   // are a link, or Blitz's button, which also tells a holding menu to close.
@@ -305,6 +309,8 @@ export default function QuickGames({
     );
   };
 
+  // The compass games sit together under their own heading, one level below the list's.
+  const CompassHeading = compact ? "h4" : "h3";
   const offerBlitz = current === "blitz" || !!onPlayBlitz || !!blitzHref;
   const offerStreak = current === "streak" || !!streakHref;
   const list = (
@@ -334,9 +340,23 @@ export default function QuickGames({
           "next-door",
           "to-the-sea",
           "equator",
-          "north-or-south",
-          "east-or-west",
-          "four-corners",
+        ] as const
+      ).map((mode) => (
+        <li key={mode}>{card(mode, `/${mode}`)}</li>
+      ))}
+      <li data-testid="quick-compass">
+        <CompassHeading id={compassId} className="text-sm font-semibold text-gold">
+          Compass
+        </CompassHeading>
+        <p className="text-xs text-chalk-dim">Which side of the equator and Greenwich?</p>
+        <ul aria-labelledby={compassId} className={compact ? "mt-2 space-y-2" : "mt-2 space-y-4"}>
+          {COMPASS_MODES.map((mode) => (
+            <li key={mode}>{card(mode, `/${mode}`)}</li>
+          ))}
+        </ul>
+      </li>
+      {(
+        [
           "name-country",
           "line-up",
           "close-up",

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BLITZ_BEST_KEY } from "@/lib/game/blitz";
@@ -99,6 +99,28 @@ describe("QuickGames", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: /^Blitz/ }));
     expect(onPlayBlitz).toHaveBeenCalledOnce();
+  });
+
+  it("sets the three compass games under one Compass heading, in their own list", () => {
+    render(<QuickGames streakHref="/streak" />);
+    const heading = screen.getByRole("heading", { name: "Compass", level: 3 });
+    const group = screen.getByRole("list", { name: "Compass" });
+    expect(heading.closest("li")).toContainElement(group);
+    const links = within(group).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([
+      "/north-or-south",
+      "/east-or-west",
+      "/four-corners",
+    ]);
+    // Only once each: none of them is left in the list around the group too.
+    expect(screen.getAllByRole("link", { name: /^Four corners/ })).toHaveLength(1);
+  });
+
+  it("marks the compass game being played inside its group", () => {
+    render(<QuickGames current="east-or-west" />);
+    const group = screen.getByRole("list", { name: "Compass" });
+    expect(within(group).getAllByRole("link")).toHaveLength(2);
+    expect(group.querySelector('[aria-current="page"]')).toHaveTextContent(/East or west\?/);
   });
 
   it("leaves out Blitz and Country Streak when they can't be played", () => {

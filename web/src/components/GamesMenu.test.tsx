@@ -116,6 +116,23 @@ describe("GamesMenu", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("sets the compass games under a Compass heading below Quick games", () => {
+    render(<GamesMenu screen="round" streakHref="/streak" />);
+    const sheet = openMenu();
+    expect(within(sheet).getByRole("heading", { name: "Quick games", level: 3 })).toBeVisible();
+    expect(within(sheet).getByRole("heading", { name: "Compass", level: 4 })).toBeVisible();
+    const group = within(sheet).getByRole("list", { name: "Compass" });
+    expect(
+      within(group)
+        .getAllByRole("link")
+        .map((a) => a.textContent),
+    ).toEqual([
+      expect.stringMatching(/^North or south\?/),
+      expect.stringMatching(/^East or west\?/),
+      expect.stringMatching(/^Four corners/),
+    ]);
+  });
+
   it("leaves out what this build can't play", () => {
     render(<GamesMenu screen="round" blitz={false} />);
     const sheet = openMenu();

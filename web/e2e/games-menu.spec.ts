@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 // The real photos are hot-linked from Wikimedia; serve a local stand-in instead.
@@ -83,6 +84,33 @@ test("every way to play is one menu away from round one and from each quick game
   await expect(page.getByText(/^Round 1 of 5$/)).toBeVisible();
 
   expect(errors).toEqual([]);
+});
+
+test("the compass games sit together under Compass, on screen and accessible", async ({ page }) => {
+  await page.goto("./four-corners");
+  const sheet = await openMenu(page);
+  const heading = sheet.getByRole("heading", { name: "Compass" });
+  await heading.scrollIntoViewIfNeeded();
+  await expect(heading).toBeVisible();
+  const group = sheet.getByRole("list", { name: "Compass" });
+  await expect(group.getByRole("listitem")).toHaveCount(3);
+  // The game being played is marked inside its group; the other two lead to their pages.
+  await expect(group.locator('[aria-current="page"]')).toContainText("Four corners");
+  await expect(group.getByRole("link")).toHaveCount(2);
+  const width = page.viewportSize()!.width;
+  for (const item of await group.getByRole("listitem").all()) {
+    const box = (await item.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  }
+  const { violations } = await new AxeBuilder({ page })
+    .include('[role="dialog"]')
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+    .analyze();
+  expect(violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+
+  await group.getByRole("link", { name: /^North or south\?/ }).click();
+  await expect(page).toHaveURL(/\/north-or-south\/?$/);
 });
 
 test("on a 360px phone the Games button fits every quick game's header", async ({ page }) => {
