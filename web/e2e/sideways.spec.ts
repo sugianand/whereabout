@@ -88,3 +88,30 @@ test("a round plays through sideways: the bigger globe and the reveal still take
   await expect(card.getByRole("button", { name: "Next photo" })).toBeInViewport();
   expect((await frame.boundingBox())!.width).toBeCloseTo(size.width, 0);
 });
+
+test("the tallest answer card, a challenge's last, scrolls sideways instead of losing its verdict off the top", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  // A friend's run that ended on its first photo, taken in Laos: the globe opens over Africa, so
+  // the pin dropped there misses too, and the card tells both misses and the challenge.
+  await page.goto("./streak?challenge=wm000_3_0_FR");
+  await expect(page.getByRole("button", { name: "Zoom in on the photo" })).toBeVisible();
+  await page.getByRole("application", { name: /Globe/ }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: /^It's / }).click();
+
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading", { level: 2 }) });
+  await expect(card).toBeVisible();
+  await card.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  const box = (await card.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(321);
+  for (const part of [
+    card.getByRole("heading", { level: 2 }),
+    card.getByRole("button", { name: "Send yours back" }),
+  ]) {
+    await part.scrollIntoViewIfNeeded();
+    await expect(part).toBeInViewport({ ratio: 0.9 });
+  }
+});

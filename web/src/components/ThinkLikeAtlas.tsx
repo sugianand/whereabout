@@ -438,7 +438,7 @@ function ThinkCard({
   return (
     <section
       aria-labelledby="think-answer"
-      className="wb-card pointer-events-auto w-full max-w-md rounded-2xl border border-graticule/70 bg-ocean-deep/95 p-4 shadow-2xl md:p-6"
+      className="wb-card wb-reveal-card pointer-events-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-graticule/70 bg-ocean-deep/95 p-4 shadow-2xl md:p-6"
     >
       <div className="flex items-center justify-between gap-3">
         <p className={`text-sm ${read ? "text-sonar" : "text-flare"}`} data-testid="think-verdict">

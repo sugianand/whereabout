@@ -1625,9 +1625,9 @@ with no accounts.
   share as one (`CompassNext` once `compassDone`, by `compassDayWords` as Today's card tells it, on
   the answer card and each game's result for the day. Component tests; e2e on desktop and phone
   checks the card's fit, the result at 320px and that Today tells the same set)
-- [ ] Web: the globe games' answer cards (Bullseye, Survival, Country Streak and the rest) checked on
-  a phone held sideways, scrolling where they outgrow it as the photo games' now do (e2e in
-  `e2e/quick-games.spec.ts`)
+- [x] Web: the globe games' answer cards (Bullseye, Survival, Country Streak and the rest) checked on
+  a phone held sideways, scrolling where they outgrow it as the photo games' now do (a challenge's
+  last card lost its verdict off the top; e2e in `e2e/sideways.spec.ts`)
 - [x] Web: a phone held sideways sets the globe beside the photo in the main game and every globe
   game, each the screen's full height, where stacked they left the globe under 100px (e2e at
   740×360 and 568×320)

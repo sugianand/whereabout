@@ -509,7 +509,7 @@ function StreakCard({
   return (
     <section
       aria-labelledby="streak-answer"
-      className="wb-card pointer-events-auto w-full max-w-md rounded-2xl border border-graticule/70 bg-ocean-deep/95 p-4 shadow-2xl md:p-6"
+      className="wb-card wb-reveal-card pointer-events-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-graticule/70 bg-ocean-deep/95 p-4 shadow-2xl md:p-6"
     >
       <p className={`text-sm ${correct ? "text-sonar" : "text-flare"}`}>
         {correct ? "Right!" : `Not ${countryName(guess)}.`}
