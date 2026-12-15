@@ -57,18 +57,14 @@ import {
   parseHemiChallenge,
   type HemiChallenge,
 } from "@/lib/game/hemiChallenge";
-import {
-  hemiPracticeSide,
-  hemiSideWords,
-  keepHemiCall,
-  loadHemiCalls,
-} from "@/lib/game/hemiSense";
+import { hemiPracticeSide, hemiSideWords, keepHemiCall, loadHemiCalls } from "@/lib/game/hemiSense";
 import { formatDistance } from "@/lib/geo";
 import { placeholderUrl, sources } from "@/lib/photoSources";
 import type { Units } from "@/lib/units";
 import { useUnits } from "@/lib/useUnits";
 import { sendShare, type ShareOutcome } from "@/lib/share";
 
+import CompassNext from "./CompassNext";
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult, ShareDay } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
@@ -544,6 +540,7 @@ export default function NorthOrSouth({
             share={
               over && day ? (href: string) => hemiDailyShare(day, results, "miss", href) : null
             }
+            onward={over && day ? <CompassNext after="north-or-south" day={day} now={now} /> : null}
             onNext={over ? () => start() : () => dispatch({ type: "next" })}
           />
         </div>
@@ -716,6 +713,7 @@ function HemisphereCard({
   friend,
   challenge,
   share,
+  onward,
   onNext,
 }: {
   result: HemisphereResult;
@@ -733,6 +731,8 @@ function HemisphereCard({
   challenge: ReactNode;
   /** Today's run's share line, once it is over: shown in place of the next button. */
   share: ((href: string) => string) | null;
+  /** The way on to the next of the day's compass games, beside that share. */
+  onward: ReactNode;
   onNext: () => void;
 }) {
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -784,7 +784,7 @@ function HemisphereCard({
         </p>
       )}
       {share ? (
-        <ShareDay shareText={share} freeHref="/north-or-south" focus />
+        <ShareDay shareText={share} freeHref="/north-or-south" onward={onward} focus />
       ) : (
         <div className="mt-3 flex flex-wrap items-start gap-3">
           <button
@@ -863,6 +863,7 @@ function HemiDayResult({ day, over, now }: { day: string; over: HemiDayOver; now
       }
       shareText={(href) => hemiDailyShare(day, over.results, over.ended, href)}
       freeHref="/north-or-south"
+      onward={<CompassNext after="north-or-south" day={day} now={now} />}
       now={now}
     />
   );

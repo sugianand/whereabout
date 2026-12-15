@@ -5,7 +5,7 @@
  * is streaks and a count against Atlas only: it names no place, side or photo.
  */
 
-import { COMPASS_GAMES } from "./compassSense";
+import { COMPASS_GAMES, type CompassGame } from "./compassSense";
 import { dailyRunUrl } from "./dailyRuns";
 import { atlasDay, atlasDayWords, type TodayGame } from "./today";
 
@@ -21,6 +21,17 @@ export function compassDay(games: readonly TodayGame[]): TodayGame[] {
 /** Whether every game of the set has ended, so the three can be told as one result. */
 export function compassDone(set: readonly TodayGame[]): boolean {
   return set.length > 0 && set.every((g) => g.status === "done");
+}
+
+/**
+ * The game to go on to once `after` has ended: the first still to finish past it in the set's
+ * order, round to the start again, so playing on from any of the three reaches them all. Null
+ * when the other two have ended.
+ */
+export function compassNext(set: readonly TodayGame[], after: CompassGame): TodayGame | null {
+  const at = set.findIndex((g) => g.id === after);
+  const others = [...set.slice(at + 1), ...set.slice(0, Math.max(at, 0))];
+  return others.find((g) => g.status !== "done") ?? null;
 }
 
 /**

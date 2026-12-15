@@ -1611,6 +1611,25 @@ static site with no accounts.
   a photo (`compassShare`, its address Four corners, so a friend lands on a game and not on an
   empty map; unit and component tests; e2e checks the copied text and opens its address)
 
+## Milestone 49 — The compass, played through
+
+The day's three compass games play as one sitting: each run that ends leads on to the next, the
+last one tells who took the set, and the set's past days can be read back. Still the static site
+with no accounts.
+
+- [x] Web: a compass daily that ends leads straight on to the next of the three still to finish
+  (`compassNext`: the set's order, round to the start again, "Carry on" for a run left part way;
+  `CompassNext` beside the share on the answer card and the day's result. Unit and component
+  tests; e2e on desktop and phone plays all three through and checks the card's fit)
+- [ ] Web: the last compass daily to end says who took the set and leads to Today, where the three
+  share as one (unit and component tests; e2e on desktop and phone)
+- [ ] Web: Today's compass card names the game to play first or carry on with, as one button above
+  the tiles (component and e2e tests)
+- [ ] Web: how the compass set went on each of the last seven days, on Today, from the days each
+  game already keeps (unit and component tests; e2e down to 320px)
+- [ ] Web: a run of days with all three compass games finished, counted on Today's compass card
+  (unit tests for the run; component test)
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

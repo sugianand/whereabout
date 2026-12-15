@@ -72,6 +72,7 @@ import {
 import { placeholderUrl, sources } from "@/lib/photoSources";
 import { sendShare, type ShareOutcome } from "@/lib/share";
 
+import CompassNext from "./CompassNext";
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult, ShareDay } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
@@ -570,6 +571,7 @@ export default function FourCorners({
               ) : null
             }
             share={over && day ? (href: string) => fcDailyShare(day, results, "miss", href) : null}
+            onward={over && day ? <CompassNext after="four-corners" day={day} now={now} /> : null}
             onNext={over ? () => start() : () => dispatch({ type: "next" })}
           />
         </div>
@@ -747,6 +749,7 @@ function CornersCard({
   friend,
   challenge,
   share,
+  onward,
   onNext,
 }: {
   result: FourCornersResult;
@@ -764,6 +767,8 @@ function CornersCard({
   challenge: ReactNode;
   /** Today's run's share line, once it is over: shown in place of the next button. */
   share: ((href: string) => string) | null;
+  /** The way on to the next of the day's compass games, beside that share. */
+  onward: ReactNode;
   onNext: () => void;
 }) {
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -814,7 +819,7 @@ function CornersCard({
         </p>
       )}
       {share ? (
-        <ShareDay shareText={share} freeHref="/four-corners" focus />
+        <ShareDay shareText={share} freeHref="/four-corners" onward={onward} focus />
       ) : (
         <div className="mt-3 flex flex-wrap items-start gap-3">
           <button
@@ -893,6 +898,7 @@ function FcDayResult({ day, over, now }: { day: string; over: FcDayOver; now?: (
       }
       shareText={(href) => fcDailyShare(day, over.results, over.ended, href)}
       freeHref="/four-corners"
+      onward={<CompassNext after="four-corners" day={day} now={now} />}
       now={now}
     />
   );

@@ -27,6 +27,7 @@ export function ShareDay({
   unit = "run",
   label = `Share today's ${unit}`,
   squares = true,
+  onward,
 }: {
   shareText: (href: string) => string;
   /** Where the way on to a free run goes; omitted, there is no such link. */
@@ -37,6 +38,8 @@ export function ShareDay({
   label?: string;
   /** Whether the line has squares, so the classic or colour-blind safe switch belongs beside it. */
   squares?: boolean;
+  /** The way on to another of the day's games, between the share and the free run. */
+  onward?: ReactNode;
 }) {
   const [note, setNote] = useState("");
   const shareRef = useRef<HTMLButtonElement>(null);
@@ -58,6 +61,7 @@ export function ShareDay({
         >
           {label}
         </button>
+        {onward}
         {freeHref && (
           <Link
             href={freeHref}
@@ -90,6 +94,7 @@ export function DailyRunResult({
   freeHref,
   now,
   unit = "run",
+  onward,
   children,
 }: {
   game: string;
@@ -102,6 +107,8 @@ export function DailyRunResult({
   now?: () => Date;
   /** What one play of the game is called: a "run", or a "game" of a set number of photos. */
   unit?: string;
+  /** The way on to another of the day's games, beside the share. */
+  onward?: ReactNode;
   /** The day's detail, under the share. */
   children?: ReactNode;
 }) {
@@ -115,7 +122,7 @@ export function DailyRunResult({
         {`${summary} The next ${unit} is dealt in ${untilNextRun(now?.())}.`}
       </p>
       <div className="mt-4">
-        <ShareDay shareText={shareText} freeHref={freeHref} unit={unit} focus />
+        <ShareDay shareText={shareText} freeHref={freeHref} unit={unit} onward={onward} focus />
       </div>
       {children}
     </main>

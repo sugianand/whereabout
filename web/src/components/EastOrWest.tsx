@@ -68,6 +68,7 @@ import {
 import { placeholderUrl, sources } from "@/lib/photoSources";
 import { sendShare, type ShareOutcome } from "@/lib/share";
 
+import CompassNext from "./CompassNext";
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult, ShareDay } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
@@ -546,6 +547,7 @@ export default function EastOrWest({
               ) : null
             }
             share={over && day ? (href: string) => ewDailyShare(day, results, "miss", href) : null}
+            onward={over && day ? <CompassNext after="east-or-west" day={day} now={now} /> : null}
             onNext={over ? () => start() : () => dispatch({ type: "next" })}
           />
         </div>
@@ -719,6 +721,7 @@ function EastWestCard({
   friend,
   challenge,
   share,
+  onward,
   onNext,
 }: {
   result: EastWestResult;
@@ -736,6 +739,8 @@ function EastWestCard({
   challenge: ReactNode;
   /** Today's run's share line, once it is over: shown in place of the next button. */
   share: ((href: string) => string) | null;
+  /** The way on to the next of the day's compass games, beside that share. */
+  onward: ReactNode;
   onNext: () => void;
 }) {
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -786,7 +791,7 @@ function EastWestCard({
         </p>
       )}
       {share ? (
-        <ShareDay shareText={share} freeHref="/east-or-west" focus />
+        <ShareDay shareText={share} freeHref="/east-or-west" onward={onward} focus />
       ) : (
         <div className="mt-3 flex flex-wrap items-start gap-3">
           <button
@@ -865,6 +870,7 @@ function EwDayResult({ day, over, now }: { day: string; over: EwDayOver; now?: (
       }
       shareText={(href) => ewDailyShare(day, over.results, over.ended, href)}
       freeHref="/east-or-west"
+      onward={<CompassNext after="east-or-west" day={day} now={now} />}
       now={now}
     />
   );

@@ -458,3 +458,48 @@ test("the three compass dailies sit side by side, and share as one once all are 
   );
   expect(errors).toEqual([]);
 });
+
+test("a compass daily that ends leads straight on to the next one still to play", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const { width, height } = page.viewportSize()!;
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  /** Call the same side until the run ends on a miss, inside the day's 40 photos. */
+  const playOut = async (button: string) => {
+    for (let n = 0; n < 40; n++) {
+      await expect(page.getByTestId(button)).toBeEnabled();
+      await page.getByTestId(button).click();
+      await expect(card.getByRole("heading")).toHaveText(/^(Right|Wrong)$/);
+      if ((await card.getByRole("heading").textContent()) === "Wrong") return;
+      await card.getByRole("button", { name: "Next photo" }).click();
+    }
+    throw new Error("the run never ended");
+  };
+
+  await page.goto("./north-or-south/daily");
+  await playOut("hemi-south");
+  // The way on sits in the card, which still fits the screen.
+  const next = card.getByTestId("compass-next");
+  await expect(next).toHaveText("Next: East or west?");
+  const box = (await card.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+  expect(box.y + box.height).toBeLessThanOrEqual(height + 1);
+  await next.click();
+
+  await expect(page).toHaveURL(/\/east-or-west\/daily/);
+  await playOut("ew-west");
+  await expect(next).toHaveText("Next: Four corners");
+  await next.click();
+  await expect(page).toHaveURL(/\/four-corners\/daily/);
+  await playOut("fc-sw");
+  // All three ended: nowhere further to go, here or on the first one's result.
+  await expect(card.getByRole("button", { name: "Share today's run" })).toBeVisible();
+  await expect(next).toHaveCount(0);
+  await page.goto("./north-or-south/daily");
+  await expect(page.getByRole("button", { name: "Share today's run" })).toBeVisible();
+  await expect(page.getByTestId("compass-next")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
