@@ -255,4 +255,35 @@ describe("Today", () => {
       ),
     ]);
   });
+
+  it("looks back over the compass week once an earlier day has been played", async () => {
+    const now = at("2026-12-16T12:00:00Z");
+    const miss = [{ id: "h", picked: "north" as const, lat: -33, atlasLat: -30 }];
+    rememberHemiDay("2026-12-16", miss, 40);
+    const { unmount } = render(<Today deckIds={IDS} now={now} />);
+    await screen.findByTestId("compass-day");
+    expect(screen.queryByTestId("compass-week")).toBeNull();
+    unmount();
+
+    // Monday: all three missed at once, where Atlas called two of them right.
+    const day = "2026-12-14";
+    rememberHemiDay(day, miss, 40);
+    rememberEwDay(day, [{ id: "w", picked: "east", lng: -74, atlasLng: -70 }], 40);
+    const atlas = { lat: 41, lng: 3 };
+    rememberFcDay(day, [{ id: "c", picked: "se", lat: 40.7, lng: -74, atlas }], 40);
+    render(<Today deckIds={IDS} now={now} />);
+    const week = await screen.findByRole("list", { name: "Last seven days" });
+    expect(
+      within(week)
+        .getAllByRole("listitem")
+        .map((li) => [li.getAttribute("aria-label"), li.textContent]),
+    ).toEqual([
+      ["Monday: Atlas took the compass, 2–0, 1 level", "MonAtlas"],
+      ["Tuesday: not played", "Tue–"],
+      ["Today: 1 of 3 finished", "Wed1/3"],
+    ]);
+    expect(screen.getByTestId("compass-week-line")).toHaveTextContent(
+      "Days taken: You 0, Atlas 1.",
+    );
+  });
 });

@@ -2,12 +2,20 @@
  * The day's three compass games as one set, for Today: North or south?, East or west? and Four
  * corners, each the same run for everyone and each ended by the first miss. Read from the games
  * Today already lists (`todayGames` in ./today.ts), so nothing new is stored, and the set's share
- * is streaks and a count against Atlas only: it names no place, side or photo.
+ * is streaks and a count against Atlas only: it names no place, side or photo. Its past days are
+ * read from the tallies Today's calendar already makes (`dayTallies`).
  */
 
 import { COMPASS_GAMES, type CompassGame } from "./compassSense";
 import { dailyRunUrl } from "./dailyRuns";
-import { atlasDay, atlasDayWords, type TodayGame } from "./today";
+import {
+  TODAY_GAMES,
+  atlasDay,
+  atlasDayWords,
+  type AtlasCall,
+  type DayTally,
+  type TodayGame,
+} from "./today";
 
 /**
  * The three compass games out of the day's, in the order Your map lists them; empty on a day
@@ -59,4 +67,64 @@ export function compassDayShare(day: string, set: readonly TodayGame[], href: st
     ...(rival ? [`🤖 ${rival}`] : []),
     dailyRunUrl(href),
   ].join("\n");
+}
+
+/** The first day all three were dealt: the set doesn't exist before it. */
+export const COMPASS_SINCE: string = COMPASS_GAMES.map(
+  ({ game }) => TODAY_GAMES.find((g) => g.id === game)?.since ?? "",
+).reduce((a, b) => (a > b ? a : b));
+
+/** Days the set's week looks back over, today included. */
+export const COMPASS_WEEK = 7;
+
+/** How the set went on one day. */
+export interface CompassWeekDay {
+  day: string;
+  /** Games of the set finished, out of three. */
+  done: number;
+  /** Games each side took, and games level; a game Atlas sat part of out is in none of them. */
+  you: number;
+  atlas: number;
+  level: number;
+  /** Who took the set, once all three have ended and at least one can be called. */
+  call: AtlasCall | null;
+}
+
+/**
+ * The set on each of the last seven days, oldest first, from the calendar's tallies (newest
+ * first). Days before all three games were dealt are left out, so an early week is shorter.
+ */
+export function compassWeek(tallies: readonly DayTally[]): CompassWeekDay[] {
+  return tallies
+    .slice(0, COMPASS_WEEK)
+    .filter((t) => t.day >= COMPASS_SINCE)
+    .map((t) => {
+      const calls = COMPASS_GAMES.flatMap(({ game }) => t.versus?.[game]?.call ?? []);
+      const count = (c: AtlasCall) => calls.filter((x) => x === c).length;
+      const [you, atlas, level] = [count("you"), count("atlas"), count("level")];
+      const done = COMPASS_GAMES.filter(({ game }) => t.finished?.includes(game)).length;
+      const called = done === COMPASS_GAMES.length && calls.length > 0;
+      const call: AtlasCall = you > atlas ? "you" : you < atlas ? "atlas" : "level";
+      return { day: t.day, done, you, atlas, level, call: called ? call : null };
+    })
+    .reverse();
+}
+
+/** The week's sets by who took them: "You 3, Atlas 1, level 1"; null before one can be called. */
+export function compassWeekWords(week: readonly CompassWeekDay[]): string | null {
+  const count = (c: AtlasCall) => week.filter((d) => d.call === c).length;
+  const level = count("level");
+  if (week.every((d) => d.call === null)) return null;
+  return `You ${count("you")}, Atlas ${count("atlas")}${level > 0 ? `, level ${level}` : ""}`;
+}
+
+/** One day of the week told whole, for a screen reader: "you took the compass, 2–1". */
+export function compassWeekDayWords(d: CompassWeekDay): string {
+  if (d.done === 0) return "not played";
+  if (d.done < COMPASS_GAMES.length) return `${d.done} of ${COMPASS_GAMES.length} finished`;
+  if (d.call === null) return "all three finished";
+  const level = d.level > 0 ? `, ${d.level} level` : "";
+  if (d.call === "you") return `you took the compass, ${d.you}–${d.atlas}${level}`;
+  if (d.call === "atlas") return `Atlas took the compass, ${d.atlas}–${d.you}${level}`;
+  return `level with Atlas, ${d.you}–${d.atlas}${level}`;
 }

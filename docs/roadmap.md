@@ -1637,8 +1637,10 @@ with no accounts.
 - [x] Web: Today's compass card names the game to play first or carry on with, as one button above
   the tiles (`compassStart`: a run left part way first, then the set's order; unit, component and
   e2e tests)
-- [ ] Web: how the compass set went on each of the last seven days, on Today, from the days each
-  game already keeps (unit and component tests; e2e down to 320px)
+- [x] Web: how the compass set went on each of the last seven days, on Today, from the days each
+  game already keeps (`compassWeek`, from the calendar's tallies: who took the set, or how much of
+  it was finished; shown once an earlier day has a run in it. Unit and component tests; e2e down to
+  320px)
 - [ ] Web: a run of days with all three compass games finished, counted on Today's compass card
   (unit tests for the run; component test)
 

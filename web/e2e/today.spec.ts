@@ -471,6 +471,67 @@ test("the three compass dailies sit side by side, and share as one once all are 
   expect(errors).toEqual([]);
 });
 
+test("the compass looks back over its last seven days, down to a 320px phone", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.clock.setFixedTime(new Date("2026-12-22T12:00:00Z"));
+  await page.goto("./today");
+  const compass = page.getByRole("region", { name: "The compass" });
+  await expect(compass.getByTestId("compass-day-start")).toBeVisible();
+  // Nothing to look back on yet.
+  await expect(compass.getByTestId("compass-week")).toHaveCount(0);
+
+  // Two days before today: one taken from Atlas, one it took; and one left part way.
+  await page.evaluate(() => {
+    const keep = (key: string, days: Record<string, unknown[]>) =>
+      localStorage.setItem(
+        key,
+        JSON.stringify(
+          Object.fromEntries(Object.entries(days).map(([d, calls]) => [d, { calls, dealt: 40 }])),
+        ),
+      );
+    const north = (atlasLat: number) => [{ id: "h", picked: "north", lat: -33, atlasLat }];
+    const east = (atlasLng: number) => [{ id: "w", picked: "east", lng: -74, atlasLng }];
+    const se = { id: "c1", picked: "ne", lat: -33, lng: 151, atlas: { lat: 41, lng: 3 } };
+    const corner = { id: "c0", picked: "ne", lat: 48, lng: 2, atlas: { lat: -3, lng: 3 } };
+    keep("whereabout:hemisphere-daily", {
+      "2026-12-18": north(4),
+      "2026-12-20": north(-30),
+      "2026-12-21": north(4),
+    });
+    keep("whereabout:east-west-daily", { "2026-12-18": east(20), "2026-12-20": east(-70) });
+    keep("whereabout:four-corners-daily", { "2026-12-18": [corner, se], "2026-12-20": [se] });
+  });
+  await page.reload();
+  const week = compass.getByRole("list", { name: "Last seven days" });
+  const days = week.getByRole("listitem");
+  await expect(days).toHaveCount(7);
+  await expect(compass.getByTestId("compass-week-line")).toHaveText("Days taken: You 1, Atlas 1.");
+  await expect(days).toHaveText(["Wed–", "Thu–", "FriYou", "Sat–", "SunAtlas", "Mon1/3", "Tue–"]);
+  await expect(days.nth(2)).toHaveAttribute("aria-label", /^Friday: you took the compass, 1–0/);
+
+  // One row inside the page, each mark inside its cell.
+  for (const width of [page.viewportSize()!.width, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const cells = await days.evaluateAll((els) =>
+      els.map((e) => ({
+        top: e.getBoundingClientRect().top,
+        right: e.getBoundingClientRect().right,
+        spill: e.scrollWidth - e.clientWidth,
+      })),
+    );
+    for (const { top, right, spill } of cells) {
+      expect(top).toBeCloseTo(cells[0].top, 0);
+      expect(right).toBeLessThanOrEqual(width);
+      expect(spill).toBeLessThanOrEqual(0);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  }
+  expect(errors).toEqual([]);
+});
+
 test("a compass daily that ends leads straight on to the next one still to play", async ({
   page,
 }) => {

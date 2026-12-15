@@ -10,6 +10,10 @@ import {
   compassDayWords,
   compassDone,
   compassStart,
+  compassWeek,
+  compassWeekDayWords,
+  compassWeekWords,
+  type CompassWeekDay,
 } from "@/lib/game/compassDay";
 import { runToday, untilNextRun } from "@/lib/game/dailyRuns";
 import {
@@ -97,11 +101,79 @@ function compassTile(game: TodayGame): string {
   return `${game.streak ?? 0} in a row${game.status === "going" ? " so far" : ""}`;
 }
 
+const WEEK_STYLE: Record<AtlasCall, string> = {
+  you: "border-gold bg-gold font-semibold text-ocean-deep",
+  atlas: "border-flare/60 bg-flare/20 text-flare",
+  level: "border-chalk/40 text-chalk",
+};
+
+/** A day's mark in the compass week: who took the set, or how much of it was finished. */
+function weekMark({ call, done }: CompassWeekDay): string {
+  if (call) return CALL_WORD[call];
+  return done === 0 ? "–" : done === 3 ? "All" : `${done}/3`;
+}
+
+/**
+ * How the set went on each of the last seven days, today last. Nothing until a day before today
+ * has a run in it: until then the card above already tells all there is.
+ */
+function CompassWeek({ week, today }: { week: readonly CompassWeekDay[]; today: string }) {
+  if (!week.some((d) => d.day !== today && d.done > 0)) return null;
+  const words = compassWeekWords(week);
+  return (
+    <div className="mt-4" data-testid="compass-week">
+      <h3 id="compass-week" className="text-sm font-semibold">
+        Last seven days
+      </h3>
+      {words && (
+        <p className="text-sm text-chalk-dim" data-testid="compass-week-line">
+          {`Days taken: ${words}.`}
+        </p>
+      )}
+      <ol aria-labelledby="compass-week" className="mt-2 grid grid-cols-7 gap-1 sm:gap-1.5">
+        {week.map((d) => {
+          const name = d.day === today ? "Today" : dayName(d.day, { weekday: "long" });
+          const style = d.call
+            ? WEEK_STYLE[d.call]
+            : d.done > 0
+              ? "border-gold/40 text-chalk"
+              : "border-chalk/15 text-chalk-dim";
+          return (
+            <li
+              key={d.day}
+              data-testid={`compass-week-${d.day}`}
+              data-call={d.call ?? undefined}
+              aria-current={d.day === today ? "date" : undefined}
+              aria-label={`${name}: ${compassWeekDayWords(d)}`}
+              className={`flex h-12 flex-col items-center justify-center rounded-lg border text-xs leading-tight ${style} ${
+                d.day === today ? "ring-2 ring-flare" : ""
+              }`}
+            >
+              <span>{dayName(d.day, { weekday: "short" })}</span>
+              <span className="tabular mt-0.5">{weekMark(d)}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
 /**
  * The day's three compass games side by side above the list, each done or still to play, under one
- * button that opens the game to play first or carry on with (`compassStart`), and once all three have ended who took the set and one share for the three (`lib/game/compassDay.ts`).
+ * button that opens the game to play first or carry on with (`compassStart`), and once all three
+ * have ended who took the set and one share for the three (`lib/game/compassDay.ts`). The last
+ * seven days of the set follow.
  */
-function CompassDayCard({ day, set }: { day: string; set: readonly TodayGame[] }) {
+function CompassDayCard({
+  day,
+  set,
+  tallies,
+}: {
+  day: string;
+  set: readonly TodayGame[];
+  tallies: readonly DayTally[];
+}) {
   const left = set.length - gamesDone(set);
   const done = compassDone(set);
   const words = compassDayWords(set);
@@ -156,6 +228,7 @@ function CompassDayCard({ day, set }: { day: string; set: readonly TodayGame[] }
           shareText={(href) => compassDayShare(day, set, href)}
         />
       )}
+      <CompassWeek week={compassWeek(tallies)} today={day} />
     </section>
   );
 }
@@ -380,7 +453,9 @@ export default function Today({
           : `${total} games, the same deal for everyone.`}
       </p>
 
-      {view && compass.length > 0 && <CompassDayCard day={view.day} set={compass} />}
+      {view && compass.length > 0 && (
+        <CompassDayCard day={view.day} set={compass} tallies={view.tallies} />
+      )}
 
       <ul className="mt-6 space-y-3" aria-label="Today's games">
         {(view?.games ?? TODAY_GAMES).map((info) => (

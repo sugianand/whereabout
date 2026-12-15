@@ -1,14 +1,25 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  COMPASS_SINCE,
   compassDay,
   compassDayShare,
   compassDayWords,
   compassDone,
   compassNext,
   compassStart,
+  compassWeek,
+  compassWeekDayWords,
+  compassWeekWords,
 } from "./compassDay";
-import { TODAY_GAMES, type TodayGame, type TodayGameId, type Versus } from "./today";
+import {
+  TODAY_GAMES,
+  type AtlasCall,
+  type DayTally,
+  type TodayGame,
+  type TodayGameId,
+  type Versus,
+} from "./today";
 
 const DAY = "2026-12-14";
 
@@ -136,5 +147,55 @@ describe("compassDayShare", () => {
     expect(compassDayShare(DAY, set, "https://example.com/today")).toBe(
       "Whereabout · The compass · 2026-12-14\n🌐 0 · 🧭 1 · ➕ 0 in a row\nhttps://example.com/today",
     );
+  });
+});
+
+const THREE = ["north-or-south", "east-or-west", "four-corners"] as const;
+
+/** A day's tally with each compass game's call in order: null finished uncalled, "-" unfinished. */
+const dayOf = (day: string, ...calls: (AtlasCall | null | "-")[]): DayTally => {
+  const finished = THREE.filter((_, i) => i < calls.length && calls[i] !== "-");
+  const versus: DayTally["versus"] = {};
+  THREE.forEach((id, i) => {
+    const call = calls[i];
+    if (call && call !== "-") versus[id] = { you: 1, atlas: 1, unit: "right", call };
+  });
+  return { day, done: finished.length, of: 31, finished, versus };
+};
+
+describe("compassWeek", () => {
+  it("tells who took each day's set, oldest first", () => {
+    const week = compassWeek([
+      dayOf("2026-12-24", "you"),
+      dayOf("2026-12-23", "you", "you", "atlas"),
+      dayOf("2026-12-22", "atlas", "level", null),
+      dayOf("2026-12-21"),
+      dayOf("2026-12-20", "you", "atlas", "level"),
+      dayOf("2026-12-19", null, null, null),
+      dayOf("2026-12-18", "you", "-", "you"),
+      dayOf("2026-12-17", "you", "you", "you"),
+    ]);
+    expect(week.map((d) => [d.day.slice(-2), d.call, compassWeekDayWords(d)])).toEqual([
+      ["18", null, "2 of 3 finished"],
+      ["19", null, "all three finished"],
+      ["20", "level", "level with Atlas, 1–1, 1 level"],
+      ["21", null, "not played"],
+      ["22", "atlas", "Atlas took the compass, 1–0, 1 level"],
+      ["23", "you", "you took the compass, 2–1"],
+      ["24", null, "1 of 3 finished"],
+    ]);
+    expect(compassWeekWords(week)).toBe("You 1, Atlas 1, level 1");
+  });
+
+  it("starts on the first day all three were dealt", () => {
+    expect(COMPASS_SINCE).toBe("2026-12-14");
+    const early = [dayOf("2026-12-15"), dayOf("2026-12-14"), dayOf("2026-12-13", "you", "you")];
+    expect(compassWeek(early).map((d) => d.day)).toEqual(["2026-12-14", "2026-12-15"]);
+  });
+
+  it("counts no days before a set can be called, and reads a bare tally as not played", () => {
+    const week = compassWeek([{ day: "2026-12-20", done: 4, of: 31 }]);
+    expect(week[0]).toMatchObject({ done: 0, call: null });
+    expect(compassWeekWords(week)).toBeNull();
   });
 });

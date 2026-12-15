@@ -970,6 +970,8 @@ export interface DayTally {
   done: number;
   /** The daily games dealt that day. */
   of: number;
+  /** The games finished that day, in Today's order. Absent reads as none. */
+  finished?: readonly TodayGameId[];
   /**
    * You against Atlas on each game finished that day that can be called (`TodayGame.versus`).
    * Absent reads as none.
@@ -989,8 +991,15 @@ export function dayTallies(
   return archiveDays(today).map((day) => {
     const games = todayGames(day, deckIds, now);
     const versus: Partial<Record<TodayGameId, Versus>> = {};
-    for (const g of games) if (g.status === "done" && g.versus) versus[g.id] = g.versus;
-    return { day, done: gamesDone(games), of: games.length, versus };
+    const ended = games.filter((g) => g.status === "done");
+    for (const g of ended) if (g.versus) versus[g.id] = g.versus;
+    return {
+      day,
+      done: ended.length,
+      of: games.length,
+      finished: ended.map((g) => g.id),
+      versus,
+    };
   });
 }
 
