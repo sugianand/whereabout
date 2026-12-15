@@ -81,6 +81,11 @@ test("a round plays through sideways: the bigger globe and the reveal still take
   // A tap on the globe drops the pin, as it does upright.
   const { x, y, width, height } = (await frame.boundingBox())!;
   await expect(page.locator(".globe[data-ready]")).toBeVisible({ timeout: 20_000 });
+  // The map sizes its canvas a moment after its frame changes, longer on a slow runner, and a tap
+  // before then is read against the wider globe, where this spot is off the edge.
+  await expect
+    .poll(async () => (await page.locator(".maplibregl-canvas").boundingBox())!.width)
+    .toBeLessThanOrEqual(width);
   await page.mouse.click(x + width * 0.4, y + height * 0.55);
   await expect(page.getByText(/^Your pin: /)).toBeVisible();
   await page.getByRole("button", { name: "Guess here" }).click();
