@@ -112,6 +112,23 @@ describe("CountryStreak", () => {
     expect(screen.getByText("Best").nextElementSibling).toHaveTextContent("2");
   });
 
+  it("names the country with G, never the sea, and lists it with the rest of its controls", async () => {
+    const { map } = await setup();
+    act(() => map.click(-30, 30));
+    fireEvent.keyDown(document.body, { key: "g" });
+    expect(screen.queryByRole("region")).toBeNull();
+
+    act(() => map.click(ORDER[0].lng, ORDER[0].lat));
+    fireEvent.keyDown(document.body, { key: "g" });
+    expect(await screen.findByText("Right!")).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "g" });
+    expect(streakValue()).toBe("1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Controls" }));
+    const sheet = screen.getByRole("dialog", { name: "Controls for Country Streak" });
+    expect(within(sheet).getByText("Name the country under your pin")).toBeInTheDocument();
+  });
+
   it("does not call a shorter run a new best", async () => {
     localStorage.setItem(BEST_STREAK_KEY, "5");
     const { map } = await setup();

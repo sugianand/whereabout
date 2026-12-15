@@ -35,6 +35,8 @@ export type HelpScreen =
   | "how-far"
   | "which-way"
   | "hot-cold"
+  | "survival"
+  | "streak"
   | "bullseye"
   | "think-like-atlas"
   | "spot-the-clue"
@@ -269,6 +271,54 @@ export const CONTROLS: Record<HelpScreen, readonly ControlGroup[]> = {
           keys: [k("Enter")],
           mouse: "Travel on",
           touch: "Travel on",
+        },
+        HELP,
+      ],
+    },
+  ],
+  survival: [
+    PHOTO_CONTROLS,
+    GLOBE_CONTROLS,
+    {
+      title: "The run",
+      controls: [
+        {
+          id: "guess",
+          does: "Guess here: a near pin heals, a miss costs health",
+          keys: [k("G", ROUND_KEYS.guess)],
+          mouse: "Guess here",
+          touch: "Guess here",
+        },
+        {
+          id: "next",
+          does: "Next photo, or a new run once this one ends",
+          keys: [k("Enter")],
+          mouse: "Next photo",
+          touch: "Next photo",
+        },
+        HELP,
+      ],
+    },
+  ],
+  streak: [
+    PHOTO_CONTROLS,
+    GLOBE_CONTROLS,
+    {
+      title: "The run",
+      controls: [
+        {
+          id: "guess",
+          does: "Name the country under your pin",
+          keys: [k("G", ROUND_KEYS.guess)],
+          mouse: "The button naming the country",
+          touch: "The button naming the country",
+        },
+        {
+          id: "next",
+          does: "Next photo, or a new streak once this one ends",
+          keys: [k("Enter")],
+          mouse: "Next photo",
+          touch: "Next photo",
         },
         HELP,
       ],
@@ -966,6 +1016,8 @@ export const SCREEN_TITLES: Record<HelpScreen, string> = {
   "how-far": "Controls for How far apart?",
   "which-way": "Controls for Which way?",
   "hot-cold": "Controls for Hot and cold",
+  survival: "Controls for Survival",
+  streak: "Controls for Country Streak",
   bullseye: "Controls for Bullseye",
   "think-like-atlas": "Controls for Think like Atlas",
   "spot-the-clue": "Controls for Spot the clue",

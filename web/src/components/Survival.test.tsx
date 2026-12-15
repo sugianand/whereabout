@@ -120,6 +120,30 @@ describe("Survival", () => {
     expect(screen.getByText("Best").nextElementSibling).toHaveTextContent("3");
   });
 
+  it("guesses with G once a pin is down, and lists it with the rest of its controls", async () => {
+    const { map } = await setup();
+    // Without a pin there is nothing to guess with.
+    fireEvent.keyDown(document.body, { key: "g" });
+    expect(screen.queryByRole("region")).toBeNull();
+    act(() => map.click(ORDER[0].lng, ORDER[0].lat));
+
+    // Nor while the controls are open over the game.
+    fireEvent.click(screen.getByRole("button", { name: "Controls" }));
+    const sheet = screen.getByRole("dialog", { name: "Controls for Survival" });
+    expect(within(sheet).getByText("G")).toBeInTheDocument();
+    fireEvent.keyDown(sheet, { key: "g" });
+    expect(screen.queryByRole("region")).toBeNull();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+
+    fireEvent.keyDown(document.body, { key: "g" });
+    const card = await screen.findByRole("region");
+    expect(within(card).getByText("0 m away")).toBeInTheDocument();
+    // A second press at the answer guesses nothing more.
+    fireEvent.keyDown(document.body, { key: "g" });
+    expect(health()).toHaveAttribute("aria-valuenow", String(SURVIVAL_HEALTH));
+    expect(within(card).getByText(/health left/)).toBeInTheDocument();
+  });
+
   it("shows Atlas's distance, and does not call a shorter run a new best", async () => {
     localStorage.setItem(BEST_SURVIVAL_KEY, JSON.stringify({ survived: 9, total: 30000 }));
     const { map } = await setup();

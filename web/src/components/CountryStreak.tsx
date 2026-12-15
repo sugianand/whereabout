@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
+import { ROUND_KEYS, isShortcut } from "@/lib/controls";
 import { countryAt } from "@/lib/countryHit";
 import { countryName, shortlist } from "@/lib/countries";
 import { seededShuffle } from "@/lib/game/daily";
@@ -38,6 +39,7 @@ import type { Continent } from "@/lib/continents";
 import type { LngLat } from "@/lib/geo";
 import type { RevealView } from "@/lib/reveal";
 
+import ControlsHelp from "./ControlsHelp";
 import GamesMenu from "./GamesMenu";
 import { HeadToHeadButton } from "./HeadToHeadButton";
 import Globe from "./Globe";
@@ -230,7 +232,7 @@ export default function CountryStreak({ deck, loadRecords, random }: CountryStre
     [],
   );
 
-  function confirm() {
+  const confirm = useCallback(() => {
     if (state.phase !== "guessing" || !current || !state.pick?.country) return;
     const correct = state.pick.country === current.photo.country;
     dispatch({ type: "answered", truth: current.photo.country });
@@ -240,7 +242,18 @@ export default function CountryStreak({ deck, loadRecords, random }: CountryStre
     if (correct && !challenge) {
       setBest((b) => Math.max(b, rememberStreak(state.streak + 1, slug)));
     }
-  }
+  }, [challenge, current, slug, state]);
+
+  // G guesses from anywhere on the screen, like a round's; the card's button takes Enter.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== ROUND_KEYS.guess || !isShortcut(e)) return;
+      e.preventDefault();
+      confirm();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirm]);
 
   const pick = state.phase === "guessing" || state.phase === "answered" ? state.pick : null;
   const answered = state.phase === "answered" ? state : null;
@@ -362,6 +375,9 @@ export default function CountryStreak({ deck, loadRecords, random }: CountryStre
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <GamesMenu screen="streak" streakHref={slug ? `/streak?region=${slug}` : "/streak"} />
+            <span className="pointer-events-auto flex">
+              <ControlsHelp screen="streak" />
+            </span>
             {regionList.length > 0 && (
               <select
                 aria-label="Which photos: from anywhere, or taken on one continent"

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
+import { ROUND_KEYS, isShortcut } from "@/lib/controls";
 import { seededShuffle } from "@/lib/game/daily";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import {
@@ -36,6 +37,7 @@ import { sendShare, type ShareOutcome } from "@/lib/share";
 import type { Units } from "@/lib/units";
 import { useUnits } from "@/lib/useUnits";
 
+import ControlsHelp from "./ControlsHelp";
 import GamesMenu from "./GamesMenu";
 import { HeadToHeadButton } from "./HeadToHeadButton";
 import Globe from "./Globe";
@@ -221,7 +223,7 @@ export default function Survival({ deck, loadRecords, random }: SurvivalProps) {
   const over = survivalOver(state);
   const run = state.phase === "idle" ? null : { survived: state.survived, total: state.total };
 
-  function guess() {
+  const guess = useCallback(() => {
     if (state.phase !== "guessing" || !current || !state.pin) return;
     const action = { type: "answered", truth: current.photo } as const;
     // Keep the run as the best after every round that beats it, so leaving mid-run keeps it.
@@ -231,7 +233,18 @@ export default function Survival({ deck, loadRecords, random }: SurvivalProps) {
       setBest(rememberSurvival({ survived: after.survived, total: after.total }));
     }
     dispatch(action);
-  }
+  }, [challenge, current, state]);
+
+  // G guesses from anywhere on the screen, like a round's; the card's button takes Enter.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== ROUND_KEYS.guess || !isShortcut(e)) return;
+      e.preventDefault();
+      guess();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [guess]);
 
   const reveal = useMemo<RevealView | null>(() => {
     if (!answered || !current) return null;
@@ -330,8 +343,9 @@ export default function Survival({ deck, loadRecords, random }: SurvivalProps) {
               ? `A friend's challenge: ${photos(challenge.survived)} to outlast`
               : "Survival: last as long as you can"}
           </p>
-          <div className="mt-2">
+          <div className="pointer-events-auto mt-2 flex items-center gap-2">
             <GamesMenu screen="survival" streakHref="/streak" />
+            <ControlsHelp screen="survival" />
           </div>
         </div>
         <div className="pointer-events-auto flex flex-col items-end text-right">

@@ -439,6 +439,37 @@ test.describe("on a keyboard", () => {
     await expect(card).toBeVisible();
   });
 
+  for (const [screen, name, go] of [
+    ["survival", "Survival", "Guess here"],
+    ["streak", "Country Streak", /^It's /],
+  ] as const) {
+    test(`? lists ${name}'s controls, and its guess key plays a photo`, async ({ page }) => {
+      await page.goto(`./${screen}`);
+      await expect(page.getByRole("button", { name: "Zoom in on the photo" })).toBeVisible();
+      await page.getByRole("application", { name: /Globe/ }).focus();
+      await page.keyboard.press(keysOf(screen, "globe-pin")[0]);
+      await expect(page.getByRole("button", { name: go })).toBeEnabled();
+      const sheet = await openWithKey(page, `Controls for ${name}`);
+      await expectSheetLists(sheet, screen, false);
+      // G pressed in the sheet doesn't guess behind it.
+      await page.keyboard.press("g");
+      await page.keyboard.press("Escape");
+      await expect(sheet).toBeHidden();
+      const card = page
+        .getByRole("region")
+        .filter({ has: page.getByRole("heading", { level: 2 }) });
+      await expect(card).toBeHidden();
+
+      // G guesses with focus still on the globe; Enter goes on from the answer.
+      await page.keyboard.press(keysOf(screen, "guess")[0]);
+      await expect(
+        card.getByRole("button", { name: /^(Next photo|Start a new (run|streak))$/ }),
+      ).toBeFocused();
+      await page.keyboard.press(keysOf(screen, "next")[0]);
+      await expect(card).toBeHidden();
+    });
+  }
+
   test("? lists Match up's controls, and every one of its keys works", async ({ page }) => {
     await page.goto("./match-up");
     const places = page.getByTestId("match-place");
@@ -848,6 +879,8 @@ test.describe("on a touch screen", () => {
     ["on-the-ground", "./on-the-ground", "Controls for What's on the ground?"],
     ["bullseye", "./bullseye", "Controls for Bullseye"],
     ["think-like-atlas", "./think-like-atlas", "Controls for Think like Atlas"],
+    ["survival", "./survival", "Controls for Survival"],
+    ["streak", "./streak", "Controls for Country Streak"],
     ["spot-the-clue", "./spot-the-clue", "Controls for Spot the clue"],
     ["trust-atlas", "./trust-atlas", "Controls for Trust Atlas?"],
     ["hedge", "./hedge", "Controls for Hedge your bets"],
