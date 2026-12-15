@@ -9,6 +9,8 @@ import {
   compassDayShare,
   compassDayWords,
   compassDone,
+  compassRun,
+  compassRunWords,
   compassStart,
   compassWeek,
   compassWeekDayWords,
@@ -162,8 +164,8 @@ function CompassWeek({ week, today }: { week: readonly CompassWeekDay[]; today: 
 /**
  * The day's three compass games side by side above the list, each done or still to play, under one
  * button that opens the game to play first or carry on with (`compassStart`), and once all three
- * have ended who took the set and one share for the three (`lib/game/compassDay.ts`). The last
- * seven days of the set follow.
+ * have ended who took the set and one share for the three (`lib/game/compassDay.ts`). A run of
+ * days with all three finished is counted under the heading, and the last seven days follow.
  */
 function CompassDayCard({
   day,
@@ -178,6 +180,7 @@ function CompassDayCard({
   const done = compassDone(set);
   const words = compassDayWords(set);
   const start = compassStart(set);
+  const run = compassRunWords(compassRun(tallies));
   return (
     <section
       aria-labelledby="compass-day"
@@ -194,6 +197,11 @@ function CompassDayCard({
             : "All three played."
           : `Three quick runs, each until your first miss. ${left} left to finish.`}
       </p>
+      {run && (
+        <p className="mt-1 font-semibold text-gold" data-testid="compass-day-run">
+          {run}
+        </p>
+      )}
       {start && (
         <Link
           href={start.href}

@@ -1641,8 +1641,9 @@ with no accounts.
   game already keeps (`compassWeek`, from the calendar's tallies: who took the set, or how much of
   it was finished; shown once an earlier day has a run in it. Unit and component tests; e2e down to
   320px)
-- [ ] Web: a run of days with all three compass games finished, counted on Today's compass card
-  (unit tests for the run; component test)
+- [x] Web: a run of days with all three compass games finished, counted on Today's compass card
+  (`compassRun`, by the same rule as full days, `dayRun`: today's still to play doesn't break it.
+  Unit and component tests; e2e runs axe over the filled-in card in both themes)
 
 ## Beyond
 

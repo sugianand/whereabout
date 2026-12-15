@@ -286,4 +286,32 @@ describe("Today", () => {
       "Days taken: You 0, Atlas 1.",
     );
   });
+
+  it("counts the days in a row with all three compass games finished", async () => {
+    const play = (day: string) => {
+      rememberHemiDay(day, [{ id: "h", picked: "north", lat: -33, atlasLat: -30 }], 40);
+      rememberEwDay(day, [{ id: "w", picked: "east", lng: -74, atlasLng: -70 }], 40);
+      const atlas = { lat: 41, lng: 3 };
+      rememberFcDay(day, [{ id: "c", picked: "se", lat: 40.7, lng: -74, atlas }], 40);
+    };
+    const now = at("2026-12-16T12:00:00Z");
+    play("2026-12-14");
+    const { unmount } = render(<Today deckIds={IDS} now={now} />);
+    await screen.findByTestId("compass-week");
+    expect(screen.queryByTestId("compass-day-run")).toBeNull();
+    unmount();
+
+    play("2026-12-15");
+    const second = render(<Today deckIds={IDS} now={now} />);
+    expect(await screen.findByTestId("compass-day-run")).toHaveTextContent(
+      "All three finished 2 days in a row. Finish today's to make it 3.",
+    );
+    second.unmount();
+
+    play("2026-12-16");
+    render(<Today deckIds={IDS} now={now} />);
+    expect(await screen.findByTestId("compass-day-run")).toHaveTextContent(
+      /^All three finished 3 days in a row\.$/,
+    );
+  });
 });

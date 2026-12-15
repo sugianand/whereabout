@@ -1003,7 +1003,7 @@ export function dayTallies(
   });
 }
 
-/** Days in a row with every daily game finished. */
+/** Days in a row with every daily game finished, or every game of a set (`dayRun`). */
 export interface FullDayStreak {
   days: number;
   /** The run reaches the oldest day kept, so it may well be longer. */
@@ -1012,14 +1012,24 @@ export interface FullDayStreak {
   today: boolean;
 }
 
-/** The run of full days up to today, or up to yesterday while today can still be finished. */
-export function fullDayStreak(tallies: readonly DayTally[]): FullDayStreak {
-  const full = (t: DayTally) => t.done >= t.of;
-  const today = tallies.length > 0 && full(tallies[0]);
+/**
+ * The run of days `kept` up to today, or up to yesterday while today can still be finished, from
+ * the tallies newest first.
+ */
+export function dayRun(
+  tallies: readonly DayTally[],
+  kept: (tally: DayTally) => boolean,
+): FullDayStreak {
+  const today = tallies.length > 0 && kept(tallies[0]);
   let days = 0;
-  for (let i = today ? 0 : 1; i < tallies.length && full(tallies[i]); i++) days++;
+  for (let i = today ? 0 : 1; i < tallies.length && kept(tallies[i]); i++) days++;
   const seen = today ? days : days + 1;
   return { days, orMore: days > 0 && seen === ARCHIVE_DAYS, today };
+}
+
+/** The run of days with every daily game finished. */
+export function fullDayStreak(tallies: readonly DayTally[]): FullDayStreak {
+  return dayRun(tallies, (t) => t.done >= t.of);
 }
 
 /** "3 full days", "1 full day" or "30+ full days". */

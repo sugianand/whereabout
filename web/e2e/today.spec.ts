@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 import { TODAY_GAMES } from "../src/lib/game/today";
@@ -528,6 +529,29 @@ test("the compass looks back over its last seven days, down to a 320px phone", a
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );
+  }
+
+  // Monday's set finished too: a run of two days, for today to make three.
+  await expect(compass.getByTestId("compass-day-run")).toHaveCount(0);
+  await page.evaluate(() => {
+    for (const game of ["east-west", "four-corners"]) {
+      const key = `whereabout:${game}-daily`;
+      const days = JSON.parse(localStorage.getItem(key)!);
+      localStorage.setItem(key, JSON.stringify({ ...days, "2026-12-21": days["2026-12-20"] }));
+    }
+  });
+  await page.reload();
+  await expect(compass.getByTestId("compass-day-run")).toHaveText(
+    "All three finished 2 days in a row. Finish today's to make it 3.",
+  );
+  await expect(days.nth(5)).toHaveText(/^Mon(You|Atlas|Level)$/);
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    const { violations } = await new AxeBuilder({ page })
+      .include('[data-testid="compass-day"]')
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+      .analyze();
+    expect(violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   }
   expect(errors).toEqual([]);
 });

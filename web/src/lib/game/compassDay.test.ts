@@ -7,6 +7,8 @@ import {
   compassDayWords,
   compassDone,
   compassNext,
+  compassRun,
+  compassRunWords,
   compassStart,
   compassWeek,
   compassWeekDayWords,
@@ -197,5 +199,41 @@ describe("compassWeek", () => {
     const week = compassWeek([{ day: "2026-12-20", done: 4, of: 31 }]);
     expect(week[0]).toMatchObject({ done: 0, call: null });
     expect(compassWeekWords(week)).toBeNull();
+  });
+});
+
+describe("compassRun", () => {
+  const all = (day: string) => dayOf(day, "you", null, "atlas");
+
+  it("counts today once it is finished", () => {
+    const run = compassRun([all("2026-12-20"), all("2026-12-19"), dayOf("2026-12-18", "you")]);
+    expect(run).toEqual({ days: 2, orMore: false, today: true });
+    expect(compassRunWords(run)).toBe("All three finished 2 days in a row.");
+  });
+
+  it("isn't broken by today's still to play, and says what they would make it", () => {
+    const before = [all("2026-12-19"), all("2026-12-18"), all("2026-12-17"), dayOf("2026-12-16")];
+    const run = compassRun([dayOf("2026-12-20", "you", "you"), ...before]);
+    expect(run).toEqual({ days: 3, orMore: false, today: false });
+    expect(compassRunWords(run)).toBe(
+      "All three finished 3 days in a row. Finish today's to make it 4.",
+    );
+    expect(compassRunWords(compassRun([dayOf("2026-12-20"), all("2026-12-19")]))).toBe(
+      "All three finished yesterday. Finish today's to make it 2 days in a row.",
+    );
+  });
+
+  it("says nothing of a missed yesterday, or of today alone", () => {
+    const missed = [dayOf("2026-12-20"), dayOf("2026-12-19"), all("2026-12-18")];
+    expect(compassRunWords(compassRun(missed))).toBeNull();
+    expect(compassRunWords(compassRun([all("2026-12-20"), dayOf("2026-12-19")]))).toBeNull();
+    expect(compassRunWords(compassRun([]))).toBeNull();
+  });
+
+  it("owns up when the run reaches the oldest day kept", () => {
+    const kept = Array.from({ length: 30 }, (_, i) => all(`2027-03-${30 - i}`));
+    expect(compassRunWords(compassRun(kept))).toBe("All three finished 30+ days in a row.");
+    const toPlay = compassRun([dayOf("2027-03-31"), ...kept.slice(1)]);
+    expect(compassRunWords(toPlay)).toBe("All three finished 29+ days in a row.");
   });
 });

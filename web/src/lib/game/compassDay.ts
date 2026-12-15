@@ -12,8 +12,10 @@ import {
   TODAY_GAMES,
   atlasDay,
   atlasDayWords,
+  dayRun,
   type AtlasCall,
   type DayTally,
+  type FullDayStreak,
   type TodayGame,
 } from "./today";
 
@@ -90,6 +92,10 @@ export interface CompassWeekDay {
   call: AtlasCall | null;
 }
 
+/** How many of the set's games a day finished. */
+const finishedOf = (t: DayTally): number =>
+  COMPASS_GAMES.filter(({ game }) => t.finished?.includes(game)).length;
+
 /**
  * The set on each of the last seven days, oldest first, from the calendar's tallies (newest
  * first). Days before all three games were dealt are left out, so an early week is shorter.
@@ -102,7 +108,7 @@ export function compassWeek(tallies: readonly DayTally[]): CompassWeekDay[] {
       const calls = COMPASS_GAMES.flatMap(({ game }) => t.versus?.[game]?.call ?? []);
       const count = (c: AtlasCall) => calls.filter((x) => x === c).length;
       const [you, atlas, level] = [count("you"), count("atlas"), count("level")];
-      const done = COMPASS_GAMES.filter(({ game }) => t.finished?.includes(game)).length;
+      const done = finishedOf(t);
       const called = done === COMPASS_GAMES.length && calls.length > 0;
       const call: AtlasCall = you > atlas ? "you" : you < atlas ? "atlas" : "level";
       return { day: t.day, done, you, atlas, level, call: called ? call : null };
@@ -127,4 +133,24 @@ export function compassWeekDayWords(d: CompassWeekDay): string {
   if (d.call === "you") return `you took the compass, ${d.you}–${d.atlas}${level}`;
   if (d.call === "atlas") return `Atlas took the compass, ${d.atlas}–${d.you}${level}`;
   return `level with Atlas, ${d.you}–${d.atlas}${level}`;
+}
+
+/**
+ * The run of days with all three finished, up to today, or up to yesterday while today's can
+ * still be played. It can't reach past the day all three were first dealt.
+ */
+export function compassRun(tallies: readonly DayTally[]): FullDayStreak {
+  return dayRun(tallies, (t) => finishedOf(t) === COMPASS_GAMES.length);
+}
+
+/**
+ * The run told on Today's card: "All three finished 3 days in a row.", with what today would make
+ * it while today's are still to finish. Null when there is no run worth telling: none kept, or
+ * today alone.
+ */
+export function compassRunWords({ days, orMore, today }: FullDayStreak): string | null {
+  if (days === 0 || (today && days === 1)) return null;
+  if (days === 1) return "All three finished yesterday. Finish today's to make it 2 days in a row.";
+  const run = `All three finished ${days}${orMore ? "+" : ""} days in a row.`;
+  return today || orMore ? run : `${run} Finish today's to make it ${days + 1}.`;
 }
