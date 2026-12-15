@@ -1,6 +1,9 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { EW_DAILY_KEY } from "@/lib/game/ewDaily";
+import { FC_DAILY_KEY } from "@/lib/game/fcDaily";
+import { HEMI_DAILY_KEY } from "@/lib/game/hemiDaily";
 import { HEMI_CALLS_KEY } from "@/lib/game/hemiSense";
 import { MERIDIAN_CALLS_KEY } from "@/lib/game/meridianSense";
 import { QUARTER_CALLS_KEY } from "@/lib/game/quarterSense";
@@ -48,6 +51,45 @@ describe("The compass games side by side", () => {
     );
     expect(screen.getByText(/Atlas beats you by the most there \(−50 points\)/)).toHaveTextContent(
       "a run weighted to the side you miss.",
+    );
+  });
+
+  it("counts the daily sets each side took over the days kept", async () => {
+    keep(HEMI_CALLS_KEY, [call(0, 0, 0)]);
+    keep(MERIDIAN_CALLS_KEY, [call(1, 1, 0)]);
+    const now = () => new Date("2026-12-20T12:00:00Z");
+    const { unmount } = render(<CompassSense now={now} />);
+    expect(await screen.findByTestId("compass-sense")).toBeInTheDocument();
+    expect(screen.queryByTestId("compass-sense-taken")).not.toBeInTheDocument();
+    unmount();
+
+    // The 18th: missed at once where Atlas was right. The 19th: one photo each, so level.
+    const days = (lost: object, won: object) =>
+      JSON.stringify({
+        "2026-12-18": { calls: [lost], dealt: 40 },
+        "2026-12-19": { calls: [won, lost], dealt: 40 },
+      });
+    const hemi = { id: "h", picked: "south", lat: 48, atlasLat: -4 };
+    const ew = { id: "w", picked: "west", lng: -74, atlasLng: 7 };
+    const fc = { picked: "ne", lat: 48, lng: 2 };
+    localStorage.setItem(
+      HEMI_DAILY_KEY,
+      days({ ...hemi, atlasLat: 40 }, { ...hemi, id: "h1", picked: "north" }),
+    );
+    localStorage.setItem(
+      EW_DAILY_KEY,
+      days({ ...ew, picked: "east", atlasLng: -70 }, { ...ew, id: "w1" }),
+    );
+    localStorage.setItem(
+      FC_DAILY_KEY,
+      days(
+        { ...fc, id: "c", picked: "sw", atlas: { lat: 45, lng: 3 } },
+        { ...fc, id: "c1", atlas: { lat: -4, lng: 3 } },
+      ),
+    );
+    render(<CompassSense now={now} />);
+    expect(await screen.findByTestId("compass-sense-taken")).toHaveTextContent(
+      "The daily sets of the last 30 days: you took 0, Atlas took 1, 1 level.",
     );
   });
 

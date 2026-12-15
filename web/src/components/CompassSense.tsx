@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { compassTakenWords } from "@/lib/game/compassDay";
 import {
   compassLine,
   compassWeakest,
@@ -12,10 +13,12 @@ import {
   type CompassGame,
   type CompassRow,
 } from "@/lib/game/compassSense";
+import { runToday } from "@/lib/game/dailyRuns";
 import { loadHemiCalls } from "@/lib/game/hemiSense";
 import { latBandLine } from "@/lib/game/latSense";
 import { loadMeridianCalls } from "@/lib/game/meridianSense";
 import { loadQuarterCalls } from "@/lib/game/quarterSense";
+import { dayTallies } from "@/lib/game/today";
 
 import { ShareDay } from "./DailyRunShare";
 
@@ -32,11 +35,13 @@ const SECTION: Record<CompassGame, string> = {
 /**
  * The three compass games side by side on Your map: your share of right calls in North or
  * south?, East or west? and Four corners beside Atlas's, and the game where you stand best and
- * worst against it (`lib/game/compassSense.ts`). Read after mount from the calls each game keeps;
+ * worst against it (`lib/game/compassSense.ts`), with how many of the daily sets each of you took
+ * over the days kept (`compassTakenWords`). Read after mount from the calls each game keeps;
  * nothing shows until two of the games have been played.
  */
-export default function CompassSense() {
+export default function CompassSense({ now }: { now?: () => Date }) {
   const [rows, setRows] = useState<CompassRow[] | null>(null);
+  const [taken, setTaken] = useState<string | null>(null);
 
   useEffect(() => {
     // Storage only exists in the browser, so the calls are read once the page is mounted.
@@ -48,7 +53,9 @@ export default function CompassSense() {
         "four-corners": loadQuarterCalls(),
       }),
     );
-  }, []);
+    const at = now?.();
+    setTaken(compassTakenWords(dayTallies(runToday(at), [], at)));
+  }, [now]);
 
   if (!rows || rows.length < 2) return null;
   const line = compassLine(rows);
@@ -67,6 +74,11 @@ export default function CompassSense() {
       {line && (
         <p className="mt-4 max-w-2xl text-lg font-semibold" data-testid="compass-sense-line">
           {line}
+        </p>
+      )}
+      {taken && (
+        <p className="mt-1 max-w-2xl text-chalk-dim" data-testid="compass-sense-taken">
+          {taken}
         </p>
       )}
       <ul

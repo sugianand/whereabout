@@ -1653,8 +1653,9 @@ with no accounts.
   the run is extended, not only on Today (`CompassNext`, by Today's own `compassRun`, read only once
   the set has ended. Component tests; e2e on desktop and phone checks the card's fit, the result at
   320px and that Today tells the same run)
-- [ ] Web: Your map's three compass games side by side say how many days' sets you took from Atlas
-  over the days kept (unit tests for the count; component test)
+- [x] Web: Your map's three compass games side by side say how many days' sets you took from Atlas
+  over the days kept (`compassTakenWords`, by the same call as Today's last seven days. Unit and
+  component tests; e2e on desktop and phone, down to 320px)
 - [ ] Web: a missed compass day on Today's last seven days says what it broke, the run that ended
   there (unit and component tests)
 

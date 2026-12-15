@@ -444,6 +444,38 @@ test("the compass games side by side send you to practise the game Atlas beats y
   ).toBeVisible();
 });
 
+test("the compass games side by side count the daily sets you and Atlas took, down to 320px", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-22T12:00:00Z"));
+  await page.goto("./map");
+  // Sets on two days, each game missed on its first photo where Atlas was right.
+  await page.evaluate(() => {
+    const call = (truth: number, pick: number, atlas: number | null) => ({ truth, pick, atlas });
+    localStorage.setItem("whereabout:quarter-calls", JSON.stringify([call(0, 0, 0)]));
+    localStorage.setItem("whereabout:meridian-calls", JSON.stringify([call(0, 0, 1)]));
+    const keep = (game: string, miss: object) =>
+      localStorage.setItem(
+        `whereabout:${game}-daily`,
+        JSON.stringify({
+          "2026-12-19": { calls: [miss], dealt: 40 },
+          "2026-12-20": { calls: [miss], dealt: 40 },
+        }),
+      );
+    keep("hemisphere", { id: "h", picked: "south", lat: 48, atlasLat: 40 });
+    keep("east-west", { id: "w", picked: "east", lng: -74, atlasLng: -70 });
+    keep("four-corners", { id: "c", picked: "sw", lat: 48, lng: 2, atlas: { lat: 45, lng: 3 } });
+  });
+  await page.reload();
+  const taken = page.getByTestId("compass-sense-taken");
+  await expect(taken).toHaveText("The daily sets of the last 30 days: you took 0, Atlas took 2.");
+  await page.setViewportSize({ width: 320, height: 800 });
+  const box = (await taken.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("the compass games side by side copy as one line that names no place, with a game to play", async ({
   page,
 }) => {

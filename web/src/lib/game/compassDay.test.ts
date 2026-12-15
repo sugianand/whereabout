@@ -10,6 +10,7 @@ import {
   compassRun,
   compassRunWords,
   compassStart,
+  compassTakenWords,
   compassWeek,
   compassWeekDayWords,
   compassWeekWords,
@@ -213,6 +214,33 @@ describe("compassWeek", () => {
     const week = compassWeek([{ day: "2026-12-20", done: 4, of: 31 }]);
     expect(week[0]).toMatchObject({ done: 0, call: null });
     expect(compassWeekWords(week)).toBeNull();
+  });
+});
+
+describe("compassTakenWords", () => {
+  it("counts every set kept by who took it, past the last seven days", () => {
+    const mine = Array.from({ length: 8 }, (_, i) =>
+      dayOf(`2026-12-${30 - i}`, "you", "you", null),
+    );
+    const rest = [
+      dayOf("2026-12-22", "atlas", "level", null),
+      dayOf("2026-12-21", "you", "atlas", "level"),
+      // Neither a set left unfinished nor one Atlas sat out is anyone's.
+      dayOf("2026-12-20", "you", "you"),
+      dayOf("2026-12-19", null, null, null),
+    ];
+    expect(compassTakenWords([...mine, ...rest])).toBe(
+      "The daily sets of the last 30 days: you took 8, Atlas took 1, 1 level.",
+    );
+  });
+
+  it("leaves out level sets when there are none, and days before the set was dealt", () => {
+    const early = dayOf("2026-12-13", "you", "you", "you");
+    expect(compassTakenWords([dayOf("2026-12-14", "atlas", "you", "atlas"), early])).toBe(
+      "The daily sets of the last 30 days: you took 0, Atlas took 1.",
+    );
+    expect(compassTakenWords([early])).toBeNull();
+    expect(compassTakenWords([])).toBeNull();
   });
 });
 

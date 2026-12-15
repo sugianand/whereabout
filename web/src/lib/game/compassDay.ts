@@ -7,6 +7,7 @@
  */
 
 import { COMPASS_GAMES, type CompassGame } from "./compassSense";
+import { ARCHIVE_DAYS } from "./dailyArchive";
 import { dailyRunUrl } from "./dailyRuns";
 import {
   TODAY_GAMES,
@@ -111,12 +112,11 @@ const finishedOf = (t: DayTally): number =>
 export const compassFull = (t: DayTally): boolean => finishedOf(t) === COMPASS_GAMES.length;
 
 /**
- * The set on each of the last seven days, oldest first, from the calendar's tallies (newest
- * first). Days before all three games were dealt are left out, so an early week is shorter.
+ * The set on each day of the calendar's tallies, newest first as they are. Days before all three
+ * games were dealt are left out.
  */
-export function compassWeek(tallies: readonly DayTally[]): CompassWeekDay[] {
+function compassDays(tallies: readonly DayTally[]): CompassWeekDay[] {
   return tallies
-    .slice(0, COMPASS_WEEK)
     .filter((t) => t.day >= COMPASS_SINCE)
     .map((t) => {
       const calls = COMPASS_GAMES.flatMap(({ game }) => t.versus?.[game]?.call ?? []);
@@ -126,8 +126,28 @@ export function compassWeek(tallies: readonly DayTally[]): CompassWeekDay[] {
       const called = done === COMPASS_GAMES.length && calls.length > 0;
       const call: AtlasCall = you > atlas ? "you" : you < atlas ? "atlas" : "level";
       return { day: t.day, done, you, atlas, level, call: called ? call : null };
-    })
-    .reverse();
+    });
+}
+
+/**
+ * The set on each of the last seven days, oldest first; an early week, reaching back before the
+ * set was dealt, is shorter.
+ */
+export function compassWeek(tallies: readonly DayTally[]): CompassWeekDay[] {
+  return compassDays(tallies.slice(0, COMPASS_WEEK)).reverse();
+}
+
+/**
+ * Who took the day's set over every day kept, for Your map: "The daily sets of the last 30 days:
+ * you took 3, Atlas took 2, 1 level." Null before one can be called.
+ */
+export function compassTakenWords(tallies: readonly DayTally[]): string | null {
+  const calls = compassDays(tallies).flatMap((d) => d.call ?? []);
+  if (calls.length === 0) return null;
+  const count = (c: AtlasCall) => calls.filter((x) => x === c).length;
+  const level = count("level");
+  const taken = `you took ${count("you")}, Atlas took ${count("atlas")}`;
+  return `The daily sets of the last ${ARCHIVE_DAYS} days: ${taken}${level > 0 ? `, ${level} level` : ""}.`;
 }
 
 /** The week's sets by who took them: "You 3, Atlas 1, level 1"; null before one can be called. */
