@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { formatPoints } from "@/lib/geo";
 import {
+  compassBrokeWords,
   compassDay,
   compassDayShare,
   compassDayWords,
@@ -122,6 +123,8 @@ function weekMark({ call, done }: CompassWeekDay): string {
 function CompassWeek({ week, today }: { week: readonly CompassWeekDay[]; today: string }) {
   if (!week.some((d) => d.day !== today && d.done > 0)) return null;
   const words = compassWeekWords(week);
+  // The latest run to end, told in words: a dash on its own doesn't say what it cost.
+  const broke = week.findLast((d) => d.broke);
   return (
     <div className="mt-4" data-testid="compass-week">
       <h3 id="compass-week" className="text-sm font-semibold">
@@ -157,6 +160,13 @@ function CompassWeek({ week, today }: { week: readonly CompassWeekDay[]; today: 
           );
         })}
       </ol>
+      {broke && (
+        <p className="mt-2 text-sm text-chalk-dim" data-testid="compass-week-broke">
+          {`${dayName(broke.day, { weekday: "long" })}${
+            broke.done === 0 ? " went unplayed and" : `, with ${broke.done} of 3 finished,`
+          } ${compassBrokeWords(broke)}.`}
+        </p>
+      )}
     </div>
   );
 }

@@ -302,10 +302,21 @@ describe("Today", () => {
     unmount();
 
     play("2026-12-15");
+    // Two days on, Wednesday went by unplayed: the week says what that ended.
+    const later = render(<Today deckIds={IDS} now={at("2026-12-17T12:00:00Z")} />);
+    expect(await screen.findByTestId("compass-week-broke")).toHaveTextContent(
+      "Wednesday went unplayed and ended a run of 2 days.",
+    );
+    expect(screen.getByTestId("compass-week-2026-12-16")).toHaveAccessibleName(
+      "Wednesday: not played, ended a run of 2 days",
+    );
+    later.unmount();
+
     const second = render(<Today deckIds={IDS} now={now} />);
     expect(await screen.findByTestId("compass-day-run")).toHaveTextContent(
       "All three finished 2 days in a row. Finish today's to make it 3.",
     );
+    expect(screen.queryByTestId("compass-week-broke")).toBeNull();
     second.unmount();
 
     play("2026-12-16");

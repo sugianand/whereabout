@@ -102,6 +102,21 @@ export interface CompassWeekDay {
   level: number;
   /** Who took the set, once all three have ended and at least one can be called. */
   call: AtlasCall | null;
+  /** The run of days with all three finished that this day ended, of two days or more. */
+  broke: Pick<FullDayStreak, "days" | "orMore"> | null;
+}
+
+/**
+ * The run of full sets that the day at `at` ended by not being one, or null: none of two days or
+ * more led up to it, or it is today, which can still be finished.
+ */
+function brokeAt(
+  tallies: readonly DayTally[],
+  at: number,
+): Pick<FullDayStreak, "days" | "orMore"> | null {
+  if (at === 0 || compassFull(tallies[at])) return null;
+  const { days } = dayRun(tallies.slice(at), compassFull);
+  return days > 1 ? { days, orMore: at + 1 + days === ARCHIVE_DAYS } : null;
 }
 
 /** How many of the set's games a day finished. */
@@ -117,15 +132,16 @@ export const compassFull = (t: DayTally): boolean => finishedOf(t) === COMPASS_G
  */
 function compassDays(tallies: readonly DayTally[]): CompassWeekDay[] {
   return tallies
-    .filter((t) => t.day >= COMPASS_SINCE)
-    .map((t) => {
+    .map((t, at) => ({ t, broke: brokeAt(tallies, at) }))
+    .filter(({ t }) => t.day >= COMPASS_SINCE)
+    .map(({ t, broke }) => {
       const calls = COMPASS_GAMES.flatMap(({ game }) => t.versus?.[game]?.call ?? []);
       const count = (c: AtlasCall) => calls.filter((x) => x === c).length;
       const [you, atlas, level] = [count("you"), count("atlas"), count("level")];
       const done = finishedOf(t);
       const called = done === COMPASS_GAMES.length && calls.length > 0;
       const call: AtlasCall = you > atlas ? "you" : you < atlas ? "atlas" : "level";
-      return { day: t.day, done, you, atlas, level, call: called ? call : null };
+      return { day: t.day, done, you, atlas, level, call: called ? call : null, broke };
     });
 }
 
@@ -134,7 +150,7 @@ function compassDays(tallies: readonly DayTally[]): CompassWeekDay[] {
  * set was dealt, is shorter.
  */
 export function compassWeek(tallies: readonly DayTally[]): CompassWeekDay[] {
-  return compassDays(tallies.slice(0, COMPASS_WEEK)).reverse();
+  return compassDays(tallies).slice(0, COMPASS_WEEK).reverse();
 }
 
 /**
@@ -158,8 +174,21 @@ export function compassWeekWords(week: readonly CompassWeekDay[]): string | null
   return `You ${count("you")}, Atlas ${count("atlas")}${level > 0 ? `, level ${level}` : ""}`;
 }
 
-/** One day of the week told whole, for a screen reader: "you took the compass, 2–1". */
+/** The run a day ended: "ended a run of 3 days"; null when it ended none. */
+export function compassBrokeWords({ broke }: CompassWeekDay): string | null {
+  return broke && `ended a run of ${broke.days}${broke.orMore ? "+" : ""} days`;
+}
+
+/**
+ * One day of the week told whole, for a screen reader: "you took the compass, 2–1", or "not
+ * played, ended a run of 3 days".
+ */
 export function compassWeekDayWords(d: CompassWeekDay): string {
+  const broke = compassBrokeWords(d);
+  return broke ? `${dayWords(d)}, ${broke}` : dayWords(d);
+}
+
+function dayWords(d: CompassWeekDay): string {
   if (d.done === 0) return "not played";
   if (d.done < COMPASS_GAMES.length) return `${d.done} of ${COMPASS_GAMES.length} finished`;
   if (d.call === null) return "all three finished";

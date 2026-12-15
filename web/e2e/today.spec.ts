@@ -545,6 +545,15 @@ test("the compass looks back over its last seven days, down to a 320px phone", a
     "All three finished 2 days in a row. Finish today's to make it 3.",
   );
   await expect(days.nth(5)).toHaveText(/^Mon(You|Atlas|Level)$/);
+
+  // Tuesday goes by with nothing played: on Wednesday the week says which run that ended.
+  await expect(compass.getByTestId("compass-week-broke")).toHaveCount(0);
+  await page.clock.setFixedTime(new Date("2026-12-23T12:00:00Z"));
+  await page.reload();
+  const broke = compass.getByTestId("compass-week-broke");
+  await expect(broke).toHaveText("Tuesday went unplayed and ended a run of 2 days.");
+  await expect(days.nth(5)).toHaveAccessibleName("Tuesday: not played, ended a run of 2 days");
+  await expect(compass.getByTestId("compass-day-run")).toHaveCount(0);
   for (const colorScheme of ["dark", "light"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     const { violations } = await new AxeBuilder({ page })

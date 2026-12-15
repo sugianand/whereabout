@@ -1656,8 +1656,9 @@ with no accounts.
 - [x] Web: Your map's three compass games side by side say how many days' sets you took from Atlas
   over the days kept (`compassTakenWords`, by the same call as Today's last seven days. Unit and
   component tests; e2e on desktop and phone, down to 320px)
-- [ ] Web: a missed compass day on Today's last seven days says what it broke, the run that ended
-  there (unit and component tests)
+- [x] Web: a missed compass day on Today's last seven days says what it broke, the run that ended
+  there (`compassBrokeWords`, counted over every day kept, so a run older than the week is told
+  whole; today's still to play has ended nothing. Unit and component tests; e2e down to 320px)
 
 ## Beyond
 

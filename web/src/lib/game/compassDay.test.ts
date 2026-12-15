@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   COMPASS_SINCE,
+  compassBrokeWords,
   compassDay,
   compassDayShare,
   compassDayWords,
@@ -196,12 +197,61 @@ describe("compassWeek", () => {
       ["18", null, "2 of 3 finished"],
       ["19", null, "all three finished"],
       ["20", "level", "level with Atlas, 1–1, 1 level"],
-      ["21", null, "not played"],
+      ["21", null, "not played, ended a run of 2 days"],
       ["22", "atlas", "Atlas took the compass, 1–0, 1 level"],
       ["23", "you", "you took the compass, 2–1"],
       ["24", null, "1 of 3 finished"],
     ]);
     expect(compassWeekWords(week)).toBe("You 1, Atlas 1, level 1");
+  });
+
+  it("says which run of full sets a missed day ended, reaching back past the week", () => {
+    const all = (day: string) => dayOf(day, "you", "you", "you");
+    const week = compassWeek([
+      // Today's are still to play, so they have ended nothing yet.
+      dayOf("2026-12-30"),
+      all("2026-12-29"),
+      all("2026-12-28"),
+      dayOf("2026-12-27", "you", "you"),
+      // One full day on its own is no run to lose.
+      all("2026-12-26"),
+      dayOf("2026-12-25"),
+      dayOf("2026-12-24"),
+      all("2026-12-23"),
+    ]);
+    expect(week.every((d) => d.broke === null)).toBe(true);
+
+    const lost = compassWeek([
+      dayOf("2026-12-30"),
+      dayOf("2026-12-29", "you", "you"),
+      all("2026-12-28"),
+      all("2026-12-27"),
+      dayOf("2026-12-26"),
+      dayOf("2026-12-25"),
+      dayOf("2026-12-24"),
+      all("2026-12-23"),
+      all("2026-12-22"),
+      all("2026-12-21"),
+    ]);
+    expect(lost.map((d) => [d.day.slice(-2), compassBrokeWords(d)])).toEqual([
+      ["24", "ended a run of 3 days"],
+      ["25", null],
+      ["26", null],
+      ["27", null],
+      ["28", null],
+      ["29", "ended a run of 2 days"],
+      ["30", null],
+    ]);
+    expect(compassWeekDayWords(lost[0])).toBe("not played, ended a run of 3 days");
+    expect(compassWeekDayWords(lost[5])).toBe("2 of 3 finished, ended a run of 2 days");
+  });
+
+  it("owns up when the run a day ended reaches the oldest day kept", () => {
+    const kept = Array.from({ length: 28 }, (_, i) =>
+      dayOf(`2027-03-${String(28 - i).padStart(2, "0")}`, "you", "you", "you"),
+    );
+    const week = compassWeek([dayOf("2027-03-30"), dayOf("2027-03-29"), ...kept]);
+    expect(compassBrokeWords(week[5])).toBe("ended a run of 28+ days");
   });
 
   it("starts on the first day all three were dealt", () => {
