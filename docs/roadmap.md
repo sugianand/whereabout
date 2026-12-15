@@ -1621,8 +1621,13 @@ with no accounts.
   (`compassNext`: the set's order, round to the start again, "Carry on" for a run left part way;
   `CompassNext` beside the share on the answer card and the day's result. Unit and component
   tests; e2e on desktop and phone plays all three through and checks the card's fit)
-- [ ] Web: the last compass daily to end says who took the set and leads to Today, where the three
-  share as one (unit and component tests; e2e on desktop and phone)
+- [x] Web: the last compass daily to end says who took the set and leads to Today, where the three
+  share as one (`CompassNext` once `compassDone`, by `compassDayWords` as Today's card tells it, on
+  the answer card and each game's result for the day. Component tests; e2e on desktop and phone
+  checks the card's fit, the result at 320px and that Today tells the same set)
+- [ ] Web: the globe games' answer cards (Bullseye, Survival, Country Streak and the rest) checked on
+  a phone held sideways, scrolling where they outgrow it as the photo games' now do (e2e in
+  `e2e/quick-games.spec.ts`)
 - [ ] Web: Today's compass card names the game to play first or carry on with, as one button above
   the tiles (component and e2e tests)
 - [ ] Web: how the compass set went on each of the last seven days, on Today, from the days each

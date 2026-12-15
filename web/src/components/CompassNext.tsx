@@ -3,16 +3,20 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { compassDay, compassNext } from "@/lib/game/compassDay";
+import { compassDay, compassDayWords, compassDone, compassNext } from "@/lib/game/compassDay";
 import type { CompassGame } from "@/lib/game/compassSense";
 import { runToday } from "@/lib/game/dailyRuns";
 import { todayGames, type TodayGame } from "@/lib/game/today";
 
+const PILL =
+  "rounded-full border border-gold px-5 py-3 font-semibold text-gold transition hover:bg-gold/10";
+
 /**
  * From a compass daily that has ended, the way straight on to the next of the day's three still to
  * finish (`compassNext`), so the set plays through without going back to Today between runs.
- * Nothing shows once the other two have ended, or when midnight UTC has passed since this run was
- * dealt: the next game would open on a new day, not on this set.
+ * Once all three have ended it says who took the set instead, and leads to Today, where the three
+ * share as one. Nothing shows when midnight UTC has passed since this run was dealt: the next game
+ * and Today would both open on a new day, not on this set.
  */
 export default function CompassNext({
   after,
@@ -24,22 +28,32 @@ export default function CompassNext({
   day: string;
   now?: () => Date;
 }) {
-  const [next, setNext] = useState<TodayGame | null>(null);
+  const [set, setSet] = useState<readonly TodayGame[]>([]);
 
   useEffect(() => {
     // Storage only exists in the browser, and the run that just ended is already kept there.
-    const set = day === runToday(now?.()) ? compassDay(todayGames(day, [])) : [];
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setNext(compassNext(set, after));
-  }, [after, day, now]);
+    setSet(day === runToday(now?.()) ? compassDay(todayGames(day, [])) : []);
+  }, [day, now]);
 
+  if (compassDone(set)) {
+    const words = compassDayWords(set);
+    return (
+      <>
+        <Link href="/today" data-testid="compass-set" className={PILL}>
+          See the compass on Today
+        </Link>
+        {/* First in the row and the full width of it, so the result reads above the buttons. */}
+        <p className="order-first w-full font-semibold" data-testid="compass-set-line">
+          {`All three compass games played.${words ? ` ${words}.` : ""}`}
+        </p>
+      </>
+    );
+  }
+  const next = compassNext(set, after);
   if (!next) return null;
   return (
-    <Link
-      href={next.href}
-      data-testid="compass-next"
-      className="rounded-full border border-gold px-5 py-3 font-semibold text-gold transition hover:bg-gold/10"
-    >
+    <Link href={next.href} data-testid="compass-next" className={PILL}>
       {`${next.status === "going" ? "Carry on" : "Next"}: ${next.name}`}
     </Link>
   );

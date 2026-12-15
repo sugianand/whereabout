@@ -495,11 +495,27 @@ test("a compass daily that ends leads straight on to the next one still to play"
   await next.click();
   await expect(page).toHaveURL(/\/four-corners\/daily/);
   await playOut("fc-sw");
-  // All three ended: nowhere further to go, here or on the first one's result.
-  await expect(card.getByRole("button", { name: "Share today's run" })).toBeVisible();
+  // All three ended: the card tells the set, still fitting the screen, and so does the first
+  // one's result on a 320px phone.
+  const told = /^All three compass games played\.( (You took|Atlas took|Level with) .+\.)?$/;
+  await expect(card.getByTestId("compass-set-line")).toHaveText(told);
   await expect(next).toHaveCount(0);
+  const last = (await card.boundingBox())!;
+  expect(last.y).toBeGreaterThanOrEqual(0);
+  expect(last.x + last.width).toBeLessThanOrEqual(width + 1);
+  expect(last.y + last.height).toBeLessThanOrEqual(height + 1);
+  const line = (await card.getByTestId("compass-set-line").textContent())!;
+  await page.setViewportSize({ width: 320, height });
   await page.goto("./north-or-south/daily");
-  await expect(page.getByRole("button", { name: "Share today's run" })).toBeVisible();
-  await expect(page.getByTestId("compass-next")).toHaveCount(0);
+  await expect(page.getByTestId("compass-set-line")).toHaveText(line);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole("link", { name: "See the compass on Today" }).click();
+  await expect(page).toHaveURL(/\/today/);
+  // Today tells the same set, where it can be shared as one.
+  const compass = page.getByRole("region", { name: "The compass" });
+  await expect(compass.getByRole("button", { name: "Share the compass" })).toBeVisible();
+  await expect(compass.getByTestId("compass-day-line")).toHaveText(
+    line.replace(/^All three compass games played\. /, "").replace(/compass games /, ""),
+  );
   expect(errors).toEqual([]);
 });
