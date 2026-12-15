@@ -513,6 +513,31 @@ body {
   }
 }
 
+/* A phone held sideways is short: stacked, the globe was a strip under 100px tall, and Bullseye's
+   rings left it none. While guessing, the photo takes the left half and the globe the right, each
+   the full height of the screen, with the header over the photo alone. Wider phones already take
+   the wide-screen layout, and big text enough for the one-column stage above keeps that. */
+@media (orientation: landscape) and (min-width: 17.51em) and (max-width: 767px) and (max-height: 480px) {
+  .wb-stage:not([data-phase="revealed"]) .wb-photo {
+    inset: 0 50% 0 0;
+  }
+
+  .wb-stage:not([data-phase="revealed"]) .wb-globe-panel {
+    inset: 0 0 0 50%;
+    height: auto;
+  }
+
+  .wb-stage:not([data-phase="revealed"], [data-view="photo"], [data-view="globe"]) .wb-header {
+    right: 50%;
+  }
+
+  /* Half of a 568px screen is narrower than any phone upright: the round's dots give way to
+     the wordmark instead of running over it. */
+  .wb-stage:not([data-phase="revealed"]) .wb-dots > li {
+    width: 14px;
+  }
+}
+
 /* ── Loading and the result card ── */
 
 /* Holds the photo's place while it loads: a still, soft blur (the photo's own 60px thumbnail when

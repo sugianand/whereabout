@@ -1628,6 +1628,11 @@ with no accounts.
 - [ ] Web: the globe games' answer cards (Bullseye, Survival, Country Streak and the rest) checked on
   a phone held sideways, scrolling where they outgrow it as the photo games' now do (e2e in
   `e2e/quick-games.spec.ts`)
+- [x] Web: a phone held sideways sets the globe beside the photo in the main game and every globe
+  game, each the screen's full height, where stacked they left the globe under 100px (e2e at
+  740×360 and 568×320)
+- [ ] Web: on a phone held sideways the answer card keeps to the left and the globe frames the pins
+  in the space beside it, where the card now covers them (`cardInset` in `Globe`; e2e)
 - [ ] Web: Today's compass card names the game to play first or carry on with, as one button above
   the tiles (component and e2e tests)
 - [ ] Web: how the compass set went on each of the last seven days, on Today, from the days each

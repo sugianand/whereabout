@@ -1,0 +1,90 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { expect, test } from "@playwright/test";
+
+// A phone held sideways: the photo and the globe share the screen side by side while guessing.
+const PHOTO = readFileSync(resolve(process.cwd(), "e2e/fixtures/photo.png"));
+
+test.beforeEach(async ({ page }) => {
+  await page.route(/wikimedia\.org/, (route) =>
+    route.fulfill({ body: PHOTO, contentType: "image/png" }),
+  );
+});
+
+const STAGES = [
+  "?daily",
+  "bullseye",
+  "survival",
+  "streak",
+  "hot-cold",
+  "think-like-atlas",
+  "second-opinion",
+];
+
+for (const size of [
+  { width: 740, height: 360 },
+  { width: 568, height: 320 },
+]) {
+  test(`at ${size.width}×${size.height} every globe game sets a tall globe beside its photo`, async ({
+    page,
+  }) => {
+    test.setTimeout(150_000);
+    await page.setViewportSize(size);
+    const half = size.width / 2;
+    const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+
+    for (const path of STAGES) {
+      await page.goto(`./${path}`);
+      await expect(page.getByRole("button", { name: "Zoom in on the photo" }), path).toBeVisible();
+      const photo = await box(".wb-photo");
+      expect(photo.x + photo.width, path).toBeLessThanOrEqual(half + 1);
+      expect(photo.height, path).toBeCloseTo(size.height, 0);
+      // The header stays over the photo, and its own buttons inside its half.
+      for (const el of await page.locator(".wb-header :is(a, button, select, dl)").all()) {
+        if (!(await el.isVisible())) continue;
+        const b = (await el.boundingBox())!;
+        expect(b.x + b.width, path).toBeLessThanOrEqual(half + 1);
+      }
+      const globe = await box(".wb-globe-frame");
+      expect(globe.x, path).toBeGreaterThanOrEqual(half);
+      expect(globe.height, path).toBeGreaterThanOrEqual(140);
+      const bar = await box(".wb-guess-bar");
+      expect(bar.y, path).toBeGreaterThanOrEqual(globe.y + globe.height);
+      expect(bar.y + bar.height, path).toBeLessThanOrEqual(size.height + 1);
+    }
+  });
+}
+
+test("a round plays through sideways: the bigger globe and the reveal still take the whole width", async ({
+  page,
+}) => {
+  const size = { width: 740, height: 360 };
+  await page.setViewportSize(size);
+  await page.goto("./?daily");
+  const frame = page.locator(".wb-globe-frame");
+  const photo = page.locator(".wb-photo");
+  await expect(page.getByRole("button", { name: "Zoom in on the photo" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Full photo" }).click();
+  await expect(frame).toBeHidden();
+  await expect.poll(async () => (await photo.boundingBox())!.width).toBeCloseTo(size.width, 0);
+  await page.getByRole("button", { name: "Back to the globe" }).click();
+  await expect(frame).toBeVisible();
+
+  await page.getByRole("button", { name: "Bigger globe" }).click();
+  await expect(photo).toBeHidden();
+  await expect.poll(async () => (await frame.boundingBox())!.width).toBeGreaterThan(700);
+  await page.getByRole("button", { name: "Show the photo" }).click();
+  await expect(photo).toBeVisible();
+
+  // A tap on the globe drops the pin, as it does upright.
+  const { x, y, width, height } = (await frame.boundingBox())!;
+  await expect(page.locator(".globe[data-ready]")).toBeVisible({ timeout: 20_000 });
+  await page.mouse.click(x + width * 0.4, y + height * 0.55);
+  await expect(page.getByText(/^Your pin: /)).toBeVisible();
+  await page.getByRole("button", { name: "Guess here" }).click();
+  const card = page.getByRole("region").filter({ hasText: "It was taken in" });
+  await expect(card.getByRole("button", { name: "Next photo" })).toBeInViewport();
+  expect((await frame.boundingBox())!.width).toBeCloseTo(size.width, 0);
+});
