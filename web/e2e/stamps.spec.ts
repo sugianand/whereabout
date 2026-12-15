@@ -475,3 +475,44 @@ test("the World Tour's legs are stamps, with the legs left and a near miss, and 
   await expect(page.getByRole("heading", { name: "World Tour", level: 1 })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("a week of the three compass dailies earns Seven bearings, counting the run until then", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.clock.setFixedTime(new Date("2026-12-24T12:00:00Z"));
+  await page.goto("./stamps");
+  const stamp = page.getByTestId("stamp-compass-week");
+  const progress = page.getByTestId("stamp-compass-week-progress");
+  await expect(progress).toHaveText("0 of 7 days");
+
+  /** Keep a run of each compass game, ended on its first photo, for every one of `days`. */
+  const keep = (days: string[]) =>
+    page.evaluate((days) => {
+      const put = (key: string, call: unknown) =>
+        localStorage.setItem(
+          key,
+          JSON.stringify(Object.fromEntries(days.map((d) => [d, { calls: [call], dealt: 40 }]))),
+        );
+      put("whereabout:hemisphere-daily", { id: "h", picked: "north", lat: -33, atlasLat: 4 });
+      put("whereabout:east-west-daily", { id: "w", picked: "east", lng: -74, atlasLng: 20 });
+      const atlas = { lat: 41, lng: 3 };
+      put("whereabout:four-corners-daily", { id: "c", picked: "se", lat: 40, lng: -74, atlas });
+    }, days);
+  // Six days up to yesterday: today's three would make it the week.
+  const six = [18, 19, 20, 21, 22, 23].map((d) => `2026-12-${d}`);
+  await keep(six);
+  await page.reload();
+  await expect(progress).toHaveText("6 of 7 days");
+  await expect(stamp).toHaveAttribute("data-earned", "false");
+  await keep([...six, "2026-12-24"]);
+  await page.reload();
+  await expect(stamp).toHaveAttribute("data-earned", "true");
+  await expect(stamp.getByText("New")).toBeVisible();
+
+  await page.setViewportSize({ width: 320, height: 700 });
+  await stamp.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  expect(errors).toEqual([]);
+});

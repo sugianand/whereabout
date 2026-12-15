@@ -107,6 +107,9 @@ export interface CompassWeekDay {
 const finishedOf = (t: DayTally): number =>
   COMPASS_GAMES.filter(({ game }) => t.finished?.includes(game)).length;
 
+/** Whether all three were finished that day. */
+export const compassFull = (t: DayTally): boolean => finishedOf(t) === COMPASS_GAMES.length;
+
 /**
  * The set on each of the last seven days, oldest first, from the calendar's tallies (newest
  * first). Days before all three games were dealt are left out, so an early week is shorter.
@@ -151,7 +154,7 @@ export function compassWeekDayWords(d: CompassWeekDay): string {
  * still be played. It can't reach past the day all three were first dealt.
  */
 export function compassRun(tallies: readonly DayTally[]): FullDayStreak {
-  return dayRun(tallies, (t) => finishedOf(t) === COMPASS_GAMES.length);
+  return dayRun(tallies, compassFull);
 }
 
 /**

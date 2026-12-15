@@ -83,7 +83,9 @@
  *   right than Atlas over the photos it pinned, once at least `FOUR_CORNERS_STAMP_CALLS` calls are
  *   counted in your sense of the quarters on Your map.
  * - The compass games together: Boxing the compass for being ahead of Atlas in all three at once,
- *   each judged as its own Atlas stamp (Pole star, Chronometer, Astrolabe) judges it.
+ *   each judged as its own Atlas stamp (Pole star, Chronometer, Astrolabe) judges it,
+ *   and Seven bearings for all three of the day's finished `COMPASS_STAMP_DAYS` days in a row,
+ *   read from the same tallies as a full week.
  *
  * The days every game keeps are the last `ARCHIVE_DAYS`, and the map's history is capped, so a
  * stamp could otherwise fade once its proof is gone. Each stamp is therefore written down under
@@ -95,6 +97,7 @@ import { buildAlbum } from "@/lib/album";
 import { BADGES, GLOBETROTTER_CONTINENTS, STREAK_DAYS, type BadgeId } from "@/lib/badges";
 import { CONTINENT_OF, CONTINENTS, type Continent } from "@/lib/continents";
 import { countryName } from "@/lib/countries";
+import { compassFull, compassRun } from "@/lib/game/compassDay";
 import { isDayKey } from "@/lib/game/dailyArchive";
 import { regionSlug } from "@/lib/game/regions";
 import { formatDistance, formatPoints } from "@/lib/geo";
@@ -382,6 +385,12 @@ export type FourCornersStampId = (typeof FOUR_CORNERS_STAMP_IDS)[number];
 /** The compass games Boxing the compass asks you to be ahead of Atlas in, each over its own bar. */
 export const COMPASS_STAMP_GAMES = 3;
 
+/** Days in a row with all three of the day's compass games finished for Seven bearings. */
+export const COMPASS_STAMP_DAYS = 7;
+
+export const COMPASS_STAMP_IDS = ["compass-boxing", "compass-week"] as const;
+export type CompassStampId = (typeof COMPASS_STAMP_IDS)[number];
+
 export type StampId =
   | BadgeId
   | ContinentStampId
@@ -411,7 +420,7 @@ export type StampId =
   | HemiStampId
   | EastWestStampId
   | FourCornersStampId
-  | "compass-boxing";
+  | CompassStampId;
 
 export type StampGroup =
   | "badges"
@@ -783,7 +792,7 @@ export const STAMP_IDS: readonly StampId[] = [
   ...HEMI_STAMP_IDS,
   ...EAST_WEST_STAMP_IDS,
   ...FOUR_CORNERS_STAMP_IDS,
-  "compass-boxing",
+  ...COMPASS_STAMP_IDS,
 ];
 
 const KNOWN: ReadonlySet<string> = new Set(STAMP_IDS);
@@ -800,10 +809,15 @@ export function toGo(p: StampProgress): string {
 
 /** The longest run of full days among the tallies (consecutive days, newest first). */
 export function longestFullRun(tallies: readonly DayTally[]): number {
+  return longestRun(tallies, (t) => t.of > 0 && t.done >= t.of);
+}
+
+/** The longest run of days `kept` among the tallies (consecutive days, newest first). */
+function longestRun(tallies: readonly DayTally[], kept: (t: DayTally) => boolean): number {
   let best = 0;
   let run = 0;
   for (const t of tallies) {
-    run = t.of > 0 && t.done >= t.of ? run + 1 : 0;
+    run = kept(t) ? run + 1 : 0;
     best = Math.max(best, run);
   }
   return best;
@@ -2283,8 +2297,10 @@ function fourCornersStamps({ fourCorners }: StampSources): Stamp[] {
  * East or west? and Four corners at once, each judged as its own Atlas stamp judges it: at least
  * that game's calls counted, and more right than Atlas on the photos it pinned (level is not
  * ahead). Progress counts the games you are ahead in; the note names the ones still to edge.
+ * Seven bearings asks for all three of the day's finished `COMPASS_STAMP_DAYS` days running, on
+ * any days kept; progress is the run as Today's compass card counts it.
  */
-function compassStamps({ hemisphere, eastWest, fourCorners }: StampSources): Stamp[] {
+function compassStamps({ hemisphere, eastWest, fourCorners, tallies }: StampSources): Stamp[] {
   const games = [
     { name: "North or south?", calls: hemisphere?.calls, need: HEMI_STAMP_CALLS },
     { name: "East or west?", calls: eastWest?.calls, need: EAST_WEST_STAMP_CALLS },
@@ -2317,6 +2333,20 @@ function compassStamps({ hemisphere, eastWest, fourCorners }: StampSources): Sta
         unit: ["game ahead of Atlas", "games ahead of Atlas"],
       },
       note,
+    },
+    {
+      id: "compass-week",
+      group: "compass",
+      name: "Seven bearings",
+      how: `Finish all three of the day's compass games ${COMPASS_STAMP_DAYS} days in a row`,
+      icon: "🧲",
+      earned: longestRun(tallies, compassFull) >= COMPASS_STAMP_DAYS,
+      progress: {
+        have: Math.min(compassRun(tallies).days, COMPASS_STAMP_DAYS),
+        need: COMPASS_STAMP_DAYS,
+        unit: ["day", "days"],
+      },
+      note: null,
     },
   ];
 }

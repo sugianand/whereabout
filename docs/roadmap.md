@@ -1646,8 +1646,9 @@ with no accounts.
   Unit and component tests; e2e runs axe over the filled-in card in both themes)
 - [x] Web: the compass share tells that run of days too, once today makes it two or more
   (`compassDayShare`, as the whole day's share tells full days; unit and component tests)
-- [ ] Web: a stamp for a whole week of the compass, all three games finished seven days in a row,
-  with how far the run has got (unit and component tests; e2e from kept days)
+- [x] Web: a stamp for a whole week of the compass, all three games finished seven days in a row,
+  with how far the run has got (Seven bearings, `compass-week`, on the Stamps page by the rule
+  Today's card counts by; unit tests; e2e from kept days, down to 320px)
 - [ ] Web: the last compass daily's answer card says how many days in a row the three make, where
   the run is extended, not only on Today (component test; e2e for the card's fit on a phone)
 - [ ] Web: Your map's three compass games side by side say how many days' sets you took from Atlas

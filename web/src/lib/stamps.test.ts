@@ -81,7 +81,7 @@ import { addPair, emptyFooledRead, recordFooledRead, type FooledRead } from "@/l
 import { addCall, emptyTrustRead, recordTrustRead, type TrustRead } from "@/lib/game/trustRead";
 import type { AtlasLooked } from "@/lib/game/types";
 import { rememberClimate, type ClimateResult } from "@/lib/game/whichClimate";
-import { VERSUS_GAMES, type DayTally, type Versus } from "@/lib/game/today";
+import { VERSUS_GAMES, type DayTally, type TodayGameId, type Versus } from "@/lib/game/today";
 
 import { BADGE_IDS } from "./badges";
 import { EMPTY_RECORD, type PlayerRecord } from "./playerRecord";
@@ -131,6 +131,7 @@ import {
   loadFourCornersSources,
   FOUR_CORNERS_RUN_STAMP,
   FOUR_CORNERS_SPREAD_STAMP,
+  COMPASS_STAMP_DAYS,
   COMPASS_STAMP_GAMES,
   FOUR_CORNERS_STAMP_CALLS,
   EAST_WEST_STAMP_CALLS,
@@ -264,6 +265,7 @@ describe("readStamps", () => {
       "fc-four-winds",
       "fc-astrolabe",
       "compass-boxing",
+      "compass-week",
     ]);
     expect(stamps.every((s) => !s.earned)).toBe(true);
     // Every id read is one the store accepts.
@@ -2920,9 +2922,9 @@ describe("Boxing the compass", () => {
       "compass-boxing",
     );
 
-  it("sits alone under the compass games, unearned and unnoted in a fresh browser", () => {
+  it("comes first under the compass games, unearned and unnoted in a fresh browser", () => {
     const stamps = readStamps(sources()).filter((s) => s.group === "compass");
-    expect(stamps.map((s) => s.id)).toEqual(["compass-boxing"]);
+    expect(stamps.map((s) => s.id)).toEqual(["compass-boxing", "compass-week"]);
     expect(stamps[0]).toMatchObject({
       earned: false,
       progress: {
@@ -2964,6 +2966,39 @@ describe("Boxing the compass", () => {
     expect(one.note).toBe(
       "Ahead of Atlas in 1 of the 3; still to edge it in North or south? and East or west?",
     );
+  });
+});
+
+describe("Seven bearings", () => {
+  const ALL: TodayGameId[] = ["north-or-south", "east-or-west", "four-corners"];
+  /** The days kept, with all three compass games finished where `full(i)`, two of them elsewhere. */
+  const week = (full: (i: number) => boolean) =>
+    byId(
+      readStamps(
+        sources({
+          tallies: tallies(() => false).map((t, i) => ({
+            ...t,
+            finished: full(i) ? ALL : ALL.slice(0, 2),
+          })),
+        }),
+      ),
+      "compass-week",
+    );
+
+  it("is earned by seven days in a row with all three finished, on any days kept", () => {
+    expect(week((i) => i >= 4 && i < 4 + COMPASS_STAMP_DAYS).earned).toBe(true);
+    expect(week((i) => i >= 4 && i < 3 + COMPASS_STAMP_DAYS).earned).toBe(false);
+    // Seven days with a day missed among them are no run.
+    expect(week((i) => i <= COMPASS_STAMP_DAYS && i !== 3).earned).toBe(false);
+  });
+
+  it("counts the run so far, which an unfinished today hasn't broken", () => {
+    const six = week((i) => i >= 1 && i <= 6);
+    expect(six.earned).toBe(false);
+    expect(six.progress).toEqual({ have: 6, need: COMPASS_STAMP_DAYS, unit: ["day", "days"] });
+    expect(week((i) => i <= 2).progress?.have).toBe(3);
+    expect(week((i) => i >= 2).progress?.have).toBe(0);
+    expect(week(() => true).progress?.have).toBe(COMPASS_STAMP_DAYS);
   });
 });
 
