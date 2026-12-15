@@ -14,6 +14,10 @@ from dataclasses import dataclass
 from whereabout_api.geo import MAX_HINTS, LatLon, haversine_km, score_distance
 from whereabout_api.photos import Photo
 
+# Rounds kept at once. Starting one is open to anyone and most are never guessed, so without a
+# limit the store would grow until the server ran out of memory.
+MAX_ROUNDS = 50_000
+
 
 class RoundNotFound(KeyError):
     pass
@@ -55,17 +59,25 @@ class RoundStore:
         self,
         photos: Sequence[Photo],
         choose: Callable[[Sequence[Photo]], Photo] = random.choice,
+        max_rounds: int = MAX_ROUNDS,
     ) -> None:
         if not photos:
             raise ValueError("photo catalog is empty")
+        if max_rounds < 1:
+            raise ValueError("max_rounds must be at least 1")
         self._photos = tuple(photos)
         self._choose = choose
+        self._max_rounds = max_rounds
+        # In the order they started, so the first is the oldest.
         self._rounds: dict[str, Round] = {}
         self._lock = threading.Lock()
 
     def start(self) -> Round:
+        """Start a round, dropping the oldest one when the store is full."""
         rnd = Round(id=uuid.uuid4().hex, photo=self._choose(self._photos))
         with self._lock:
+            while len(self._rounds) >= self._max_rounds:
+                del self._rounds[next(iter(self._rounds))]
             self._rounds[rnd.id] = rnd
         return rnd
 

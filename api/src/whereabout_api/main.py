@@ -8,11 +8,15 @@ score a hinted guess earns is decided on the server.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from starlette.responses import Response
 
 from whereabout_api import __version__
 from whereabout_api.atlas import AtlasGuess, load_atlas
@@ -140,6 +144,18 @@ def playable(photos: Sequence[Photo], atlas: Mapping[str, AtlasGuess]) -> tuple[
     return guessed or tuple(photos)
 
 
+def json_safe(value: object) -> object:
+    """`value` with NaN and infinities as text. JSON has no numbers for them, but Python reads
+    them from a request, and a 422 quotes the input it refused."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)
+    if isinstance(value, Mapping):
+        return {k: json_safe(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [json_safe(v) for v in value]
+    return value
+
+
 def create_app(
     store: RoundStore | None = None,
     settings: Settings | None = None,
@@ -162,6 +178,11 @@ def create_app(
         allow_methods=["GET", "POST"],
         allow_headers=["content-type"],
     )
+
+    @app.exception_handler(RequestValidationError)
+    async def refuse(request: Request, exc: RequestValidationError) -> Response:
+        errors = [json_safe(e) for e in exc.errors()]
+        return await request_validation_exception_handler(request, RequestValidationError(errors))
 
     @app.get("/healthz")
     def healthz() -> dict[str, str]:

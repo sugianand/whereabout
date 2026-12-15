@@ -8,7 +8,7 @@ from whereabout_api.catalog import load_catalog
 from whereabout_api.geo import MAX_POINTS, LatLon, haversine_km, score_distance
 from whereabout_api.main import create_app, playable
 from whereabout_api.photos import Photo
-from whereabout_api.rounds import RoundStore
+from whereabout_api.rounds import RoundNotFound, RoundStore
 from whereabout_api.settings import Settings
 
 KYOTO = Photo(
@@ -173,3 +173,27 @@ def test_playable_falls_back_to_every_photo_before_atlas_has_run():
     assert playable((KYOTO,), {}) == (KYOTO,)
     assert playable((KYOTO,), {"test-kyoto": OSAKA_GUESS}) == (KYOTO,)
     assert playable((KYOTO,), {"other": OSAKA_GUESS}) == (KYOTO,)
+
+
+@pytest.mark.parametrize("number", ["NaN", "Infinity", "-Infinity", "1e999"])
+def test_a_guess_that_is_not_a_finite_number_is_422(client, number):
+    rid = start_round(client)["round_id"]
+    resp = client.post(
+        f"/api/v1/rounds/{rid}/guess",
+        content=f'{{"lat": {number}, "lon": 0}}',
+        headers={"content-type": "application/json"},
+    )
+    assert resp.status_code == 422
+    assert resp.json()["detail"][0]["loc"] == ["body", "lat"]
+    # The refused guess doesn't use the round up.
+    guess = {"lat": 0, "lon": 0}
+    assert client.post(f"/api/v1/rounds/{rid}/guess", json=guess).status_code == 200
+
+
+def test_a_full_store_drops_its_oldest_round():
+    store = RoundStore([KYOTO], max_rounds=2)
+    first, second, third = store.start(), store.start(), store.start()
+    with pytest.raises(RoundNotFound):
+        store.get(first.id)
+    assert store.get(second.id) is second
+    assert store.get(third.id) is third
