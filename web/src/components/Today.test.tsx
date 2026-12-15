@@ -196,7 +196,7 @@ describe("Today", () => {
     rememberEwDay("2026-12-14", [{ id: "w", picked: "west", lng: -74, atlasLng: -70 }], 40);
     render(<Today deckIds={IDS} now={at("2026-12-14T12:00:00Z")} />);
     const card = await screen.findByRole("region", { name: "The compass" });
-    const tiles = within(card).getAllByRole("link");
+    const tiles = within(within(card).getByRole("list")).getAllByRole("link");
     expect(tiles.map((a) => [a.getAttribute("href"), a.dataset.status])).toEqual([
       ["/north-or-south/daily", "done"],
       ["/east-or-west/daily", "going"],
@@ -206,7 +206,22 @@ describe("Today", () => {
     expect(tiles[1]).toHaveTextContent("East or west?1 in a row so far");
     expect(tiles[2]).toHaveTextContent("Four cornersTo play");
     expect(card).toHaveTextContent("2 left to finish.");
+    // The run under way comes before the one not started.
+    const start = within(card).getByRole("link", { name: "Carry on: East or west?" });
+    expect(start).toHaveAttribute("href", "/east-or-west/daily");
     expect(within(card).queryByRole("button", { name: "Share the compass" })).toBeNull();
+  });
+
+  it("names the compass game to play first, then the next once one has ended", async () => {
+    const now = at("2026-12-14T12:00:00Z");
+    const { unmount } = render(<Today deckIds={IDS} now={now} />);
+    expect(await screen.findByTestId("compass-day-start")).toHaveTextContent(
+      "Start: North or south?",
+    );
+    unmount();
+    rememberHemiDay("2026-12-14", [{ id: "h", picked: "north", lat: -33, atlasLat: -30 }], 40);
+    render(<Today deckIds={IDS} now={now} />);
+    expect(await screen.findByTestId("compass-day-start")).toHaveTextContent("Next: East or west?");
   });
 
   it("says who took the compass and shares the three runs once all have ended", async () => {
@@ -230,6 +245,7 @@ describe("Today", () => {
     expect(await screen.findByTestId("compass-day-line")).toHaveTextContent(
       "You took the compass from Atlas, 2–1.",
     );
+    expect(screen.queryByTestId("compass-day-start")).toBeNull();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Share the compass" }));
     });

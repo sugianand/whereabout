@@ -35,6 +35,14 @@ export function compassNext(set: readonly TodayGame[], after: CompassGame): Toda
 }
 
 /**
+ * The game to open the set with: a run left part way first, so it isn't forgotten behind a new
+ * one, then the first still to play in the set's order. Null once every run has ended.
+ */
+export function compassStart(set: readonly TodayGame[]): TodayGame | null {
+  return set.find((g) => g.status === "going") ?? set.find((g) => g.status !== "done") ?? null;
+}
+
+/**
  * Who took the set: "You took the compass from Atlas, 2–1"; null before a game can be called,
  * which takes Atlas pinning every photo of that run.
  */

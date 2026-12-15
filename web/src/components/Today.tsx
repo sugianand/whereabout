@@ -4,7 +4,13 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { formatPoints } from "@/lib/geo";
-import { compassDay, compassDayShare, compassDayWords, compassDone } from "@/lib/game/compassDay";
+import {
+  compassDay,
+  compassDayShare,
+  compassDayWords,
+  compassDone,
+  compassStart,
+} from "@/lib/game/compassDay";
 import { runToday, untilNextRun } from "@/lib/game/dailyRuns";
 import {
   CALENDAR_WEEKS,
@@ -92,13 +98,14 @@ function compassTile(game: TodayGame): string {
 }
 
 /**
- * The day's three compass games side by side above the list, each done or still to play, and once
- * all three have ended who took the set and one share for the three (`lib/game/compassDay.ts`).
+ * The day's three compass games side by side above the list, each done or still to play, under one
+ * button that opens the game to play first or carry on with (`compassStart`), and once all three have ended who took the set and one share for the three (`lib/game/compassDay.ts`).
  */
 function CompassDayCard({ day, set }: { day: string; set: readonly TodayGame[] }) {
   const left = set.length - gamesDone(set);
   const done = compassDone(set);
   const words = compassDayWords(set);
+  const start = compassStart(set);
   return (
     <section
       aria-labelledby="compass-day"
@@ -115,6 +122,15 @@ function CompassDayCard({ day, set }: { day: string; set: readonly TodayGame[] }
             : "All three played."
           : `Three quick runs, each until your first miss. ${left} left to finish.`}
       </p>
+      {start && (
+        <Link
+          href={start.href}
+          data-testid="compass-day-start"
+          className="mt-3 inline-block rounded-full bg-flare px-5 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+        >
+          {`${start.status === "going" ? "Carry on" : left === set.length ? "Start" : "Next"}: ${start.name}`}
+        </Link>
+      )}
       {/* One column on a narrow phone with large text, three side by side on any other. */}
       <ul className="mt-3 grid gap-2 min-[20rem]:grid-cols-3" aria-label="Today's compass games">
         {set.map((g) => (

@@ -384,21 +384,27 @@ test("the three compass dailies sit side by side, and share as one once all are 
   await page.goto("./today");
   const compass = page.getByRole("region", { name: "The compass" });
   await expect(compass.getByTestId("compass-day-line")).toContainText("3 left to finish");
-  await expect(compass.getByRole("link")).toHaveCount(3);
+  const games = compass.getByRole("list").getByRole("link");
+  await expect(games).toHaveCount(3);
+  const start = compass.getByTestId("compass-day-start");
+  await expect(start).toHaveText("Start: North or south?");
 
   // Side by side and inside the page, down to a 320px phone.
   const full = page.viewportSize()!.width;
   for (const width of [full, 320]) {
     await page.setViewportSize({ width, height: 800 });
-    const tiles = await compass
-      .getByRole("link")
-      .evaluateAll((els) =>
-        els.map((e) => [
-          e.getBoundingClientRect().top,
-          e.getBoundingClientRect().right,
-          e.scrollWidth - e.clientWidth,
-        ]),
-      );
+    const tiles = await games.evaluateAll((els) =>
+      els.map((e) => [
+        e.getBoundingClientRect().top,
+        e.getBoundingClientRect().right,
+        e.scrollWidth - e.clientWidth,
+      ]),
+    );
+    // The button above them is a full-size target on one line.
+    const button = (await start.boundingBox())!;
+    expect(button.y + button.height).toBeLessThanOrEqual(tiles[0][0]);
+    expect(button.height).toBeGreaterThanOrEqual(44);
+    expect(button.height).toBeLessThan(60);
     for (const [top, right, spill] of tiles) {
       expect(top).toBeCloseTo(tiles[0][0], 0);
       expect(right).toBeLessThanOrEqual(width);
@@ -409,8 +415,8 @@ test("the three compass dailies sit side by side, and share as one once all are 
     );
   }
 
-  // A tile opens its own day, and a real call there shows on the way back.
-  await compass.getByTestId("compass-day-north-or-south").click();
+  // The button opens the day's first game, and a real call there shows on the way back.
+  await start.click();
   await expect(page).toHaveURL(/\/north-or-south\/daily/);
   await expect(page.getByTestId("hemi-north")).toBeEnabled();
   await page.getByTestId("hemi-north").click();
@@ -420,6 +426,11 @@ test("the three compass dailies sit side by side, and share as one once all are 
     "data-status",
     /^(going|done)$/,
   );
+  await expect(start).toHaveText(/^(Carry on: North or south\?|Next: East or west\?)$/);
+  // A tile opens its own day too.
+  await compass.getByTestId("compass-day-four-corners").click();
+  await expect(page).toHaveURL(/\/four-corners\/daily/);
+  await page.goto("./today");
 
   // All three ended, as each game keeps its day: one right call, then none in the other two.
   await page.evaluate((d) => {
@@ -438,6 +449,7 @@ test("the three compass dailies sit side by side, and share as one once all are 
   await expect(compass.getByTestId("compass-day-line")).toHaveText(
     "Level with Atlas, 1–1, 1 level.",
   );
+  await expect(start).toHaveCount(0);
   await page.evaluate(() => {
     Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
     Object.defineProperty(navigator, "clipboard", {

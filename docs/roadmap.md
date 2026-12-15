@@ -1634,8 +1634,9 @@ with no accounts.
 - [x] Web: on a phone held sideways the answer card keeps to the left and the globe frames the pins
   in the space beside it, where the card covered them (`cardInset` in `Globe`, `revealPadding`; unit
   tests; e2e at 568, 740 and 844px wide, with and without reduced motion)
-- [ ] Web: Today's compass card names the game to play first or carry on with, as one button above
-  the tiles (component and e2e tests)
+- [x] Web: Today's compass card names the game to play first or carry on with, as one button above
+  the tiles (`compassStart`: a run left part way first, then the set's order; unit, component and
+  e2e tests)
 - [ ] Web: how the compass set went on each of the last seven days, on Today, from the days each
   game already keeps (unit and component tests; e2e down to 320px)
 - [ ] Web: a run of days with all three compass games finished, counted on Today's compass card

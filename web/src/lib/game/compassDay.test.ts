@@ -6,6 +6,7 @@ import {
   compassDayWords,
   compassDone,
   compassNext,
+  compassStart,
 } from "./compassDay";
 import { TODAY_GAMES, type TodayGame, type TodayGameId, type Versus } from "./today";
 
@@ -79,6 +80,25 @@ describe("compassNext", () => {
   it("is null once the others have ended, or with no set", () => {
     expect(compassNext([fresh[0], SET[1], SET[2]], "north-or-south")).toBeNull();
     expect(compassNext([], "four-corners")).toBeNull();
+  });
+});
+
+describe("compassStart", () => {
+  const fresh = [game("north-or-south"), game("east-or-west"), game("four-corners")];
+
+  it("opens with the first still to play, in the set's order", () => {
+    expect(compassStart(fresh)?.id).toBe("north-or-south");
+    expect(compassStart([SET[0], fresh[1], fresh[2]])?.id).toBe("east-or-west");
+  });
+
+  it("carries on a run left part way before starting a new one", () => {
+    const going = game("four-corners", { status: "going", streak: 2 });
+    expect(compassStart([fresh[0], SET[1], going])).toBe(going);
+  });
+
+  it("is null once all three have ended, or with no set", () => {
+    expect(compassStart(SET)).toBeNull();
+    expect(compassStart([])).toBeNull();
   });
 });
 
