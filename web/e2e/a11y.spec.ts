@@ -394,6 +394,21 @@ for (const colorScheme of ["dark", "light"] as const) {
       await expectAccessible(page, "your sense of the quarters");
     });
 
+    // The compass games side by side on Your map, after a Four corners and a North or south? call.
+    test("the compass games side by side pass axe", async ({ page }) => {
+      await page.goto("./four-corners");
+      await expect(page.getByTestId("fc-nw")).toBeEnabled();
+      await page.keyboard.press("1");
+      await expect(page.getByRole("button", { name: /Next photo|Start a new run/ })).toBeVisible();
+      await page.goto("./north-or-south");
+      await expect(page.getByTestId("hemi-north")).toBeEnabled();
+      await page.getByTestId("hemi-north").click();
+      await expect(page.getByRole("button", { name: /Next photo|Start a new run/ })).toBeVisible();
+      await page.goto("./map");
+      await expect(page.getByTestId("compass-sense")).toBeVisible();
+      await expectAccessible(page, "the compass games side by side");
+    });
+
     // Push your luck's names screen, then its answer over the globe after a banked continent.
     test("push your luck passes axe on its names, its answer and When to stop", async ({
       page,

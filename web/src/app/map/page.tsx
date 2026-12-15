@@ -5,6 +5,7 @@ import BordersRead from "@/components/BordersRead";
 import BullseyeCalibration from "@/components/BullseyeCalibration";
 import FindMixUps from "@/components/FindMixUps";
 import FooledRead from "@/components/FooledRead";
+import CompassSense from "@/components/CompassSense";
 import HemiSense from "@/components/HemiSense";
 import HedgeOdds from "@/components/HedgeOdds";
 import HeadToHeadLog from "@/components/HeadToHeadLog";
@@ -91,6 +92,7 @@ export default function YourMapPage() {
       <NextDoorSense />
       <SeaSense counts={seaBandCounts(bundledSea)} />
       <LatSense counts={latBandCounts(bundledEquator)} />
+      <CompassSense />
       <HemiSense />
       <MeridianSense />
       <QuarterSense />

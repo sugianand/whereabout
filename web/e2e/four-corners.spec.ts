@@ -365,3 +365,52 @@ test("Your map's practice link deals a run weighted to the quarter you miss, wit
     await page.evaluate(() => localStorage.getItem("whereabout:four-corners-best")),
   ).toBeNull();
 });
+
+test("Your map sets Four corners beside North or south?, each against Atlas, and fits the page", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  // One right Four corners call, then one North or south? call either way.
+  await page.goto("./four-corners");
+  const truth = await cornerOnScreen(page);
+  await page.getByTestId(`fc-${truth}`).click();
+  await page.goto("./north-or-south");
+  await expect(page.getByTestId("hemi-north")).toBeEnabled();
+  await page.getByTestId("hemi-north").click();
+  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  const hemiRight = (await card.getByRole("heading").textContent()) === "Right" ? 1 : 0;
+
+  await page.goto("./map");
+  const section = page.getByTestId("compass-sense");
+  await expect(
+    section.getByRole("heading", { name: "The compass games side by side" }),
+  ).toBeVisible();
+  const games = await page
+    .getByTestId("compass-sense-game")
+    .evaluateAll((els) =>
+      els.map((e) => [
+        e.getAttribute("data-game"),
+        e.getAttribute("data-calls"),
+        e.getAttribute("data-right"),
+      ]),
+    );
+  expect(games).toEqual([
+    ["north-or-south", "1", String(hemiRight)],
+    ["four-corners", "1", "1"],
+  ]);
+  // A game's name jumps to its own section further down.
+  await section.getByRole("link", { name: "Four corners" }).click();
+  await expect(page).toHaveURL(/#quarter-sense-heading$/);
+  await section.scrollIntoViewIfNeeded();
+  const { width } = page.viewportSize()!;
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    width,
+  );
+  for (const box of await page
+    .getByTestId("compass-sense-game")
+    .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().right))) {
+    expect(box).toBeLessThanOrEqual(width);
+  }
+  expect(errors).toEqual([]);
+});

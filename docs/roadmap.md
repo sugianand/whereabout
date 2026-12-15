@@ -1579,9 +1579,13 @@ accounts.
   it pinned; `HemiTally` on the card once the run ends, north above south as on a map. Unit tests
   for the tally; component tests for the rows and the card; e2e on desktop and phone checks the
   sums, the layout and the card's fit)
-- [ ] Web: Your map sets the three compass games side by side: your share of right calls in North
-  or south?, East or west? and Four corners beside Atlas's, from the senses already kept (unit,
-  component and e2e tests; axe on the section)
+- [x] Web: Your map sets the three compass games side by side: your share of right calls in North
+  or south?, East or west? and Four corners beside Atlas's, from the senses already kept, and the
+  game you stand best and worst in by your edge over Atlas on the photos it pinned, since a guess
+  is right half the time in two of them and a quarter in the third (`compassRows`, `compassEdge`,
+  `compassLine`; `CompassSense` once two games have calls, each name jumping to its own section.
+  Unit and component tests; e2e on desktop and phone checks the counts and the fit; axe on the
+  section)
 
 ## Beyond
 
