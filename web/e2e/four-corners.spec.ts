@@ -414,3 +414,32 @@ test("Your map sets Four corners beside North or south?, each against Atlas, and
   }
   expect(errors).toEqual([]);
 });
+
+test("the compass games side by side send you to practise the game Atlas beats you most in", async ({
+  page,
+}) => {
+  await page.goto("./map");
+  // Level with Atlas in Four corners; behind it in East or west?, where a western photo was missed.
+  await page.evaluate(() => {
+    const call = (truth: number, pick: number, atlas: number | null) => ({ truth, pick, atlas });
+    localStorage.setItem("whereabout:quarter-calls", JSON.stringify([call(0, 0, 0)]));
+    localStorage.setItem(
+      "whereabout:meridian-calls",
+      JSON.stringify([call(0, 1, 0), call(1, 1, 1)]),
+    );
+  });
+  await page.reload();
+  const practise = page.getByTestId("compass-sense").getByRole("link", {
+    name: "Practise East or west?",
+  });
+  await expect(practise).toBeVisible();
+  const { width } = page.viewportSize()!;
+  const box = (await practise.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(width);
+  await practise.click();
+  await expect(page).toHaveURL(/\/east-or-west\/practice\/?$/);
+  // The missed photo lay west of Greenwich, so the run leans west.
+  await expect(
+    page.getByText("East or west?, practice: mostly photos west of Greenwich"),
+  ).toBeVisible();
+});

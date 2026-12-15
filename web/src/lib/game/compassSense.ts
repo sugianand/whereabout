@@ -72,3 +72,13 @@ export function compassLine(rows: readonly CompassRow[]): string | null {
   }
   return `Against Atlas you do best in ${best.name} (${edgeWords(best.edge)}) and worst in ${worst.name} (${edgeWords(worst.edge)}).`;
 }
+
+/**
+ * The game to practise: the one where Atlas beats you by the most points on the photos it pinned,
+ * ties to the earlier game, or null when you stand level with it or ahead everywhere.
+ */
+export function compassWeakest(rows: readonly CompassRow[]): CompassRow | null {
+  const behind = rows.filter((r) => r.edge !== null && r.edge < 0);
+  if (behind.length === 0) return null;
+  return behind.reduce((a, b) => (b.edge! < a.edge! ? b : a));
+}

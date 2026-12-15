@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { compassEdge, compassLine, compassRows, edgeWords } from "./compassSense";
+import { compassEdge, compassLine, compassRows, compassWeakest, edgeWords } from "./compassSense";
 import { latSenseTotals, type LatCallLog } from "./latSense";
 
 const call = (truth: number, pick: number, atlas: number | null): LatCallLog => ({
@@ -77,5 +77,30 @@ describe("the games side by side", () => {
     });
     expect(rows).toHaveLength(2);
     expect(compassLine(rows)).toBeNull();
+  });
+});
+
+describe("the game to practise", () => {
+  it("is the one where Atlas beats you by the most, ties to the earlier game", () => {
+    const rows = compassRows({
+      "north-or-south": [call(0, 1, 0)],
+      "east-or-west": [call(0, 0, 0)],
+      "four-corners": [call(1, 2, 1)],
+    });
+    expect(compassWeakest(rows)?.game).toBe("north-or-south");
+    expect(
+      compassWeakest(compassRows({ ...none, "four-corners": [call(1, 2, 1), call(0, 0, 0)] }))
+        ?.edge,
+    ).toBe(-50);
+  });
+
+  it("is none while you stand level with Atlas or ahead, or it pinned nothing", () => {
+    const rows = compassRows({
+      ...none,
+      "north-or-south": [call(0, 0, 0), call(1, 1, null)],
+      "east-or-west": [call(0, 0, 1)],
+    });
+    expect(compassWeakest(rows)).toBeNull();
+    expect(compassWeakest(compassRows({ ...none, "east-or-west": [call(0, 1, null)] }))).toBeNull();
   });
 });

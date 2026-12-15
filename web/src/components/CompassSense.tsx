@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import {
   compassLine,
+  compassWeakest,
   compassRows,
   edgeWords,
   type CompassGame,
@@ -47,6 +49,7 @@ export default function CompassSense() {
 
   if (!rows || rows.length < 2) return null;
   const line = compassLine(rows);
+  const weakest = compassWeakest(rows);
 
   return (
     <section className="mt-12" aria-labelledby="compass-sense-heading" data-testid="compass-sense">
@@ -110,6 +113,21 @@ export default function CompassSense() {
           </li>
         ))}
       </ul>
+      {weakest && (
+        <span className="mt-4 flex max-w-md flex-col gap-1">
+          <Link
+            href={`/${weakest.game}/practice`}
+            className="self-start rounded-full bg-gold px-4 py-2 font-semibold text-ocean-deep transition hover:brightness-110"
+            aria-describedby="compass-practice-line"
+            data-testid="compass-practice"
+          >
+            {`Practise ${weakest.name}`}
+          </Link>
+          <span id="compass-practice-line" className="text-sm text-chalk-dim">
+            {`Atlas beats you by the most there (${edgeWords(weakest.edge!)}): a run weighted to the ${weakest.game === "four-corners" ? "quarter" : "side"} you miss.`}
+          </span>
+        </span>
+      )}
     </section>
   );
 }

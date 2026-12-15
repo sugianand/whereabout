@@ -1587,6 +1587,25 @@ accounts.
   Unit and component tests; e2e on desktop and phone checks the counts and the fit; axe on the
   section)
 
+## Milestone 48 — The compass games as one
+
+The three compass games read as a set: Your map points you at the one where Atlas beats you most,
+a stamp rewards beating it in all three, and Today and the Games menu gather them. Still the
+static site with no accounts.
+
+- [x] Web: the compass games side by side offer a practice run of the game where Atlas beats you
+  most, straight to that game's practice page (`compassWeakest`: the lowest edge, only while it is
+  below level; unit, component and e2e tests)
+- [ ] Web: compass stamp: Boxing the compass for an edge over Atlas in all three compass games,
+  each over at least the calls its own Atlas stamp asks for (unit tests for the stamp and its
+  progress; component test on the stamps page)
+- [ ] Web: Today gathers the three compass dailies in one row, each done or still to play, and a
+  run of all three shares as one line (unit, component and e2e tests)
+- [ ] Web: the Games menu sets North or south?, East or west? and Four corners under one Compass
+  heading, on desktop and phone (component and e2e tests; axe on the open menu)
+- [ ] Web: the compass games side by side share as one line of shares and edges, never a place or
+  a photo (unit and component tests; e2e checks the copied text)
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New
