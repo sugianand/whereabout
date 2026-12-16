@@ -1684,7 +1684,9 @@ accounts.
 - [x] Web: the summary's last view of the whole game centres on the circle holding all its places,
   so a round is no longer round the back of the globe, or off its edge, in a game one side of the
   planet can show (`gameCamera`)
-- [ ] Web: on a 320px phone the globe's recentre button no longer sits under Bigger globe
+- [x] Web: the globe's recentre button no longer sits under Bigger globe (on 320px and 360px phones
+  and sideways), and Bullseye's short globe no longer cuts off its zoom buttons (e2e over every
+  globe game at four sizes)
 - [ ] Web: the photo grids (Further North, Odd one out, Line them up and the rest) say when one of
   their photos didn't load and can try it again, where they show the browser's broken image
 - [ ] Web: Today's long list can be narrowed to the games still to play

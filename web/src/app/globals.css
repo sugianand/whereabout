@@ -266,6 +266,31 @@ body {
   box-shadow: 0 18px 50px var(--wb-shadow, rgb(0 0 0 / 0.45));
 }
 
+/* The globe's buttons, halfway down its edge where there is room. A short frame (a 320px phone,
+   or under Bullseye's rings) moves them up clear of "Bigger globe" in the corner below, then
+   draws them smaller, so none is covered or cut off. --wb-foot is the corner button's share. */
+.wb-stage:not([data-phase="revealed"]) .wb-globe-frame .globe-controls {
+  --wb-foot: 0px;
+  top: max(4px, min(50% - 66px, 100% - var(--wb-foot) - 136px));
+  translate: none;
+  width: 40px;
+  height: min(132px, 100% - var(--wb-foot) - 8px);
+  align-items: center;
+  justify-content: space-between;
+  gap: 0;
+}
+
+.wb-stage:not([data-phase="revealed"]) .wb-globe-frame:has(> button) .globe-controls {
+  --wb-foot: calc(1.875rem + 14px);
+}
+
+.wb-stage:not([data-phase="revealed"]) .wb-globe-frame .globe-controls > button {
+  flex: none;
+  width: auto;
+  height: min(40px, (100% - 4px) / 3);
+  aspect-ratio: 1;
+}
+
 /* Inside the panel the globe fills the frame, and its status line floats over the map. */
 .wb-globe-frame .globe {
   min-height: 0;
