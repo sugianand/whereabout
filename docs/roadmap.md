@@ -1681,6 +1681,9 @@ accounts.
   missed on opposite sides it centred on the longer arc, leaving the other pin under the card or
   round the back of the globe, and it ran arcs near the poles off the screen (`revealCamera`,
   `enclosingCircle`; tests over Atlas's real guess on every photo)
+- [x] Web: the summary's last view of the whole game centres on the circle holding all its places,
+  so a round is no longer round the back of the globe, or off its edge, in a game one side of the
+  planet can show (`gameCamera`)
 - [ ] Web: on a 320px phone the globe's recentre button no longer sits under Bigger globe
 - [ ] Web: the photo grids (Further North, Odd one out, Line them up and the rest) say when one of
   their photos didn't load and can try it again, where they show the browser's broken image

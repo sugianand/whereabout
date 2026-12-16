@@ -5,8 +5,15 @@
  * `GameTour` only paints what these functions decide.
  */
 import type { RoundResult } from "./game/state";
-import { haversineKm, type LngLat } from "./geo";
-import { revealCamera, revealLines, zoomForSpan, type Actor, type RevealView } from "./reveal";
+import { EARTH_RADIUS_KM, enclosingCircle, type LngLat } from "./geo";
+import {
+  revealCamera,
+  revealLines,
+  zoomForSpan,
+  zoomToHold,
+  type Actor,
+  type RevealView,
+} from "./reveal";
 
 /** How long the camera takes to fly to the next round. Its arcs draw during the flight. */
 export const TOUR_FLY_MS = 1600;
@@ -54,39 +61,30 @@ export function stopCamera(stop: TourStop, framePx: number): { center: LngLat; z
   return { center: camera.center, zoom: Math.min(TOUR_MAX_ZOOM, camera.zoom) };
 }
 
-const toRad = (deg: number) => (deg * Math.PI) / 180;
-const toDeg = (rad: number) => (rad * 180) / Math.PI;
+/** A quarter of the way round the planet: past it, a place is round the back of the globe. */
+const QUARTER_TURN_KM = (EARTH_RADIUS_KM * Math.PI) / 2;
 
 /**
- * The camera that shows every answer and pin of the game at once: centred on their mean
- * direction on the sphere (so a game spanning the antimeridian centres on the Pacific, not on
- * Greenwich) and zoomed out to fit the furthest point from that centre, on the same curve as
- * the reveal's camera. Points spread around the whole planet fall back to the whole world.
+ * The camera that shows every answer and pin of the game at once: centred on the smallest circle
+ * that holds them all (so a game spanning the antimeridian centres on the Pacific, not on
+ * Greenwich, and four rounds in Europe don't push a fifth in Peru off the edge) and zoomed out
+ * to its breadth, as the reveal's camera is. Points no one side of the planet can show fall back
+ * to the whole world.
  */
 export function gameCamera(
   stops: readonly TourStop[],
   framePx: number,
 ): { center: LngLat; zoom: number } {
   const points = stops.flatMap((s) => [s.truth, ...s.view.guesses.map((g) => g.at)]);
-  let x = 0;
-  let y = 0;
-  let z = 0;
-  for (const p of points) {
-    const phi = toRad(p.lat);
-    const lambda = toRad(p.lng);
-    x += Math.cos(phi) * Math.cos(lambda);
-    y += Math.cos(phi) * Math.sin(lambda);
-    z += Math.sin(phi);
-  }
-  const length = Math.hypot(x, y, z);
-  // No points, or points that cancel out (spread evenly round the globe): the whole world.
-  if (points.length === 0 || length < 1e-6 * points.length) {
-    return { center: { lng: 10, lat: 20 }, zoom: 0 };
-  }
-  const center = { lng: toDeg(Math.atan2(y, x)), lat: toDeg(Math.asin(z / length)) };
-  const radiusKm = Math.max(...points.map((p) => haversineKm(center, p)));
-  // Framed like a reveal arc as long as the game's diameter.
-  const zoom = zoomForSpan(Math.min(radiusKm * 2, 20000), framePx);
+  const wholeWorld = { center: { lng: 10, lat: 20 }, zoom: 0 };
+  if (points.length === 0) return wholeWorld;
+  const { center, radiusKm } = enclosingCircle(points);
+  if (radiusKm > QUARTER_TURN_KM - 1) return wholeWorld;
+  // Framed like a reveal arc as long as the game's diameter, and never closer than it fits.
+  const zoom = Math.min(
+    zoomForSpan(radiusKm * 2, framePx),
+    zoomToHold(radiusKm, center.lat, framePx),
+  );
   return { center, zoom: Math.min(TOUR_MAX_ZOOM, zoom) };
 }
 

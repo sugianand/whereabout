@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { RoundResult } from "./game/state";
-import { haversineKm, type LngLat } from "./geo";
+import { EARTH_RADIUS_KM, haversineKm, type LngLat } from "./geo";
 import {
   TOUR_MAX_ZOOM,
   gameCamera,
@@ -89,6 +89,27 @@ describe("gameCamera", () => {
     // The centre lies between the two cities.
     expect(center.lng).toBeGreaterThan(paris.lng);
     expect(center.lng).toBeLessThan(berlin.lng);
+  });
+
+  it("keeps all five rounds on the near side and in the frame when one side can show them", () => {
+    // Centred on their mean, this game ran off the edge of the summary's globe.
+    const places = [
+      { lng: 106.9, lat: 47.9 }, // Ulan Bator, Mongolia
+      { lng: -83.2, lat: 40.1 }, // Dublin, United States
+      { lng: 102.2, lat: 2.2 }, // Malacca, Malaysia
+      { lng: 32.6, lat: 25.7 }, // Al Bayadiyah, Egypt
+      { lng: -122.0, lat: 37.6 }, // Fremont, United States
+    ];
+    const stops = tourStops(places.map((at) => round(at, null, null)));
+    const framePx = 260;
+    const { center, zoom } = gameCamera(stops, framePx);
+    // MapLibre's globe is this large at `zoom`, larger the nearer its centre is to a pole.
+    const globePx = (512 * 2 ** zoom) / (2 * Math.PI) / Math.cos((center.lat * Math.PI) / 180);
+    for (const at of places) {
+      const angle = haversineKm(center, at) / EARTH_RADIUS_KM;
+      expect(angle).toBeLessThan(Math.PI / 2);
+      expect(globePx * Math.sin(angle)).toBeLessThanOrEqual(framePx / 2);
+    }
   });
 
   it("falls back to the whole world for points that cancel out", () => {
