@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import GamePhoto from "./GamePhoto";
 
@@ -34,6 +34,18 @@ describe("GamePhoto", () => {
     });
     expect(screen.getByRole("img")).not.toHaveFocus();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps a press on Try again from starting a swipe of the frame around it", () => {
+    const onPointerDown = vi.fn();
+    render(
+      <div onPointerDown={onPointerDown}>
+        <GamePhoto photo={photo("a")} sizes="100vw" alt="The photo" />
+      </div>,
+    );
+    fireEvent.error(screen.getByRole("img"));
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Try again: the photo" }));
+    expect(onPointerDown).not.toHaveBeenCalled();
   });
 
   it("leaves a photo that arrived alone when the connection comes back", () => {

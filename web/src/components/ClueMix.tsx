@@ -52,6 +52,7 @@ import { sendShare, type ShareOutcome } from "@/lib/share";
 
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult, ShareDay } from "./DailyRunShare";
+import GamePhoto from "./GamePhoto";
 import GamesMenu from "./GamesMenu";
 import { HeadToHeadButton } from "./HeadToHeadButton";
 
@@ -606,7 +607,6 @@ function CluePhoto({
   correct: boolean | null;
 }) {
   const photo = record?.photo;
-  const src = photo ? sources(photo) : null;
   const blur = photo ? placeholderUrl(photo.imageUrl) : null;
   const ring = correct === null ? "border-graticule" : correct ? "border-sonar" : "border-flare";
   return (
@@ -618,19 +618,7 @@ function CluePhoto({
         data-clue={clue}
         style={blur ? { backgroundImage: `url(${blur})`, backgroundSize: "cover" } : undefined}
       >
-        {src && (
-          // Wikimedia thumbnails, already sized; next/image can't optimise a static export.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={photo!.id}
-            src={src.src}
-            srcSet={src.srcSet}
-            sizes="100vw"
-            alt="The photo"
-            decoding="async"
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        )}
+        {photo && <GamePhoto photo={photo} sizes="100vw" alt="The photo" />}
         {truth && (
           <span className="absolute left-2 top-2 rounded-full bg-gold px-3 py-1 text-sm font-semibold text-ocean-deep">
             {truth}

@@ -65,6 +65,8 @@ function GamePhotoInner({ photo, sizes, alt, name = alt }: GamePhotoProps) {
         </p>
         <button
           type="button"
+          // In a frame that can be swiped (Left or right?), a press here doesn't start a swipe.
+          onPointerDown={(e) => e.stopPropagation()}
           onClick={() => {
             refocus.current = true;
             retry();

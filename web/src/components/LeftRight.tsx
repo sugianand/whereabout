@@ -51,6 +51,7 @@ import { atlasDrivingSide } from "@/lib/trueClues";
 
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult, ShareDay } from "./DailyRunShare";
+import GamePhoto from "./GamePhoto";
 import GamesMenu from "./GamesMenu";
 import { HeadToHeadButton } from "./HeadToHeadButton";
 
@@ -537,7 +538,6 @@ function SwipePhoto({
   const [width, setWidth] = useState(400);
   const drag = useRef<{ x: number; id: number; width: number } | null>(null);
   const photo = record?.photo;
-  const src = photo ? sources(photo) : null;
   const blur = photo ? placeholderUrl(photo.imageUrl) : null;
 
   const threshold = (width: number) => Math.min(SWIPE_MAX_PX, width * SWIPE_SHARE);
@@ -584,20 +584,7 @@ function SwipePhoto({
         onPointerUp={onUp}
         onPointerCancel={reset}
       >
-        {src && (
-          // Wikimedia thumbnails, already sized; next/image can't optimise a static export.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={photo!.id}
-            src={src.src}
-            srcSet={src.srcSet}
-            sizes="100vw"
-            alt="The photo"
-            decoding="async"
-            draggable={false}
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-          />
-        )}
+        {photo && <GamePhoto photo={photo} sizes="100vw" alt="The photo" />}
         {ready && (
           <>
             <span

@@ -144,3 +144,51 @@ for (const [path, photos] of GRIDS) {
     await expect(notices).toHaveCount(0);
   });
 }
+
+// The games that ask about one photo in a frame of its own, over their answer buttons.
+const FRAMED = [
+  "north-or-south",
+  "east-or-west",
+  "four-corners",
+  "which-climate",
+  "on-the-ground",
+  "clue-mix",
+  "equator",
+  "to-the-sea",
+  "left-right",
+  "trust-atlas",
+  "hedge",
+];
+
+for (const path of FRAMED) {
+  test(`${path}: a photo that didn't load says so, and loads on Try again`, async ({ page }) => {
+    const bringBack = await photosDown(page);
+    await page.goto(`./${path}`);
+    const notice = page.getByRole("alert").filter({ hasText: "The photo didn't load" });
+    const retry = page.getByRole("button", { name: "Try again" });
+    await expect(notice).toBeVisible();
+    // Taps go through the words to what is under them; let them count as on top if they are.
+    await page.addStyleTag({ content: "[data-photo-failed] { pointer-events: auto !important }" });
+
+    const sizes =
+      page.viewportSize()!.width < 768
+        ? [
+            { width: 412, height: 839 },
+            { width: 320, height: 568 },
+            { width: 568, height: 320 },
+          ]
+        : [{ width: 1280, height: 720 }];
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      await expectClear(notice);
+      await expectClear(retry);
+    }
+
+    bringBack();
+    await retry.click();
+    await expect(notice).toHaveCount(0);
+    await expect
+      .poll(() => page.locator("img:focus").evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+  });
+}

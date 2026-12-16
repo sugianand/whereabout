@@ -75,6 +75,7 @@ import { sendShare, type ShareOutcome } from "@/lib/share";
 import CompassNext from "./CompassNext";
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult, ShareDay } from "./DailyRunShare";
+import GamePhoto from "./GamePhoto";
 import GamesMenu from "./GamesMenu";
 import { HeadToHeadButton } from "./HeadToHeadButton";
 
@@ -596,7 +597,6 @@ function CornersPhoto({
   answered: FourCornersResult | null;
 }) {
   const photo = record?.photo;
-  const src = photo ? sources(photo) : null;
   const blur = photo ? placeholderUrl(photo.imageUrl) : null;
   const ring =
     answered === null ? "border-graticule" : answered.correct ? "border-sonar" : "border-flare";
@@ -608,19 +608,7 @@ function CornersPhoto({
         data-photo={photo?.id}
         style={blur ? { backgroundImage: `url(${blur})`, backgroundSize: "cover" } : undefined}
       >
-        {src && (
-          // Wikimedia thumbnails, already sized; next/image can't optimise a static export.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={photo!.id}
-            src={src.src}
-            srcSet={src.srcSet}
-            sizes="100vw"
-            alt="The photo"
-            decoding="async"
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        )}
+        {photo && <GamePhoto photo={photo} sizes="100vw" alt="The photo" />}
         {photo && (
           <a
             href={photo.credit.sourceUrl}
