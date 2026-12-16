@@ -1673,6 +1673,7 @@ accounts.
   itself with the connection (`PhotoViewer`, so in every game that shows one photo large; the
   notice was hidden under the welcome card and the header on a phone. Component tests; e2e from
   320px to 1280px, upright and sideways)
+- [x] Web: on a wide screen Full photo no longer sits over the guess button (e2e at five sizes)
 - [ ] Web: on a 320px phone the globe's recentre button no longer sits under Bigger globe
 - [ ] Web: the photo grids (Further North, Odd one out, Line them up and the rest) say when one of
   their photos didn't load and can try it again, where they show the browser's broken image

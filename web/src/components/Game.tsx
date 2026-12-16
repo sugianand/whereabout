@@ -1055,12 +1055,14 @@ export default function Game({
             aria-hidden="true"
           />
         )}
+        {/* On a wide screen the photo runs under the globe panel, whose guess button sits in the
+            corner a phone gives this one: there it goes above the zoom hint instead. */}
         {canExpand && round && (
           <button
             type="button"
             onClick={() => setView(view === "photo" ? "split" : "photo")}
             aria-pressed={view === "photo"}
-            className="wb-expand-photo pointer-events-auto absolute z-20 flex items-center gap-1.5 rounded-full border border-chalk/30 bg-ocean-deep/75 px-3 py-1.5 text-xs font-semibold text-chalk shadow-lg backdrop-blur transition hover:border-chalk bottom-3 right-3"
+            className="wb-expand-photo pointer-events-auto absolute z-20 flex items-center gap-1.5 rounded-full border border-chalk/30 bg-ocean-deep/75 px-3 py-1.5 text-xs font-semibold text-chalk shadow-lg backdrop-blur transition hover:border-chalk bottom-3 right-3 md:bottom-12 md:left-3 md:right-auto"
           >
             <ExpandIcon shrink={view === "photo"} />
             {view === "photo" ? "Back to the globe" : "Full photo"}
