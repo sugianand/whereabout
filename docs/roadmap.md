@@ -1663,6 +1663,21 @@ with no accounts.
   and leads on to a game, Today, Your map and Atlas, where it was the framework's bare 404
   (`not-found.tsx`; e2e with axe in both themes, down to 320px)
 
+## Milestone 50 — Nothing in the way
+
+The places a player gets stuck: a photo that doesn't arrive, a button over another button, a page
+with no way on. Each found by playing on a phone and a desktop. Still the static site with no
+accounts.
+
+- [x] Web: a photo that didn't load can be tried again without losing the round, and comes back by
+  itself with the connection (`PhotoViewer`, so in every game that shows one photo large; the
+  notice was hidden under the welcome card and the header on a phone. Component tests; e2e from
+  320px to 1280px, upright and sideways)
+- [ ] Web: on a 320px phone the globe's recentre button no longer sits under Bigger globe
+- [ ] Web: the photo grids (Further North, Odd one out, Line them up and the rest) say when one of
+  their photos didn't load and can try it again, where they show the browser's broken image
+- [ ] Web: Today's long list can be narrowed to the games still to play
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

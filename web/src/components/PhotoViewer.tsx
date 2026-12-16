@@ -62,6 +62,20 @@ function PhotoViewerInner({ src, width, onShown }: PhotoViewerProps) {
     shownCalled.current = true;
     onShown?.();
   }, [status, onShown]);
+  // Counts the tries at this photo: a new one mounts a new <img>, so the browser asks again.
+  const [attempt, setAttempt] = useState(0);
+  const refocus = useRef(false);
+  const failed = status === "failed";
+  function retry() {
+    setStatus("loading");
+    setAttempt((n) => n + 1);
+  }
+  // A photo lost to a dropped connection comes back with it, without the player asking.
+  useEffect(() => {
+    if (!failed) return;
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [failed]);
   const [view, setViewState] = useState<View>(RESET);
   const [interacting, setInteracting] = useState(false);
 
@@ -71,6 +85,13 @@ function PhotoViewerInner({ src, width, onShown }: PhotoViewerProps) {
   const press = useRef({ moved: 0, multi: false });
   const suppressClick = useRef(false);
   const pinch = useRef<{ dist: number; mid: Point } | null>(null);
+
+  // "Try again" goes away as it is pressed: hand its focus to the photo, not to the page's top.
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    buttonRef.current?.focus({ preventScroll: true });
+  }, [attempt]);
 
   function setView(next: View) {
     viewRef.current = next;
@@ -263,9 +284,27 @@ function PhotoViewerInner({ src, width, onShown }: PhotoViewerProps) {
         </div>
       )}
       {status === "failed" ? (
-        <p role="alert" className="absolute inset-0 grid place-items-center p-6 text-chalk-dim">
-          This photo didn&apos;t load. Place your best guess anyway, or try reloading the page.
-        </p>
+        // At the foot of the frame, where the header's controls fill the top of it: on a phone the
+        // button takes the zoom hint's corner, clear of "Full photo" in the other one. On a wide
+        // screen it keeps to the left, above "Full photo" and beside the globe at its widest.
+        <div
+          data-photo-failed
+          className="absolute inset-0 flex flex-col items-start justify-end gap-2 px-4 pb-3 md:pb-24"
+        >
+          <p role="alert" className="text-sm text-chalk-dim md:max-w-60">
+            This photo didn&apos;t load. Try again, or guess anyway.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              refocus.current = true;
+              retry();
+            }}
+            className="rounded-full border border-chalk/40 px-4 py-1.5 text-sm font-semibold text-chalk transition hover:border-chalk"
+          >
+            Try again
+          </button>
+        </div>
       ) : (
         <>
           <button
@@ -285,6 +324,7 @@ function PhotoViewerInner({ src, width, onShown }: PhotoViewerProps) {
             {/* A plain img: the photos are hot-linked from Wikimedia at a fixed size. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
+              key={attempt}
               src={fullLoaded ? full : photoSources.src}
               srcSet={fullLoaded ? undefined : photoSources.srcSet}
               sizes={PHOTO_SIZES}

@@ -479,6 +479,37 @@ describe("PhotoViewer", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("didn't load");
   });
 
+  it("asks for a failed photo again, and keeps the keyboard on it", () => {
+    const onShown = vi.fn();
+    render(<PhotoViewer src="https://example.org/flaky.jpg" roundKey="b" onShown={onShown} />);
+    const first = screen.getByRole("img");
+    fireEvent.error(first);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    const second = screen.getByRole("img");
+    expect(second).not.toBe(first); // a new element, so the browser fetches it anew
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: "Zoom in on the photo" })).toHaveFocus();
+
+    // It can fail again and still be retried; a Blitz clock is started once only.
+    fireEvent.error(second);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.load(screen.getByRole("img"));
+    expect(screen.getByRole("img")).toHaveClass("opacity-100");
+    expect(onShown).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks again by itself when the connection comes back, for a failed photo only", () => {
+    render(<PhotoViewer src="https://example.org/p.jpg" roundKey="b" />);
+    const first = screen.getByRole("img");
+    fireEvent(window, new Event("online"));
+    expect(screen.getByRole("img")).toBe(first);
+    fireEvent.error(first);
+    fireEvent(window, new Event("online"));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("img")).not.toBe(first);
+  });
+
   it("resets the zoom for the next round's photo", () => {
     const { rerender } = render(<PhotoViewer src="https://example.org/1.jpg" roundKey="1" />);
     fireEvent.click(screen.getByRole("button"));
