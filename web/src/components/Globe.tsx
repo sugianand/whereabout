@@ -361,6 +361,7 @@ export default function Globe({
         });
         map.on("load", () => {
           if (cancelled || !map) return;
+          foldCredits(containerRef.current);
           addRevealLayers(map, lightRef.current);
           recordCamera(map, containerRef.current);
           setReady(true);
@@ -662,6 +663,17 @@ export default function Globe({
       )}
     </div>
   );
+}
+
+/**
+ * Fold the map's credits into their ⓘ, which opens them again. MapLibre starts them open until the
+ * first drag, and on a phone that box covered the top half of the globe, pin included. The basemap
+ * is public domain, so nothing needs them on screen unasked.
+ */
+function foldCredits(container: HTMLElement | null) {
+  const credits = container?.querySelector(".maplibregl-ctrl-attrib.maplibregl-compact");
+  credits?.classList.remove("maplibregl-compact-show");
+  credits?.removeAttribute("open");
 }
 
 function GlobeButton({

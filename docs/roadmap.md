@@ -1687,6 +1687,9 @@ accounts.
 - [x] Web: the globe's recentre button no longer sits under Bigger globe (on 320px and 360px phones
   and sideways), and Bullseye's short globe no longer cuts off its zoom buttons (e2e over every
   globe game at four sizes)
+- [x] Web: the globe's map credits start folded behind their ⓘ while guessing, where the open box
+  covered the top half of a phone's globe, and the ⓘ stays clear of the globe's buttons
+- [ ] Web: on a 320px phone the first visit's welcome no longer sits under the header's buttons
 - [ ] Web: the photo grids (Further North, Odd one out, Line them up and the rest) say when one of
   their photos didn't load and can try it again, where they show the browser's broken image
 - [ ] Web: Today's long list can be narrowed to the games still to play

@@ -621,9 +621,11 @@ body {
   }
 }
 
-/* In the game frame the status line owns the bottom edge, so credits move to the top. */
+/* In the game frame the status line owns the bottom edge, so credits move to the top, beside the
+   globe's buttons: in a short frame those reach the corner, and covered the credits' own ⓘ. */
 .wb-globe-frame .maplibregl-ctrl-bottom-right {
   top: 0;
+  right: 3rem;
   bottom: auto;
 }
 
@@ -631,6 +633,7 @@ body {
    go back to the bottom corner instead of running over the round progress. */
 .wb-stage[data-phase="revealed"] .wb-globe-frame .maplibregl-ctrl-bottom-right {
   top: auto;
+  right: 0;
   bottom: 0;
 }
 

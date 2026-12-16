@@ -59,3 +59,26 @@ for (const [i, a] of boxes.entries()) {
     }
   });
 }
+
+for (const path of ["?daily", "bullseye"]) {
+  test(`on a 320px phone the map's credits wait behind their ⓘ, off the globe (${path})`, async ({
+    page,
+  }) => {
+    await page.route(/wikimedia\.org/, (route) =>
+      route.fulfill({ body: PHOTO, contentType: "image/png" }),
+    );
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto(`./${path}`);
+    await expect(page.locator(".globe[data-ready]")).toBeVisible({ timeout: 20_000 });
+    const credits = page.locator(".maplibregl-ctrl-attrib-inner");
+    await expect(credits).toBeHidden();
+
+    // A real tap: it fails if a globe button covers the ⓘ.
+    const info = page.locator(".maplibregl-ctrl-attrib-button");
+    await info.click();
+    await expect(credits).toBeVisible();
+    await expect(credits).toContainText("Natural Earth");
+    await info.click();
+    await expect(credits).toBeHidden();
+  });
+}
