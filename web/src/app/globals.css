@@ -605,6 +605,54 @@ body {
   display: none;
 }
 
+/* The welcome sits between the header's controls and the photo's own buttons. The header's height
+   counts the 2.5rem its scrim fades out over, which is free. */
+.wb-intro {
+  inset: calc(var(--wb-header-h, 12rem) - 2rem) 1rem 3.125rem;
+  container-type: size;
+}
+
+/* A short phone's photo has no room for the welcome under all of the header: the way to Atlas's
+   other page waits until the first tap, and where that isn't enough the welcome is its title. */
+@media (max-width: 767px) and (max-height: 600px) {
+  .wb-stage:has(.wb-intro) .wb-try-atlas {
+    display: none;
+  }
+}
+
+@container (max-height: 4.75em) or ((max-height: 6em) and (max-width: 17em)) {
+  .wb-intro-card {
+    padding-block: 0.375rem;
+  }
+
+  .wb-intro-body {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .wb-intro {
+    bottom: 6.5rem;
+  }
+}
+
+/* Beside the globe, not behind it, where the two meet. */
+@media (min-width: 768px) and (max-width: 1149px) and (max-height: 900px) {
+  .wb-intro {
+    right: auto;
+    left: 1.5rem;
+    width: 20rem;
+  }
+}
+
+/* One scrolling column: the header is under the photo, not over it. */
+@media (max-width: 17.5em),
+  (orientation: portrait) and (max-width: 47.99em) and (max-height: 26em) {
+  .wb-stage-flow .wb-intro {
+    top: 0.5rem;
+  }
+}
+
 /* The card rises as the arcs land, the one orchestrated moment in the game. */
 .wb-card {
   animation: wb-rise 500ms 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;

@@ -1069,10 +1069,13 @@ export default function Game({
           </button>
         )}
         {introOpen && !shown && (
-          // Taps pass straight through the card to the photo underneath.
-          <div className="wb-intro pointer-events-none absolute inset-x-4 top-1/2 z-10 mx-auto max-w-xs -translate-y-1/2 rounded-2xl border border-chalk/20 bg-ocean-deep/80 px-4 py-3 text-center shadow-lg backdrop-blur md:top-[55%]">
-            <p className="font-sign text-xl font-bold leading-tight">{INTRO_TEXT.title}</p>
-            <p className="mt-1 text-sm text-chalk-dim">{INTRO_TEXT.body}</p>
+          // Taps pass straight through the card to the photo underneath. Its outer box is the part
+          // of the photo the header, the photo's own buttons and the globe leave free.
+          <div className="wb-intro pointer-events-none absolute z-10 grid place-items-center">
+            <div className="wb-intro-card w-full max-w-xs rounded-2xl border border-chalk/20 bg-ocean-deep/80 px-4 py-3 text-center shadow-lg backdrop-blur">
+              <p className="font-sign text-xl font-bold leading-tight">{INTRO_TEXT.title}</p>
+              <p className="wb-intro-body mt-1 text-sm text-chalk-dim">{INTRO_TEXT.body}</p>
+            </div>
           </div>
         )}
       </div>
