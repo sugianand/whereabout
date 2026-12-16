@@ -380,3 +380,61 @@ for (const size of [
     }
   });
 }
+
+// One photo over a row of answer buttons: stacked, the buttons left it 59 to 132px of a small phone,
+// and the answer's card then covered that.
+const BUTTON_GAMES = [
+  ["equator", "lat-photo", "How far from the equator"],
+  ["to-the-sea", "sea-photo", "How far from the sea"],
+  ["on-the-ground", "ground-photo", "Land covers"],
+  ["which-climate", "climate-photo", "Climates"],
+] as const;
+
+for (const size of [
+  { width: 568, height: 320 },
+  { width: 740, height: 360 },
+  { width: 844, height: 390 },
+]) {
+  test(`at ${size.width}×${size.height} the games answered with a button set them, then the answer, beside a full-height photo`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize(size);
+    for (const [path, photoId, group] of BUTTON_GAMES) {
+      await page.goto(`./${path}`);
+      const buttons = page.getByRole("group", { name: group }).getByRole("button");
+      await expect(buttons.first(), path).toBeEnabled();
+      const frame = page.getByTestId(photoId);
+      const photo = (await frame.boundingBox())!;
+      expect(photo.height, path).toBeCloseTo(size.height, 0);
+      expect(photo.width, path).toBeGreaterThanOrEqual(240);
+      for (const button of await buttons.all()) {
+        await expect(button, path).toBeInViewport({ ratio: 1 });
+        expect((await button.boundingBox())!.x, path).toBeGreaterThanOrEqual(photo.x + photo.width);
+      }
+      // The wordmark stops short of the header's buttons in so narrow a column.
+      const name = (await page.getByRole("link", { name: "Whereabout" }).boundingBox())!;
+      const games = (await page.getByRole("button", { name: "Games" }).boundingBox())!;
+      expect(name.x + name.width, path).toBeLessThanOrEqual(games.x);
+
+      await buttons.first().click();
+      const next = page.getByRole("button", { name: "Next photo" });
+      await expect(next, path).toBeInViewport({ ratio: 1 });
+      const onward = (await next.boundingBox())!;
+      const verdict = (await page.getByRole("heading", { level: 2 }).boundingBox())!;
+      expect(verdict.x, path).toBeGreaterThanOrEqual(photo.x + photo.width);
+      expect(verdict.y, path).toBeGreaterThanOrEqual(0);
+      expect(verdict.y + verdict.height, path).toBeLessThanOrEqual(onward.y);
+      // The rest of the card scrolls into reach above Next, past a photo that stays where it is.
+      const tally = page.getByText(/Atlas this game: /);
+      await page.locator("main").evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      const said = (await tally.boundingBox())!;
+      expect(said.y, path).toBeGreaterThanOrEqual(0);
+      expect(said.y + said.height, path).toBeLessThanOrEqual((await next.boundingBox())!.y);
+      expect((await frame.boundingBox())!.y, path).toBeCloseTo(photo.y, 0);
+
+      await next.click();
+      await expect(buttons.first(), path).toBeInViewport({ ratio: 1 });
+    }
+  });
+}

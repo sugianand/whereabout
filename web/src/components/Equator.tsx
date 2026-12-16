@@ -310,7 +310,7 @@ export default function Equator({
 
   return (
     <main
-      className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
+      className="wb-aside relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "picking"}
     >
       <h1 className="sr-only">{`Whereabout: How far from the equator?${daily ? ", today" : practice ? ", practice" : ""}, photo ${index + 1} of ${EQUATOR_PHOTOS}`}</h1>
@@ -364,7 +364,7 @@ export default function Equator({
         <div
           role="group"
           aria-label="How far from the equator"
-          className="grid grid-cols-2 gap-2 px-2 pb-3 md:mx-auto md:w-full md:max-w-3xl md:grid-cols-4 md:gap-3 md:pb-6"
+          className="wb-aside-names grid grid-cols-2 gap-2 px-2 pb-3 md:mx-auto md:w-full md:max-w-3xl md:grid-cols-4 md:gap-3 md:pb-6"
         >
           {LAT_BANDS.map((band, i) => (
             <button
@@ -399,7 +399,7 @@ export default function Equator({
       )}
 
       {answered && record && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center p-3 md:p-6">
+        <div className="wb-aside-card pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center p-3 md:p-6">
           <EquatorCard
             key={results.length}
             result={answered}
@@ -435,7 +435,7 @@ function EquatorPhoto({
   const ring =
     answered === null ? "border-graticule" : answered.correct ? "border-sonar" : "border-flare";
   return (
-    <div className="relative min-h-0 flex-1 px-2 pb-2 md:px-6">
+    <div className="wb-aside-photo relative min-h-0 flex-1 px-2 pb-2 md:px-6">
       <div
         className={`wb-night relative h-full w-full overflow-hidden rounded-2xl border-2 bg-graticule/40 ${ring}`}
         data-testid="lat-photo"
@@ -617,14 +617,16 @@ function EquatorCard({
           {`${equatorFriendWords(friend.call)} Your friend so far: ${friend.right} of ${friend.played}.`}
         </p>
       )}
-      <button
-        ref={nextRef}
-        type="button"
-        onClick={onNext}
-        className="mt-3 rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
-      >
-        {nextLabel}
-      </button>
+      <div className="wb-aside-next mt-3">
+        <button
+          ref={nextRef}
+          type="button"
+          onClick={onNext}
+          className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+        >
+          {nextLabel}
+        </button>
+      </div>
     </section>
   );
 }

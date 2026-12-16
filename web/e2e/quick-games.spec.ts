@@ -105,23 +105,20 @@ test("the compass games' answer cards scroll inside a phone held sideways, verdi
   }
 });
 
+// The games that set their answer beside the photo instead are in e2e/sideways.spec.ts.
 test("the other photo games' answer cards stay inside a phone held sideways, with the way on in reach", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 740, height: 360 });
   const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
   for (const [game, key] of [
-    ["equator", "1"],
     ["find-country", "1"],
     ["fooled-atlas", "1"],
     ["further-north", "1"],
     ["left-right", "ArrowLeft"],
     ["next-door", "1"],
-    ["on-the-ground", "1"],
     ["same-country", "s"],
-    ["to-the-sea", "1"],
     ["trust-atlas", "y"],
-    ["which-climate", "1"],
   ]) {
     await page.goto(`./${game}`);
     // Each takes its key as an answer, once its photos have loaded.

@@ -308,7 +308,7 @@ export default function OnTheGround({
 
   return (
     <main
-      className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
+      className="wb-aside relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "picking"}
     >
       <h1 className="sr-only">{`Whereabout: What's on the ground?, photo ${index + 1} of ${GROUND_PHOTOS}`}</h1>
@@ -362,7 +362,7 @@ export default function OnTheGround({
         <div
           role="group"
           aria-label="Land covers"
-          className="grid grid-cols-6 gap-2 px-2 pb-3 md:mx-auto md:w-full md:max-w-3xl md:grid-cols-5 md:gap-3 md:pb-6"
+          className="wb-aside-names grid grid-cols-6 gap-2 px-2 pb-3 md:mx-auto md:w-full md:max-w-3xl md:grid-cols-5 md:gap-3 md:pb-6"
         >
           {GROUND_COVERS.map((cover, i) => (
             <button
@@ -373,7 +373,7 @@ export default function OnTheGround({
               data-testid={`ground-${i + 1}`}
               data-cover={cover}
               aria-keyshortcuts={String(i + 1)}
-              className={`${i < 3 ? "col-span-2" : "col-span-3"} flex min-w-0 flex-col items-center rounded-2xl bg-gold px-1 py-2.5 text-ocean-deep transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60 md:col-span-1 md:py-3`}
+              className={`${i < 3 ? "col-span-2" : "col-span-3"} flex min-w-0 flex-col items-center justify-center rounded-2xl bg-gold px-1 py-2.5 text-ocean-deep transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60 md:col-span-1 md:py-3`}
             >
               <span className="font-sign text-lg font-extrabold leading-tight md:text-xl">
                 {GROUND_NAME[cover]}
@@ -400,7 +400,7 @@ export default function OnTheGround({
       )}
 
       {answered && record && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center p-3 md:p-6">
+        <div className="wb-aside-card pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center p-3 md:p-6">
           <GroundCard
             key={results.length}
             result={answered}
@@ -435,7 +435,7 @@ function GroundPhoto({
   const ring =
     answered === null ? "border-graticule" : answered.correct ? "border-sonar" : "border-flare";
   return (
-    <div className="relative min-h-0 flex-1 px-2 pb-2 md:px-6">
+    <div className="wb-aside-photo relative min-h-0 flex-1 px-2 pb-2 md:px-6">
       <div
         className={`wb-night relative h-full w-full overflow-hidden rounded-2xl border-2 bg-graticule/40 ${ring}`}
         data-testid="ground-photo"
@@ -562,14 +562,16 @@ function GroundCard({
           {`Your friend called it ${GROUND_NAME[friend.call].toLowerCase()}${friend.call === result.truth ? ", and got it." : ": wrong."} Your friend so far: ${friend.right} of ${played}.`}
         </p>
       )}
-      <button
-        ref={nextRef}
-        type="button"
-        onClick={onNext}
-        className="mt-3 rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
-      >
-        {nextLabel}
-      </button>
+      <div className="wb-aside-next mt-3">
+        <button
+          ref={nextRef}
+          type="button"
+          onClick={onNext}
+          className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+        >
+          {nextLabel}
+        </button>
+      </div>
     </section>
   );
 }

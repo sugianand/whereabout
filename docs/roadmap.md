@@ -1719,10 +1719,12 @@ accounts.
   height beside the names; under them it had no height at all (`wb-aside`; e2e at three sizes)
 - [x] Web: Name the country and Close-up on a phone held sideways do the same, whose photo was a 52px
   strip over the names (e2e at three sizes)
-- [ ] Web: the other one-photo games held sideways (How far from the equator?, How far to the sea?,
-  Trust Atlas, Four corners, What's on the ground?, Which climate?, Clue mix, and the two-button
-  ones) set their answer buttons beside the photo, which is 59 to 132px tall over them on a
-  568×320 phone; their answer cards float over it, so they need placing too
+- [x] Web: How far from the equator?, How far to the sea?, What's on the ground? and Which climate? on
+  a phone held sideways set their buttons, then the answer, beside a full-height photo; the answer's
+  card had covered it (`wb-aside-card`; e2e at three sizes)
+- [ ] Web: the same for Trust Atlas?, Four corners, North or south?, East or west?, Left or right? and
+  Clue mix, whose photo is 59 to 132px tall over its buttons on a 568×320 phone. Their runs end on a
+  card with two or three buttons, which would fill the bar that keeps Next in sight
 
 ## Beyond
 
