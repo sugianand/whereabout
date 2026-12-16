@@ -2,6 +2,9 @@
 @import "@fontsource-variable/big-shoulders-display";
 @import "@fontsource-variable/atkinson-hyperlegible-next";
 
+/* A phone held sideways: wide, with no height to stack photos over the controls. */
+@custom-variant sideways (@media (orientation: landscape) and (max-height: 480px));
+
 /* Design tokens: see docs/design.md */
 @theme {
   --color-ocean: #0d3346;

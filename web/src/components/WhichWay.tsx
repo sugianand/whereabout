@@ -432,13 +432,16 @@ export default function WhichWay({
       </header>
 
       {!answered && (
-        <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-2 bg-ocean-deep px-2 pb-2 md:px-6 md:pb-6">
-          <div className="grid min-h-0 flex-1 grid-rows-2 gap-2 md:grid-cols-2 md:grid-rows-1 md:gap-3">
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-2 bg-ocean-deep px-2 pb-2 md:px-6 md:pb-6 sideways:flex-row sideways:items-center sideways:pb-2">
+          <div className="grid min-h-0 flex-1 grid-rows-2 sideways:h-full gap-2 md:grid-cols-2 md:grid-rows-1 md:gap-3 sideways:grid-cols-2 sideways:grid-rows-1">
             <WayPhoto n={1} record={from} caption="You are here" />
             <WayPhoto n={2} record={unfit ? undefined : to} caption="You're headed here" />
           </div>
           {notice && streak === 0 && (
-            <p role="status" className="text-center text-sm text-chalk-dim">
+            <p
+              role="status"
+              className="text-center text-sm text-chalk-dim sideways:max-w-32"
+            >
               {notice}
             </p>
           )}

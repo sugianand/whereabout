@@ -386,7 +386,7 @@ export default function FooledAtlas({
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-rows-2 gap-2 px-2 pb-2 md:grid-cols-2 md:grid-rows-1 md:gap-3 md:px-6 md:pb-6">
+      <div className="grid min-h-0 flex-1 grid-rows-2 gap-2 px-2 pb-2 md:grid-cols-2 md:grid-rows-1 md:gap-3 sideways:grid-cols-2 sideways:grid-rows-1 md:px-6 md:pb-6">
         {SIDES.map((side) => (
           <PhotoChoice
             key={side}

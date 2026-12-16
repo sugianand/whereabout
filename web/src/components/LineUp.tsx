@@ -429,7 +429,7 @@ export default function LineUp({ deck, daily = false, now, loadRecords, random }
 
       <div
         ref={tilesRef}
-        className="grid min-h-0 flex-1 grid-cols-1 grid-rows-4 gap-1.5 px-2 md:grid-cols-4 md:grid-rows-1 md:gap-3 md:px-6"
+        className="grid min-h-0 flex-1 grid-cols-1 grid-rows-4 gap-1.5 px-2 md:grid-cols-4 md:grid-rows-1 md:gap-3 sideways:grid-cols-4 sideways:grid-rows-1 md:px-6"
       >
         {row.map((id) => {
           const place = places?.indexOf(id) ?? 0;
@@ -599,18 +599,21 @@ function Tile({
       </span>
       {result && photo && spots ? (
         <div className="absolute inset-x-1.5 top-1.5 flex flex-col items-end gap-0.5 text-right">
-          <span className="flex items-center justify-end gap-1">
+          {/* Sideways the tiles are narrow: the longitude keeps the number's line, and the picks
+              take the next one. */}
+          <span className="flex items-center justify-end gap-1 sideways:flex-wrap sideways:gap-0.5 sideways:text-nowrap">
+            <span aria-hidden="true" className="-order-1 hidden basis-full sideways:block" />
             {atlas >= 0 && (
-              <span className="rounded-full border border-gold bg-ocean-deep/85 px-1.5 text-xs text-gold">
+              <span className="rounded-full border border-gold bg-ocean-deep/85 px-1.5 text-xs text-gold sideways:px-1 sideways:text-[11px]">
                 {`Atlas: ${ORDINALS[atlas]}`}
               </span>
             )}
             {!right && (
-              <span className="rounded-full bg-ocean-deep/85 px-1.5 text-xs text-flare">
+              <span className="rounded-full bg-ocean-deep/85 px-1.5 text-xs text-flare sideways:px-1 sideways:text-[11px]">
                 {`You: ${ORDINALS[yours]}`}
               </span>
             )}
-            <span className="rounded-full bg-gold px-2 text-sm font-semibold text-ocean-deep">
+            <span className="rounded-full bg-gold px-2 text-sm font-semibold text-ocean-deep sideways:-order-2">
               {formatLongitude(spots[id].lng)}
             </span>
           </span>

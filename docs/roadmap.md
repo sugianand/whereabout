@@ -1698,6 +1698,9 @@ accounts.
 - [ ] Web: Today's long list can be narrowed to the games still to play
 - [x] Web: on a large phone held sideways (844×390) the globe no longer runs under the score, nor
   off the top of the screen in Bullseye (e2e over every globe game at three sizes)
+- [x] Web: on a phone held sideways the games that show photos over their controls lay them side by
+  side, with How far apart?'s slider and Which way?'s compass beside them. Stacked, their photos were
+  15 to 25px tall (the `sideways:` variant; e2e over six games at three sizes)
 
 ## Beyond
 

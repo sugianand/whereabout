@@ -335,40 +335,43 @@ export default function HowFar({ deck, loadRecords, random, daily = false, now }
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-rows-2 gap-2 px-2 md:grid-cols-2 md:grid-rows-1 md:gap-3 md:px-6">
-        {[recA, recB].map((record, i) => (
-          <PairPhoto key={i} n={i + 1} record={record} revealed={result !== null} />
-        ))}
-      </div>
+      {/* Held sideways, a phone has no height for the photos over the slider: they go beside it. */}
+      <div className="flex min-h-0 flex-1 flex-col sideways:flex-row">
+        <div className="grid min-h-0 flex-1 grid-rows-2 gap-2 px-2 md:grid-cols-2 md:grid-rows-1 md:gap-3 sideways:grid-cols-2 sideways:grid-rows-1 md:px-6 sideways:pb-2 sideways:pr-0">
+          {[recA, recB].map((record, i) => (
+            <PairPhoto key={i} n={i + 1} record={record} revealed={result !== null} />
+          ))}
+        </div>
 
-      {error && (
-        <p role="alert" className="px-4 pt-2 text-center text-sm text-flare">
-          {error}
-        </p>
-      )}
-
-      <div className="flex justify-center p-2 md:p-4">
-        {result && recA && recB ? (
-          <HowFarCard
-            key={index}
-            result={result}
-            places={[recA.photo.place, recB.photo.place]}
-            units={units}
-            friend={challenge ? friendEstimate(challenge, index, result.actualKm) : null}
-            last={index + 1 >= pairCount}
-            onNext={next}
-          />
-        ) : (
-          <EstimatePanel
-            notice={index === 0 ? notice : null}
-            sliderRef={sliderRef}
-            step={step}
-            units={units}
-            ready={ready}
-            onStep={setStep}
-            onLockIn={lockIn}
-          />
+        {error && (
+          <p role="alert" className="px-4 pt-2 text-center text-sm text-flare">
+            {error}
+          </p>
         )}
+
+        <div className="flex justify-center p-2 md:p-4 sideways:w-[46%] sideways:shrink-0 sideways:items-start sideways:overflow-y-auto sideways:py-0 sideways:pb-2">
+          {result && recA && recB ? (
+            <HowFarCard
+              key={index}
+              result={result}
+              places={[recA.photo.place, recB.photo.place]}
+              units={units}
+              friend={challenge ? friendEstimate(challenge, index, result.actualKm) : null}
+              last={index + 1 >= pairCount}
+              onNext={next}
+            />
+          ) : (
+            <EstimatePanel
+              notice={index === 0 ? notice : null}
+              sliderRef={sliderRef}
+              step={step}
+              units={units}
+              ready={ready}
+              onStep={setStep}
+              onLockIn={lockIn}
+            />
+          )}
+        </div>
       </div>
     </main>
   );
@@ -432,13 +435,14 @@ function PairPhoto({
 function ScaleLabels({ units, className = "mt-1" }: { units: Units; className?: string }) {
   return (
     <div className={`relative h-4 text-xs text-chalk-dim ${className}`} aria-hidden="true">
-      {ticks(units).map((km) => {
+      {ticks(units).map((km, i, all) => {
         const x = scalePosition(km) * 100;
         return (
           <span
             key={km}
-            // Labels near an end line up with it rather than spill past the scale.
-            className={`absolute whitespace-nowrap tabular ${x < 5 ? "" : x > 85 ? "-translate-x-full" : "-translate-x-1/2"}`}
+            // Labels near an end line up with it rather than spill past the scale. Beside the photos
+            // on a small phone held sideways the last two would touch, so the one before last goes.
+            className={`absolute whitespace-nowrap tabular ${i === all.length - 2 ? "sideways:max-sm:hidden" : ""} ${x < 5 ? "" : x > 85 ? "-translate-x-full" : "-translate-x-1/2"}`}
             style={{ left: `${x}%` }}
           >
             {formatDistance(km, units)}
@@ -485,7 +489,7 @@ function EstimatePanel({
         </label>
         <output
           htmlFor="how-far-slider"
-          className="font-sign tabular text-2xl font-bold leading-none text-gold"
+          className="shrink-0 whitespace-nowrap font-sign tabular text-2xl font-bold leading-none text-gold"
           data-testid="how-far-estimate"
         >
           {shown}
@@ -655,7 +659,8 @@ function HowFarCard({
           ? `Atlas said ${formatDistance(atlas.km, units)} from its two guesses: ${describeEstimate(atlas).toLowerCase()}, ${formatPoints(atlas.points)} points${atlasWins ? ", closer than you" : ""}.`
           : "Atlas hasn't guessed both photos, so it sits this pair out."}
       </p>
-      <div className="mt-3 flex items-center justify-between gap-3">
+      {/* Sideways the card scrolls beside the photos, with the way on always in sight. */}
+      <div className="mt-3 flex items-center justify-between gap-3 sideways:sticky sideways:-bottom-2 sideways:-mb-3 sideways:bg-ocean-deep sideways:pb-3 sideways:pt-1">
         <button
           ref={nextRef}
           type="button"

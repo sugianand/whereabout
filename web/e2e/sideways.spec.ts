@@ -200,3 +200,48 @@ test("the tallest answer card, a challenge's last, scrolls sideways instead of l
     await expect(part).toBeInViewport({ ratio: 0.9 });
   }
 });
+
+// The games that show photos over their controls: stacked, a sideways phone left How far apart?
+// and Which way? photos 15 to 25px tall.
+for (const size of [
+  { width: 568, height: 320 },
+  { width: 740, height: 360 },
+  { width: 844, height: 390 },
+]) {
+  test(`at ${size.width}×${size.height} the side-by-side games keep every photo tall enough to read`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    for (const [path, name] of [
+      ["how-far", "Lock it in"],
+      ["which-way", "S, headed south"],
+      ["line-up", "Lock it in"],
+      ["same-country", "Same country"],
+      ["further-north", "Photo 2 is further north"],
+      ["fooled-atlas", "Photo 2 fooled Atlas"],
+    ] as const) {
+      await page.goto(`./${path}`);
+      const control = page.getByRole("button", { name, exact: true });
+      await expect(control, path).toBeEnabled();
+      await expect(control, path).toBeInViewport({ ratio: 1 });
+      for (const photo of await page.locator("[data-photo]").all()) {
+        const box = (await photo.boundingBox())!;
+        expect(box.height, path).toBeGreaterThanOrEqual(120);
+        expect(box.width, path).toBeGreaterThanOrEqual(120);
+        expect(box.y + box.height, path).toBeLessThanOrEqual(size.height);
+      }
+    }
+  });
+}
+
+test("How far apart? answers beside its photos sideways, with Next in sight", async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto("./how-far");
+  await page.getByRole("button", { name: "Lock it in" }).click();
+  const photo = (await page.getByTestId("how-far-photo-1").boundingBox())!;
+  expect(photo.height).toBeGreaterThanOrEqual(120);
+  const next = page.getByRole("button", { name: "Next pair" });
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await next.click();
+  await expect(page.getByRole("button", { name: "Lock it in" })).toBeInViewport({ ratio: 1 });
+});
