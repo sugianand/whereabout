@@ -1677,6 +1677,10 @@ accounts.
 - [x] Web: the Games menu on Your map, Your album, World Tour, Test Atlas, How Atlas guesses and
   Pass and play's first screen, which led only back to the main game (component tests; e2e down to
   320px)
+- [x] Web: the reveal's camera keeps the place and every pin in the frame. With two guesses that
+  missed on opposite sides it centred on the longer arc, leaving the other pin under the card or
+  round the back of the globe, and it ran arcs near the poles off the screen (`revealCamera`,
+  `enclosingCircle`; tests over Atlas's real guess on every photo)
 - [ ] Web: on a 320px phone the globe's recentre button no longer sits under Bigger globe
 - [ ] Web: the photo grids (Further North, Odd one out, Line them up and the rest) say when one of
   their photos didn't load and can try it again, where they show the browser's broken image

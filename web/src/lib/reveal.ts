@@ -1,4 +1,4 @@
-import { circlePath, greatCirclePath, haversineKm, type LngLat } from "./geo";
+import { circlePath, EARTH_RADIUS_KM, enclosingCircle, greatCirclePath, type LngLat } from "./geo";
 
 /** Who made a guess. Each actor has one color everywhere (docs/design.md). */
 export type Actor = "player" | "atlas";
@@ -75,36 +75,46 @@ export function revealLines(view: RevealView, progress = 1, segments = 96): Reve
 /** The frame size, in pixels, that the zoom curve below was tuned for. */
 export const REFERENCE_FRAME_PX = 800;
 
-/**
- * Where the camera should settle so the truth and every guess are in view: centred on the
- * middle of the longest arc and zoomed out in proportion to its length. `framePx` is the
- * smaller side of the visible map area; a phone-sized frame zooms out further, since each
- * zoom level halves how much of the planet fits in the same pixels.
- */
 /** The span a reveal with no pins frames around the real place, in kilometres. */
 export const LONE_TRUTH_KM = 1500;
 
+/**
+ * Where the camera should settle so the truth and every guess are in view: centred on the
+ * smallest circle that holds them all (the middle of the arc, when there is one or the others lie
+ * within its reach) and zoomed out in proportion to its breadth, never closer than the pins fit.
+ * `framePx` is the smaller side of the visible map area; a phone-sized frame zooms out further,
+ * since each zoom level halves how much of the planet fits in the same pixels.
+ */
 export function revealCamera(
   view: RevealView,
   framePx = REFERENCE_FRAME_PX,
 ): { center: LngLat; zoom: number } {
-  let longest = view.guesses[0]?.at ?? view.truth;
-  let longestKm = 0;
-  for (const { at } of view.guesses) {
-    const d = haversineKm(at, view.truth);
-    if (d > longestKm) {
-      longestKm = d;
-      longest = at;
-    }
-  }
-  const path = greatCirclePath(longest, view.truth, 32);
-  const [lng, lat] = path[Math.floor(path.length / 2)];
+  const { center, radiusKm } = enclosingCircle([view.truth, ...view.guesses.map((g) => g.at)]);
+  // With no pin to frame, the real place alone is shown at a country's breadth, not zoomed all
+  // the way in on a dot.
+  const spanKm = view.guesses.length === 0 ? LONE_TRUTH_KM : radiusKm * 2;
   return {
-    center: { lng: ((((lng + 180) % 360) + 360) % 360) - 180, lat },
-    // With no pin to frame, the real place alone is shown at a country's breadth, not zoomed
-    // all the way in on a dot.
-    zoom: zoomForSpan(view.guesses.length === 0 ? LONE_TRUTH_KM : longestKm, framePx),
+    center,
+    zoom: Math.min(zoomForSpan(spanKm, framePx), zoomToHold(radiusKm, center.lat, framePx)),
   };
+}
+
+/** The share of the frame the pins may spread over, so their drops stay inside it too. */
+const FRAME_FILL = 0.9;
+/** MapLibre's world is this many pixels round at zoom 0. */
+const WORLD_PX = 512;
+
+/**
+ * The closest zoom at which everything within `radiusKm` of the globe's centre is inside a frame
+ * `framePx` wide. MapLibre draws the globe larger the nearer its centre is to a pole (twice as
+ * large at 60°) to keep a zoom level's scale the same as on its flat map, so the same zoom that
+ * frames an arc across Africa runs one across Scandinavia off the screen.
+ */
+export function zoomToHold(radiusKm: number, lat: number, framePx = REFERENCE_FRAME_PX): number {
+  const angle = Math.min(radiusKm / EARTH_RADIUS_KM, Math.PI / 2);
+  if (angle < 1e-6) return Infinity;
+  const globePx = ((Math.max(framePx, 160) / 2) * FRAME_FILL) / Math.sin(angle);
+  return Math.log2((2 * Math.PI * globePx * Math.cos((lat * Math.PI) / 180)) / WORLD_PX);
 }
 
 /**

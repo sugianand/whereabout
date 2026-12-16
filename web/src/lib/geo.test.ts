@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   circlePath,
   clampLat,
+  EARTH_RADIUS_KM,
   formatLngLat,
   graticule,
+  enclosingCircle,
   haversineKm,
   normalize,
   nudge,
@@ -139,5 +141,47 @@ describe("circlePath", () => {
   it("refuses a negative or endless radius", () => {
     expect(() => circlePath(PARIS, -1)).toThrow(RangeError);
     expect(() => circlePath(PARIS, Number.NaN)).toThrow(RangeError);
+  });
+});
+
+describe("enclosingCircle", () => {
+  it("is the point itself for one, and the middle of the arc for two", () => {
+    const one = enclosingCircle([{ lng: 12, lat: 34 }]);
+    expect(one.center.lng).toBeCloseTo(12, 6);
+    expect(one.center.lat).toBeCloseTo(34, 6);
+    expect(one.radiusKm).toBeCloseTo(0, 3);
+    const two = enclosingCircle([
+      { lng: 170, lat: 0 },
+      { lng: -150, lat: 0 },
+    ]);
+    expect(Math.abs(two.center.lng)).toBeCloseTo(170, 6);
+    expect(two.center.lng).toBeLessThan(0);
+    expect(two.radiusKm).toBeCloseTo((EARTH_RADIUS_KM * Math.PI) / 9, 3);
+  });
+
+  it("goes through three points when no two of them hold the third", () => {
+    const points = [0, 120, 240].map((lng) => ({ lng, lat: 60 }));
+    const { center, radiusKm } = enclosingCircle(points);
+    expect(center.lat).toBeCloseTo(90, 5);
+    for (const p of points) expect(haversineKm(center, p)).toBeCloseTo(radiusKm, 3);
+  });
+
+  it("ignores a point already inside the circle the furthest two make", () => {
+    const ends = [
+      { lng: -40, lat: 10 },
+      { lng: 60, lat: -20 },
+    ];
+    const wide = enclosingCircle(ends);
+    const same = enclosingCircle([...ends, { lng: 10, lat: 0 }]);
+    expect(haversineKm(same.center, wide.center)).toBeCloseTo(0, 3);
+  });
+
+  it("puts opposite ends of the planet, poles included, a quarter turn away", () => {
+    for (const ends of [
+      [{ lng: 0, lat: 0 }, { lng: 180, lat: 0 }],
+      [{ lng: 0, lat: 90 }, { lng: 0, lat: -90 }],
+    ]) {
+      expect(enclosingCircle(ends).radiusKm).toBeCloseTo((EARTH_RADIUS_KM * Math.PI) / 2, 0);
+    }
   });
 });

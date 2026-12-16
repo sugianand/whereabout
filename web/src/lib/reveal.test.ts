@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import atlas from "@/data/atlas.json";
+import photos from "@/data/photos.json";
+
+import { EARTH_RADIUS_KM, haversineKm, type LngLat } from "./geo";
 import {
   easeOut,
   LONE_TRUTH_KM,
@@ -8,6 +12,7 @@ import {
   revealLines,
   revealPadding,
   visibleFrame,
+  zoomToHold,
   type RevealView,
 } from "./reveal";
 
@@ -92,6 +97,51 @@ describe("revealCamera", () => {
     const big = revealCamera(view, 800).zoom;
     const small = revealCamera(view, 400).zoom;
     expect(big - small).toBeCloseTo(1, 5);
+  });
+});
+
+/** How far from the middle of the frame a place is drawn, in pixels; Infinity round the back. */
+function drawnAt({ center, zoom }: { center: LngLat; zoom: number }, at: LngLat): number {
+  const angle = haversineKm(center, at) / EARTH_RADIUS_KM;
+  // MapLibre's getGlobeRadiusPixels: the same zoom draws a larger globe nearer the poles.
+  const globePx = (512 * 2 ** zoom) / (2 * Math.PI) / Math.cos((center.lat * Math.PI) / 180);
+  return angle > Math.PI / 2 + 1e-6 ? Infinity : globePx * Math.sin(angle);
+}
+
+describe("revealCamera keeps every pin in the frame", () => {
+  const framed = (truth: LngLat, pins: LngLat[], framePx: number) => {
+    const camera = revealCamera(
+      { truth, guesses: pins.map((at) => ({ actor: "player" as const, at })) },
+      framePx,
+    );
+    return Math.max(...[truth, ...pins].map((p) => drawnAt(camera, p)));
+  };
+
+  it("when the two guesses miss on opposite sides of the place", () => {
+    // Centred on the longer arc alone, the other pin was round the back of the globe.
+    const pins = [
+      { lng: -75, lat: 0 },
+      { lng: 85, lat: 5 },
+    ];
+    expect(framed({ lng: 5, lat: 5 }, pins, 270)).toBeLessThanOrEqual(135);
+  });
+
+  it("when the arc runs by the Arctic, where the globe is drawn larger", () => {
+    expect(framed({ lng: -150, lat: 64 }, [{ lng: 25, lat: 66 }], 780)).toBeLessThanOrEqual(390);
+  });
+
+  it("for Atlas's real guess on every photo, with a player's pin on another of them", () => {
+    const guesses = atlas.guesses as Record<string, LngLat>;
+    const out = photos.filter((photo, i) => {
+      const other = photos[(i * 151 + 7) % photos.length];
+      const pins = [other, guesses[photo.id] ?? other];
+      return [270, 780].some((framePx) => framed(photo, pins, framePx) > framePx / 2);
+    });
+    expect(out.map((p) => p.id)).toEqual([]);
+  });
+
+  it("leaves a lone pin's zoom to the reveal's own curve", () => {
+    expect(zoomToHold(0, 40)).toBe(Infinity);
   });
 });
 

@@ -139,6 +139,63 @@ export function greatCirclePath(a: LngLat, b: LngLat, segments = 64): [number, n
   return points;
 }
 
+type Vec = [number, number, number];
+
+const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const minus = (a: Vec, b: Vec): Vec => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a: Vec, b: Vec): Vec => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
+
+/**
+ * The smallest circle on the sphere holding every point: its centre, and how far from it the
+ * furthest point is. It is always either the circle across two of the points or the one through
+ * three of them, so with the handful of pins a reveal or a game has, trying them all is quick.
+ */
+export function enclosingCircle(points: readonly LngLat[]): { center: LngLat; radiusKm: number } {
+  if (points.length === 0) throw new Error("enclosingCircle needs at least one point");
+  const vecs = points.map((p): Vec => {
+    const phi = toRad(p.lat);
+    const lambda = toRad(p.lng);
+    return [Math.cos(phi) * Math.cos(lambda), Math.cos(phi) * Math.sin(lambda), Math.sin(phi)];
+  });
+  let best = vecs[0];
+  let bestCos = -Infinity;
+  // Keeps the direction whose furthest point is nearest; an earlier one wins a tie.
+  const consider = (v: Vec) => {
+    const length = Math.hypot(...v);
+    if (length < 1e-9) return;
+    const unit: Vec = [v[0] / length, v[1] / length, v[2] / length];
+    const cos = Math.min(...vecs.map((p) => dot(unit, p)));
+    if (cos > bestCos + 1e-12) {
+      best = unit;
+      bestCos = cos;
+    }
+  };
+  consider(vecs[0]);
+  for (let i = 0; i < vecs.length; i++) {
+    for (let j = i + 1; j < vecs.length; j++) {
+      const [a, b] = [vecs[i], vecs[j]];
+      const middle: Vec = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+      if (Math.hypot(...middle) > 1e-9) consider(middle);
+      // Opposite ends of the planet have no one middle: any point halfway round will do.
+      else consider(cross(a, Math.abs(a[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
+      for (let k = j + 1; k < vecs.length; k++) {
+        const normal = cross(minus(b, a), minus(vecs[k], a));
+        consider(normal);
+        consider([-normal[0], -normal[1], -normal[2]]);
+      }
+    }
+  }
+  const center = {
+    lng: toDeg(Math.atan2(best[1], best[0])),
+    lat: toDeg(Math.atan2(best[2], Math.hypot(best[0], best[1]))),
+  };
+  return { center, radiusKm: Math.max(...points.map((p) => haversineKm(center, p))) };
+}
+
 /**
  * The closed line of every point `km` from `center` along the ground: a ring drawn on the globe.
  * Each point is the great-circle destination from the centre at an even step of bearing, so the
