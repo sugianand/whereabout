@@ -571,6 +571,59 @@ body {
   }
 }
 
+/* The games that set a photo over a grid of names, on a phone held sideways: stacked, the names left
+   the photo a 52px strip, and in Push your luck and Photo by photo nothing at all. The photo takes
+   the left of the screen at full height and everything else a column beside it. A column too tall
+   for the screen (an answer, large text) scrolls past the photo, which stays put. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .wb-aside {
+    display: grid;
+    grid-template-columns: 45% minmax(0, 1fr);
+    grid-template-rows: repeat(5, auto) minmax(0, 1fr);
+    overflow-y: auto;
+  }
+
+  .wb-aside > * {
+    grid-column: 2;
+    padding-inline: 0.5rem;
+  }
+
+  .wb-aside > .wb-aside-photo {
+    grid-area: 1 / 1 / -1 / 2;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    padding: 0;
+  }
+
+  .wb-aside > header {
+    padding-block: 0.5rem 0.25rem;
+  }
+
+  .wb-aside > .wb-aside-names {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wb-aside > .wb-aside-names > button {
+    min-height: 2.5rem;
+    padding: 0.25rem 0.5rem;
+  }
+
+  /* Once answered, the verdict comes straight under the score, over the names it settled. */
+  .wb-aside[data-phase="revealed"] > .wb-aside-names {
+    order: 1;
+    padding-block: 0 0.5rem;
+  }
+
+  /* The answer's way on stays in sight while its card runs off the bottom. */
+  .wb-aside .wb-aside-next {
+    position: sticky;
+    bottom: 0;
+    padding-block: 0.375rem;
+    background: var(--color-ocean-deep);
+  }
+}
+
 /* A phone held sideways is short: stacked, the globe was a strip under 100px tall, and Bullseye's
    rings left it none. While guessing, the photo takes the left half and the globe the right, each
    the full height of the screen, with the header over the photo alone. Wider phones already take

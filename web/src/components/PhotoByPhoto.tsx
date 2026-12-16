@@ -307,7 +307,7 @@ export default function PhotoByPhoto({
 
   return (
     <main
-      className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
+      className="wb-aside relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "guessing"}
       data-country={round?.country}
       data-shown={shown}
@@ -382,7 +382,7 @@ export default function PhotoByPhoto({
         </div>
       </header>
 
-      <div className="relative min-h-0 flex-1 overflow-hidden" data-testid="pbp-photo">
+      <div className="wb-aside-photo relative min-h-0 flex-1 overflow-hidden" data-testid="pbp-photo">
         {current ? (
           <PhotoViewer
             src={current.photo.imageUrl}
@@ -428,7 +428,7 @@ export default function PhotoByPhoto({
       </div>
 
       {/* Names, then the answer under them: the photo gives way, so both stay on a phone. */}
-      <div className="z-10 mx-auto grid w-full max-w-3xl shrink-0 grid-cols-2 gap-2 px-2 pt-2 md:grid-cols-4 md:px-6">
+      <div className="wb-aside-names z-10 mx-auto grid w-full max-w-3xl shrink-0 grid-cols-2 gap-2 px-2 pt-2 md:grid-cols-4 md:px-6">
         {options.map((country, i) => (
           <NameOption
             key={country}
@@ -501,7 +501,7 @@ function Thumb({
   revealed: boolean;
   onView: () => void;
 }) {
-  const box = "block h-11 w-11 overflow-hidden rounded-lg border-2";
+  const box = "block h-11 w-11 sideways:max-md:h-9 sideways:max-md:w-9 overflow-hidden rounded-lg border-2";
   if (!open || !record) {
     return (
       <span
@@ -639,7 +639,7 @@ function AnswerCard({
           {`: ${pbpFriendWords(friend)}.`}
         </p>
       )}
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 md:mt-3">
+      <div className="wb-aside-next mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 md:mt-3 sideways:flex-nowrap">
         <button
           ref={nextRef}
           type="button"

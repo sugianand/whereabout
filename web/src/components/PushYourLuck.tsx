@@ -482,18 +482,18 @@ export default function PushYourLuck({
   if (playing && step < 3) {
     return (
       <main
-        className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
+        className="wb-aside relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
         data-phase="guessing"
         data-step={step}
         data-photo={current?.photo.id}
       >
         <h1 className="sr-only">{`Whereabout: Push your luck${daily ? ", today" : ""}, photo ${n} of ${of}`}</h1>
         {header}
-        <div className="relative min-h-0 flex-1 overflow-hidden" data-testid="luck-photo">
+        <div className="wb-aside-photo relative min-h-0 flex-1 overflow-hidden" data-testid="luck-photo">
           {photo}
         </div>
         <div
-          className={`z-10 mx-auto grid w-full max-w-3xl shrink-0 gap-2 px-2 pt-2 md:px-6 ${step === 1 ? "grid-cols-2 md:grid-cols-3" : "grid-cols-2 md:grid-cols-4"}`}
+          className={`wb-aside-names z-10 mx-auto grid w-full max-w-3xl shrink-0 gap-2 px-2 pt-2 md:px-6 ${step === 1 ? "grid-cols-2 md:grid-cols-3" : "grid-cols-2 md:grid-cols-4"}`}
         >
           {step === 1
             ? continents.map((c, i) => (

@@ -309,3 +309,47 @@ for (const size of [
     await expect(lock).toBeInViewport({ ratio: 1 });
   });
 }
+
+// Stacked under six rows of controls, the photo these two ask about had no height at all.
+for (const size of [
+  { width: 568, height: 320 },
+  { width: 740, height: 360 },
+  { width: 844, height: 390 },
+]) {
+  test(`at ${size.width}×${size.height} the games that name a photo show it beside the names, at full height`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    for (const [path, photoId, optionId, options] of [
+      ["push-your-luck", "luck-photo", "luck-continent", 6],
+      ["photo-by-photo", "pbp-photo", "pbp-option", 4],
+    ] as const) {
+      await page.goto(`./${path}`);
+      await expect(page.getByTestId(`${optionId}-1`), path).toBeEnabled();
+      const photo = (await page.getByTestId(photoId).boundingBox())!;
+      expect(photo.height, path).toBeCloseTo(size.height, 0);
+      expect(photo.width, path).toBeGreaterThanOrEqual(240);
+      for (let n = 1; n <= options; n++) {
+        const option = page.getByTestId(`${optionId}-${n}`);
+        await expect(option, path).toBeInViewport({ ratio: 1 });
+        expect((await option.boundingBox())!.x, path).toBeGreaterThanOrEqual(photo.x + photo.width);
+      }
+    }
+  });
+
+  test(`at ${size.width}×${size.height} Photo by photo's verdict and Next are both in sight, its photo still there`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await page.goto("./photo-by-photo");
+    await page.getByTestId("pbp-option-1").click();
+    const next = page.getByRole("button", { name: "Next country" });
+    await expect(next).toBeInViewport({ ratio: 1 });
+    const verdict = (await page.getByRole("heading", { level: 2 }).boundingBox())!;
+    expect(verdict.y + verdict.height).toBeLessThanOrEqual((await next.boundingBox())!.y);
+    // The rest of the card and the names scroll into reach, past a photo that stays where it is.
+    await page.getByTestId("pbp-option-4").scrollIntoViewIfNeeded();
+    await expect(page.getByTestId("pbp-option-4")).toBeInViewport({ ratio: 1 });
+    expect(Math.abs((await page.getByTestId("pbp-photo").boundingBox())!.y)).toBeLessThanOrEqual(1);
+  });
+}
