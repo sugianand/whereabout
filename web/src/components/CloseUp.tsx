@@ -352,7 +352,7 @@ export default function CloseUp({
 
   return (
     <main
-      className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
+      className="wb-aside relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "guessing"}
       data-photo={current?.photo.id}
     >
@@ -403,7 +403,7 @@ export default function CloseUp({
       <div
         ref={setFrame}
         data-testid="close-frame"
-        className="relative mx-auto min-h-0 w-full max-w-3xl flex-1 overflow-hidden bg-ocean md:rounded-2xl"
+        className="wb-aside-photo relative mx-auto min-h-0 w-full max-w-3xl flex-1 overflow-hidden bg-ocean md:rounded-2xl sideways:rounded-none"
       >
         {current && focus && size && (
           <CropImage
@@ -433,7 +433,7 @@ export default function CloseUp({
       </p>
 
       {/* Names, then the answer under them: the photo gives way, so both stay on a phone. */}
-      <div className="z-10 mx-auto grid w-full max-w-3xl shrink-0 grid-cols-2 gap-2 px-2 pt-2 md:grid-cols-4 md:px-6 md:pt-3">
+      <div className="wb-aside-names z-10 mx-auto grid w-full max-w-3xl shrink-0 grid-cols-2 gap-2 px-2 pt-2 md:grid-cols-4 md:px-6 md:pt-3">
         {shown.map((country, i) => (
           <CloseOption
             key={country}
@@ -626,7 +626,7 @@ function CloseCard({
         {result.atlas ? atlasLine(result.atlas) : "Atlas sat this one out."}
         {friend !== undefined && ` Your friend: ${points(friend)}.`}
       </p>
-      <div className="mt-2 flex items-center gap-4 md:mt-3">
+      <div className="wb-aside-next mt-2 flex items-center gap-4 md:mt-3">
         <button
           ref={nextRef}
           type="button"

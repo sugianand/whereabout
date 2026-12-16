@@ -310,7 +310,8 @@ for (const size of [
   });
 }
 
-// Stacked under six rows of controls, the photo these two ask about had no height at all.
+// Stacked under the names, Push your luck's and Photo by photo's photo had no height at all, and
+// Name the country's and Close-up's was a 52px strip.
 for (const size of [
   { width: 568, height: 320 },
   { width: 740, height: 360 },
@@ -323,6 +324,8 @@ for (const size of [
     for (const [path, photoId, optionId, options] of [
       ["push-your-luck", "luck-photo", "luck-continent", 6],
       ["photo-by-photo", "pbp-photo", "pbp-option", 4],
+      ["name-country", "name-photo", "name-option", 4],
+      ["close-up", "close-frame", "close-option", 4],
     ] as const) {
       await page.goto(`./${path}`);
       await expect(page.getByTestId(`${optionId}-1`), path).toBeEnabled();
@@ -351,5 +354,29 @@ for (const size of [
     await page.getByTestId("pbp-option-4").scrollIntoViewIfNeeded();
     await expect(page.getByTestId("pbp-option-4")).toBeInViewport({ ratio: 1 });
     expect(Math.abs((await page.getByTestId("pbp-photo").boundingBox())!.y)).toBeLessThanOrEqual(1);
+  });
+
+  test(`at ${size.width}×${size.height} Name the country's and Close-up's verdicts keep the way on in sight`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    const verdict = page.getByRole("heading", { level: 2 });
+    for (const [path, optionId, onward] of [
+      ["name-country", "name-option", /^(Next photo|Start a new run)$/],
+      ["close-up", "close-option", /^Next photo$/],
+    ] as const) {
+      await page.goto(`./${path}`);
+      // One name settles Name the country; Close-up gives three tries at its four.
+      const stage = page.locator("main");
+      for (let n = 1; n <= 3; n++) {
+        if ((await stage.getAttribute("data-phase")) === "revealed") break;
+        await page.getByTestId(`${optionId}-${n}`).click();
+      }
+      const next = page.getByRole("button", { name: onward });
+      await expect(next, path).toBeInViewport({ ratio: 1 });
+      const said = (await verdict.boundingBox())!;
+      expect(said.y, path).toBeGreaterThanOrEqual(0);
+      expect(said.y + said.height, path).toBeLessThanOrEqual((await next.boundingBox())!.y);
+    }
   });
 }

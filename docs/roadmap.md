@@ -1717,8 +1717,12 @@ accounts.
   squares were 10px wide under them (e2e at three sizes)
 - [x] Web: Push your luck and Photo by photo on a phone held sideways show their photo at full
   height beside the names; under them it had no height at all (`wb-aside`; e2e at three sizes)
-- [ ] Web: the one-photo games held sideways set their answer buttons beside the photo, which is 55 to
-  130px tall over them on a 568×320 phone
+- [x] Web: Name the country and Close-up on a phone held sideways do the same, whose photo was a 52px
+  strip over the names (e2e at three sizes)
+- [ ] Web: the other one-photo games held sideways (How far from the equator?, How far to the sea?,
+  Trust Atlas, Four corners, What's on the ground?, Which climate?, Clue mix, and the two-button
+  ones) set their answer buttons beside the photo, which is 59 to 132px tall over them on a
+  568×320 phone; their answer cards float over it, so they need placing too
 
 ## Beyond
 

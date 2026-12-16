@@ -399,7 +399,7 @@ export default function NameCountry({
 
   return (
     <main
-      className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
+      className="wb-aside relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "guessing"}
       data-photo={current?.photo.id}
     >
@@ -449,7 +449,7 @@ export default function NameCountry({
         </div>
       </header>
 
-      <div className="relative min-h-0 flex-1 overflow-hidden" data-testid="name-photo">
+      <div className="wb-aside-photo relative min-h-0 flex-1 overflow-hidden" data-testid="name-photo">
         {current ? (
           <PhotoViewer
             src={current.photo.imageUrl}
@@ -467,7 +467,7 @@ export default function NameCountry({
       </div>
 
       {/* Names, then the answer under them: the photo gives way, so both stay on a phone. */}
-      <div className="z-10 mx-auto grid w-full max-w-3xl shrink-0 grid-cols-2 gap-2 px-2 pt-2 md:grid-cols-4 md:px-6 md:pt-3">
+      <div className="wb-aside-names z-10 mx-auto grid w-full max-w-3xl shrink-0 grid-cols-2 gap-2 px-2 pt-2 md:grid-cols-4 md:px-6 md:pt-3">
         {options.map((country, i) => (
           <NameOption
             key={country}
@@ -692,7 +692,11 @@ function NameCard({
         </>
       ) : (
         <>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 md:mt-3">
+          {/* Held sideways on a small phone the end's two buttons wrap: only the first is kept in
+              sight, so the pair doesn't cover how the run went. */}
+          <div
+            className={`wb-aside-next mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 md:mt-3 ${over ? "sideways:max-[700px]:-bottom-13!" : "sideways:flex-nowrap"}`}
+          >
             <button
               ref={nextRef}
               type="button"
