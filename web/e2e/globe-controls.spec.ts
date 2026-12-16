@@ -82,3 +82,32 @@ for (const path of ["?daily", "bullseye"]) {
     await expect(credits).toBeHidden();
   });
 }
+
+for (const locale of ["de-DE", "en-US"]) {
+  test.describe(`in a ${locale} browser`, () => {
+    test.use({ locale });
+
+    test("on a 320px phone Bullseye's ring sizes keep to one line, leaving the globe its height", async ({
+      page,
+    }) => {
+      await page.route(/wikimedia\.org/, (route) =>
+        route.fulfill({ body: PHOTO, contentType: "image/png" }),
+      );
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.goto("./bullseye");
+      await expect(page.locator(".globe[data-ready]")).toBeVisible({ timeout: 20_000 });
+      const sizes = page.locator(".wb-guess-bar label > span:first-of-type");
+      await expect(sizes).toHaveCount(4);
+      await expect(sizes.last()).toContainText(locale === "de-DE" ? "km" : "mi");
+      for (const size of await sizes.all()) {
+        const lines = await size.evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+        });
+        expect(lines, (await size.textContent())!).toBe(1);
+      }
+      expect((await page.locator(".wb-globe-frame").boundingBox())!.height).toBeGreaterThan(110);
+    });
+  });
+}

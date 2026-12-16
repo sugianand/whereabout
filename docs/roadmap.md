@@ -1691,6 +1691,8 @@ accounts.
   covered the top half of a phone's globe, and the ⓘ stays clear of the globe's buttons
 - [x] Web: the first visit's welcome no longer sits under the header's buttons on a phone, nor
   behind the globe on a small wide screen (e2e at eleven sizes)
+- [x] Web: Bullseye's ring sizes in kilometres keep to one line on a 320px phone, where "2,000 km"
+  wrapped and took a line off the globe
 - [ ] Web: the photo grids (Further North, Odd one out, Line them up and the rest) say when one of
   their photos didn't load and can try it again, where they show the browser's broken image
 - [ ] Web: Today's long list can be narrowed to the games still to play

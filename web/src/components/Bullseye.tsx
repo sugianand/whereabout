@@ -120,7 +120,7 @@ function RingPicker({
           return (
             <label
               key={r.km}
-              className={`flex cursor-pointer flex-col items-center rounded-xl border px-1 py-1.5 text-center transition has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-gold ${
+              className={`flex cursor-pointer flex-col items-center rounded-xl border px-0 py-1.5 text-center min-[360px]:px-1 transition has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-gold ${
                 picked
                   ? "border-flare bg-flare/15 text-chalk"
                   : "border-chalk/25 text-chalk-dim hover:border-chalk/60"
