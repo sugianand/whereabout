@@ -24,6 +24,7 @@ import type { RevealView } from "@/lib/reveal";
 import type { Units } from "@/lib/units";
 import { useUnits } from "@/lib/useUnits";
 
+import GamesMenu from "./GamesMenu";
 import Globe from "./Globe";
 import PhotoViewer from "./PhotoViewer";
 import UnitsSwitch from "./UnitsSwitch";
@@ -296,9 +297,12 @@ function Setup({
 }) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-6 py-16">
-      <Link href="/" className="font-sign text-3xl font-extrabold leading-none tracking-tight">
-        Whereabout
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link href="/" className="font-sign text-3xl font-extrabold leading-none tracking-tight">
+          Whereabout
+        </Link>
+        <GamesMenu screen="pass-and-play" streakHref="/streak" />
+      </div>
       <h1 className="mt-8 font-sign text-5xl font-extrabold leading-none tracking-tight text-flare">
         Pass and play
       </h1>

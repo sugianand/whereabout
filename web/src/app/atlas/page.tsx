@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import ContinentChart from "@/components/ContinentChart";
+import GamesMenu from "@/components/GamesMenu";
 import GuessGallery from "@/components/GuessGallery";
 import atlasData from "@/data/atlas.json";
 import catalog from "@/data/photos.json";
@@ -162,9 +163,12 @@ export default function AtlasPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl px-6 pb-20 pt-10 md:pt-16">
-      <Link href="/" className="font-sign text-3xl font-extrabold tracking-tight">
-        Whereabout
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link href="/" className="font-sign text-3xl font-extrabold tracking-tight">
+          Whereabout
+        </Link>
+        <GamesMenu screen="atlas" streakHref="/streak" />
+      </div>
 
       <h1 className="mt-12 font-sign text-6xl font-extrabold leading-none tracking-tight sm:text-7xl">
         How Atlas guesses

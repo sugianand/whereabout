@@ -192,3 +192,25 @@ test("at the reveal the header's controls stay in reach above the card", async (
   await page.getByRole("button", { name: "Games" }).click();
   await expect(page.getByRole("dialog", { name: "Ways to play" })).toBeVisible();
 });
+
+test("every page around the games has the menu too, so none is a dead end", async ({ page }) => {
+  for (const address of ["./map", "./album", "./tour", "./you", "./atlas", "./pass-and-play"]) {
+    await page.goto(address);
+    if (page.viewportSize()!.width < 768) {
+      await page.setViewportSize({ width: 320, height: 640 });
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `${address} fits a 320px phone`).toBeLessThanOrEqual(0);
+    }
+    const sheet = await openMenu(page);
+    await expect(sheet.getByRole("link", { name: /^Five rounds/ })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Games" })).toBeFocused();
+  }
+  // Pass and play, the last of them, marks itself; the menu leads on from it.
+  const sheet = await openMenu(page);
+  await expect(sheet.locator('[aria-current="page"]')).toContainText("Pass and play");
+  await sheet.getByRole("link", { name: /^World Tour/ }).click();
+  await expect(page).toHaveURL(/\/tour\/?$/);
+});

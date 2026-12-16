@@ -1674,6 +1674,9 @@ accounts.
   notice was hidden under the welcome card and the header on a phone. Component tests; e2e from
   320px to 1280px, upright and sideways)
 - [x] Web: on a wide screen Full photo no longer sits over the guess button (e2e at five sizes)
+- [x] Web: the Games menu on Your map, Your album, World Tour, Test Atlas, How Atlas guesses and
+  Pass and play's first screen, which led only back to the main game (component tests; e2e down to
+  320px)
 - [ ] Web: on a 320px phone the globe's recentre button no longer sits under Bigger globe
 - [ ] Web: the photo grids (Further North, Odd one out, Line them up and the rest) say when one of
   their photos didn't load and can try it again, where they show the browser's broken image

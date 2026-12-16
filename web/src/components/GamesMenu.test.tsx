@@ -51,6 +51,26 @@ describe("GamesMenu", () => {
     expect(within(sheet).getByText("You're here")).toBeVisible();
   });
 
+  it.each([
+    ["tour", "World Tour"],
+    ["pass-and-play", "Pass and play"],
+  ] as const)("marks %s as the current screen when opened from it", (screenId, title) => {
+    render(<GamesMenu screen={screenId} streakHref="/streak" />);
+    const sheet = openMenu();
+    expect(within(sheet).queryByRole("link", { name: new RegExp(`^${title}`) })).toBeNull();
+    expect(sheet.querySelector('[aria-current="page"]')).toHaveTextContent(`${title}You're here`);
+  });
+
+  it("links every game from a page that is none of them", () => {
+    render(<GamesMenu screen="map" streakHref="/streak" />);
+    const sheet = openMenu();
+    expect(sheet.querySelector('[aria-current="page"]')).toBeNull();
+    expect(within(sheet).getByRole("link", { name: /^World Tour/ })).toHaveAttribute(
+      "href",
+      "/tour",
+    );
+  });
+
   it("lists every way to play from a quick game, marking the one being played", async () => {
     localStorage.setItem(BEST_NORTH_KEY, "7");
     render(<GamesMenu screen="further-north" streakHref="/streak" />);

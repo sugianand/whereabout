@@ -6,6 +6,7 @@ import BullseyeCalibration from "@/components/BullseyeCalibration";
 import FindMixUps from "@/components/FindMixUps";
 import FooledRead from "@/components/FooledRead";
 import CompassSense from "@/components/CompassSense";
+import GamesMenu from "@/components/GamesMenu";
 import HemiSense from "@/components/HemiSense";
 import HedgeOdds from "@/components/HedgeOdds";
 import HeadToHeadLog from "@/components/HeadToHeadLog";
@@ -54,9 +55,12 @@ export const metadata: Metadata = {
 export default function YourMapPage() {
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pb-20 pt-10 sm:px-6 md:pt-16">
-      <Link href="/" className="font-sign text-3xl font-extrabold tracking-tight">
-        Whereabout
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link href="/" className="font-sign text-3xl font-extrabold tracking-tight">
+          Whereabout
+        </Link>
+        <GamesMenu screen="map" streakHref="/streak" />
+      </div>
       <h1 className="mt-10 font-sign text-6xl font-extrabold leading-none tracking-tight sm:text-7xl">
         Your map
       </h1>

@@ -10,8 +10,15 @@ import QuickGames from "./QuickGames";
 import ThemeSwitch from "./ThemeSwitch";
 import TodayLink from "./TodayLink";
 
-/** A screen the Games menu can be opened from: a five-round game, a quick mode, Today or Stamps. */
-export type GamesScreen = "round" | "today" | "stamps" | QuickMode;
+/** The screens with the Games button that aren't a game of their own. */
+const PAGES = ["today", "stamps", "map", "album", "tour", "you", "atlas", "pass-and-play"] as const;
+type Page = (typeof PAGES)[number];
+
+/** A screen the Games menu can be opened from: a five-round game, a quick mode, or a page. */
+export type GamesScreen = "round" | Page | QuickMode;
+
+const isPage = (screen: GamesScreen): screen is Page =>
+  (PAGES as readonly GamesScreen[]).includes(screen);
 
 type GamesMenuProps = {
   /** The screen the menu sits on: its own card reads "Playing now" and isn't a link. */
@@ -44,6 +51,55 @@ function RoundBody({ current = false }: { current?: boolean }) {
         The full game: pin five photos on the globe and see if you beat Atlas.
       </span>
     </>
+  );
+}
+
+/** A card to another page, or on that page itself the same card saying so, with no link. */
+function PageCard({
+  href,
+  title,
+  current,
+  className,
+  tone,
+  children,
+}: {
+  href: string;
+  title: string;
+  current: boolean;
+  className: string;
+  tone: "gold" | "flare";
+  children: string;
+}) {
+  const colour = tone === "gold" ? "text-gold" : "text-flare";
+  const body = (
+    <>
+      <span className={`block font-sign text-xl font-bold ${current ? "text-chalk" : colour}`}>
+        {title}
+        {current && (
+          <span className="ml-2 align-middle font-sans text-xs font-semibold text-chalk-dim">
+            You&apos;re here
+          </span>
+        )}
+      </span>
+      <span className="mt-1 block text-sm text-chalk-dim">{children}</span>
+    </>
+  );
+  const box = `block rounded-xl border px-4 py-3 ${className}`;
+  if (current) {
+    return (
+      <div aria-current="page" className={`${box} border-chalk/30 bg-chalk/5`}>
+        {body}
+      </div>
+    );
+  }
+  const edge =
+    tone === "gold"
+      ? "border-gold/40 hover:border-gold hover:bg-gold/5"
+      : "border-flare/40 hover:border-flare hover:bg-flare/5";
+  return (
+    <Link href={href} className={`${box} transition ${edge}`}>
+      {body}
+    </Link>
   );
 }
 
@@ -114,8 +170,7 @@ export default function GamesMenu({
     }
   }
 
-  const current =
-    screen === "round" || screen === "today" || screen === "stamps" ? undefined : screen;
+  const current = screen === "round" || isPage(screen) ? undefined : screen;
 
   return (
     <>
@@ -190,15 +245,15 @@ export default function GamesMenu({
 
               <TodayLink compact current={screen === "today"} />
 
-              <Link
+              <PageCard
                 href="/tour"
-                className="mt-4 block rounded-xl border border-gold/40 px-4 py-3 transition hover:border-gold hover:bg-gold/5"
+                title="World Tour"
+                current={screen === "tour"}
+                className="mt-4"
+                tone="gold"
               >
-                <span className="block font-sign text-xl font-bold text-gold">World Tour</span>
-                <span className="mt-1 block text-sm text-chalk-dim">
-                  Beat Atlas on its home ground, one continent at a time.
-                </span>
-              </Link>
+                Beat Atlas on its home ground, one continent at a time.
+              </PageCard>
 
               <h3 className="mt-4 text-sm font-semibold text-gold">Quick games</h3>
               <div className="mt-2">
@@ -213,15 +268,15 @@ export default function GamesMenu({
               </div>
 
               <h3 className="mt-4 text-sm font-semibold text-gold">With friends</h3>
-              <Link
+              <PageCard
                 href="/pass-and-play"
-                className="mt-2 block rounded-xl border border-flare/40 px-4 py-3 transition hover:border-flare hover:bg-flare/5"
+                title="Pass and play"
+                current={screen === "pass-and-play"}
+                className="mt-2"
+                tone="flare"
               >
-                <span className="block font-sign text-xl font-bold text-flare">Pass and play</span>
-                <span className="mt-1 block text-sm text-chalk-dim">
-                  Two to four players take turns on this device, then one reveal shows every pin.
-                </span>
-              </Link>
+                Two to four players take turns on this device, then one reveal shows every pin.
+              </PageCard>
 
               <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-graticule/50 pt-4">
                 <span className="text-sm text-chalk-dim">Colours</span>

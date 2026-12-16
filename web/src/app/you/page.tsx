@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import GamesMenu from "@/components/GamesMenu";
 import PocketAtlas from "@/components/PocketAtlas";
 
 export const metadata: Metadata = {
@@ -12,9 +13,12 @@ export const metadata: Metadata = {
 export default function YourPhotoPage() {
   return (
     <main className="mx-auto w-full max-w-6xl px-6 pb-20 pt-10 md:pt-16">
-      <Link href="/" className="font-sign text-3xl font-extrabold tracking-tight">
-        Whereabout
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link href="/" className="font-sign text-3xl font-extrabold tracking-tight">
+          Whereabout
+        </Link>
+        <GamesMenu screen="you" streakHref="/streak" />
+      </div>
       <h1 className="mt-12 font-sign text-6xl font-extrabold leading-none tracking-tight sm:text-7xl">
         Test Atlas on your photo
       </h1>

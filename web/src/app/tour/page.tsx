@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import GamesMenu from "@/components/GamesMenu";
 import Tour from "@/components/Tour";
 import { bundledDeck } from "@/lib/game/bundled";
 import { offeredRegions } from "@/lib/game/regions";
@@ -20,9 +21,12 @@ export default function TourPage() {
   }));
   return (
     <main className="mx-auto w-full max-w-4xl px-4 pb-20 pt-10 sm:px-6 md:pt-16">
-      <Link href="/" className="font-sign text-3xl font-extrabold tracking-tight">
-        Whereabout
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link href="/" className="font-sign text-3xl font-extrabold tracking-tight">
+          Whereabout
+        </Link>
+        <GamesMenu screen="tour" streakHref="/streak" />
+      </div>
       <h1 className="mt-10 font-sign text-6xl font-extrabold leading-none tracking-tight sm:text-7xl">
         World Tour
       </h1>
