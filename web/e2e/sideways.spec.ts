@@ -388,6 +388,7 @@ const BUTTON_GAMES = [
   ["to-the-sea", "sea-photo", "How far from the sea"],
   ["on-the-ground", "ground-photo", "Land covers"],
   ["which-climate", "climate-photo", "Climates"],
+  ["trust-atlas", "trust-photo", "Your call"],
 ] as const;
 
 for (const size of [
@@ -426,12 +427,13 @@ for (const size of [
       expect(verdict.y, path).toBeGreaterThanOrEqual(0);
       expect(verdict.y + verdict.height, path).toBeLessThanOrEqual(onward.y);
       // The rest of the card scrolls into reach above Next, past a photo that stays where it is.
-      const tally = page.getByText(/Atlas this game: /);
+      const tally = page.getByText(/Atlas this game: |So far: you /);
       await page.locator("main").evaluate((el) => el.scrollTo(0, el.scrollHeight));
       const said = (await tally.boundingBox())!;
       expect(said.y, path).toBeGreaterThanOrEqual(0);
       expect(said.y + said.height, path).toBeLessThanOrEqual((await next.boundingBox())!.y);
-      expect((await frame.boundingBox())!.y, path).toBeCloseTo(photo.y, 0);
+      // Within the half pixel a scrolled column's rounded height can leave it.
+      expect(Math.abs((await frame.boundingBox())!.y - photo.y), path).toBeLessThan(1);
 
       await next.click();
       await expect(buttons.first(), path).toBeInViewport({ ratio: 1 });

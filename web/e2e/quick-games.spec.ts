@@ -118,7 +118,6 @@ test("the other photo games' answer cards stay inside a phone held sideways, wit
     ["left-right", "ArrowLeft"],
     ["next-door", "1"],
     ["same-country", "s"],
-    ["trust-atlas", "y"],
   ]) {
     await page.goto(`./${game}`);
     // Each takes its key as an answer, once its photos have loaded.

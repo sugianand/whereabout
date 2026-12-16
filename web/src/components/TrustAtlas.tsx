@@ -290,13 +290,13 @@ export default function TrustAtlas({
 
   return (
     <main
-      className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
+      className="wb-aside relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "calling"}
       data-photo={record?.photo.id}
     >
       <h1 className="sr-only">{`Whereabout: Trust Atlas?${daily ? ", today" : ""}, photo ${index + 1} of ${total}`}</h1>
 
-      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 pb-2 pt-4 md:px-6">
+      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 pb-2 pt-4 md:px-6 sideways:flex-nowrap">
         <div className="min-w-0">
           <Link
             href="/"
@@ -320,7 +320,8 @@ export default function TrustAtlas({
         <div className="flex shrink-0 items-start gap-3">
           <GamesMenu screen="trust-atlas" streakHref="/streak" />
           <ControlsHelp screen="trust-atlas" />
-          <dl className="text-right">
+          {/* In a small phone's column the label takes two lines, not the name's room. */}
+          <dl className="text-right sideways:max-[701px]:w-min">
             <dt className="text-sm text-chalk-dim">Called right</dt>
             <dd className="font-sign tabular text-3xl font-bold leading-none">{totals.correct}</dd>
             {challenge && (
@@ -351,12 +352,16 @@ export default function TrustAtlas({
         </div>
       </header>
 
-      <AtlasSays pick={pick} />
+      <AtlasSays pick={pick} asking={!answered} />
 
       <TrustPhoto record={record} answered={answered} />
 
       {!answered && (
-        <div className="grid grid-cols-2 gap-2 px-2 pb-3 md:mx-auto md:w-full md:max-w-xl md:gap-3 md:pb-6">
+        <div
+          role="group"
+          aria-label="Your call"
+          className="wb-aside-names grid grid-cols-2 gap-2 px-2 pb-3 md:mx-auto md:w-full md:max-w-xl md:gap-3 md:pb-6"
+        >
           <CallButton which="trust" ready={ready} onCall={call} />
           <CallButton which="doubt" ready={ready} onCall={call} />
         </div>
@@ -375,7 +380,7 @@ export default function TrustAtlas({
       )}
 
       {answered && record && pick && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center p-3 md:p-6">
+        <div className="wb-aside-card pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center p-3 md:p-6">
           <TrustCard
             key={results.length}
             result={answered}
@@ -393,7 +398,14 @@ export default function TrustAtlas({
 }
 
 /** Atlas's answer and how sure it was, as words and a meter, so the number isn't colour alone. */
-function AtlasSays({ pick }: { pick: { country: string; p: number } | null }) {
+function AtlasSays({
+  pick,
+  asking,
+}: {
+  pick: { country: string; p: number } | null;
+  /** Still waiting for your call: once it is made, the card says whether Atlas was right. */
+  asking: boolean;
+}) {
   return (
     <div
       className="px-4 pb-2 md:mx-auto md:w-full md:max-w-xl md:px-0"
@@ -403,7 +415,7 @@ function AtlasSays({ pick }: { pick: { country: string; p: number } | null }) {
         {pick ? (
           <>
             Atlas says <strong className="font-semibold">{countryName(pick.country)}</strong>
-            {`, ${percent(pick.p)} sure. Is it right?`}
+            {`, ${percent(pick.p)} sure.${asking ? " Is it right?" : ""}`}
           </>
         ) : (
           "Loading Atlas's answer"
@@ -464,7 +476,7 @@ function TrustPhoto({
   const ring =
     answered === null ? "border-graticule" : answered.correct ? "border-sonar" : "border-flare";
   return (
-    <div className="relative min-h-0 flex-1 px-2 pb-2 md:px-6">
+    <div className="wb-aside-photo relative min-h-0 flex-1 px-2 pb-2 md:px-6">
       <div
         className={`wb-night relative h-full w-full overflow-hidden rounded-2xl border-2 bg-graticule/40 ${ring}`}
         data-testid="trust-photo"
@@ -543,12 +555,12 @@ function TrustCard({
       <p className="mt-2 text-sm text-chalk-dim" data-testid="trust-atlas">
         {`${atlasCallLine(result, p)} So far: you ${yours} of ${n}, Atlas's own calls ${atlasOwn} of ${n}.`}
       </p>
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="wb-aside-next mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 sideways:flex-nowrap">
         <button
           ref={nextRef}
           type="button"
           onClick={onNext}
-          className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+          className="shrink-0 rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
         >
           {nextLabel}
         </button>

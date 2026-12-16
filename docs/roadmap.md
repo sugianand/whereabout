@@ -1722,9 +1722,11 @@ accounts.
 - [x] Web: How far from the equator?, How far to the sea?, What's on the ground? and Which climate? on
   a phone held sideways set their buttons, then the answer, beside a full-height photo; the answer's
   card had covered it (`wb-aside-card`; e2e at three sizes)
-- [ ] Web: the same for Trust Atlas?, Four corners, North or south?, East or west?, Left or right? and
-  Clue mix, whose photo is 59 to 132px tall over its buttons on a 568×320 phone. Their runs end on a
-  card with two or three buttons, which would fill the bar that keeps Next in sight
+- [x] Web: Trust Atlas? on a phone held sideways does the same, with Atlas's answer over the two calls
+  (e2e at three sizes)
+- [ ] Web: the same for Four corners, North or south?, East or west?, Left or right? and Clue mix,
+  whose photo is 59 to 132px tall over its buttons on a 568×320 phone. Their runs end on a card with
+  two or three buttons, which would fill the bar that keeps Next in sight
 
 ## Beyond
 

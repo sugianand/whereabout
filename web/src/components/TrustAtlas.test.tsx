@@ -90,6 +90,8 @@ describe("TrustAtlas", () => {
         : "Atlas was wrong: it is France. France was Atlas's 2nd pick, at 25%.",
     );
     expect(within(card).getByText(`Place ${id}`)).toBeInTheDocument();
+    // Its answer stays up, no longer asking for a call already made.
+    expect(screen.getByTestId("trust-question")).toHaveTextContent(/^Atlas says .+% sure\.$/);
     // Atlas's own call is right on every photo here: sure when right, unsure when wrong.
     expect(within(card).getByTestId("trust-atlas")).toHaveTextContent(
       `${atlasRight(id) ? "At 82% sure, Atlas trusted its answer" : "At only 30% sure, Atlas doubted its answer"}, and that call was right. So far: you ${atlasRight(id) ? 1 : 0} of 1, Atlas's own calls 1 of 1.`,
