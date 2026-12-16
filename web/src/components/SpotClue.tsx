@@ -321,13 +321,14 @@ export default function SpotClue({
 
   return (
     <main
-      className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
+      // Held sideways the photo takes the left of the screen at full height, and the rest the right.
+      className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep sideways:grid sideways:grid-cols-[45%_minmax(0,1fr)] sideways:grid-rows-[auto_auto_minmax(0,1fr)_auto]"
       data-phase={answered ? "revealed" : "picking"}
       data-photo={record?.photo.id}
     >
       <h1 className="sr-only">{`Whereabout: Spot the clue${daily ? ", today" : ""}, photo ${index + 1} of ${playing?.order.length ?? SPOT_PHOTOS}`}</h1>
 
-      <header className="flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6">
+      <header className="flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6 sideways:col-start-2 sideways:pl-2 sideways:pt-2">
         <div className="min-w-0">
           <Link
             href="/"
@@ -387,7 +388,11 @@ export default function SpotClue({
         </div>
       </header>
 
-      <p className="px-4 pb-2 text-chalk md:px-6 md:text-center" data-testid="spot-question">
+      <p
+        // The answer's card says it again, and needs the room on a phone held sideways.
+        className={`px-4 pb-2 text-chalk md:px-6 md:text-center sideways:col-start-2 sideways:pl-2 sideways:text-left ${answered ? "sideways:hidden" : ""}`}
+        data-testid="spot-question"
+      >
         {pick
           ? `Atlas said ${countryName(pick)}. Which square of the photo told it most?`
           : "Which square of the photo told Atlas most?"}
@@ -404,7 +409,7 @@ export default function SpotClue({
       />
 
       {!answered && (
-        <div className="flex justify-center px-4 pb-4 pt-1 md:pb-6">
+        <div className="flex justify-center px-4 pb-4 pt-1 md:pb-6 sideways:col-start-2 sideways:items-start sideways:justify-start sideways:pl-2">
           <button
             type="button"
             onClick={lockIn}
@@ -420,7 +425,7 @@ export default function SpotClue({
       )}
 
       {notice && !answered && results.length === 0 && (
-        <p role="status" className="px-4 pb-3 text-center text-sm text-chalk-dim">
+        <p role="status" className="px-4 pb-3 text-center text-sm text-chalk-dim sideways:col-start-2 sideways:pl-2 sideways:text-left">
           {notice}
         </p>
       )}
@@ -432,7 +437,7 @@ export default function SpotClue({
       )}
 
       {answered && record && looked && (
-        <div className="flex justify-center px-3 pb-3 md:pb-6">
+        <div className="flex justify-center px-3 pb-3 md:pb-6 sideways:col-start-2 sideways:row-span-3 sideways:row-start-2 sideways:min-h-0 sideways:items-start sideways:justify-start sideways:pb-2 sideways:pl-0 sideways:pr-2">
           <SpotCard
             key={results.length}
             result={answered}
@@ -477,7 +482,7 @@ function SpotPhoto({
         ? "border-sonar"
         : "border-flare";
   return (
-    <div className="flex min-h-0 flex-1 items-center justify-center px-2 pb-2 [container-type:size]">
+    <div className="flex min-h-0 flex-1 items-center justify-center px-2 pb-2 [container-type:size] sideways:col-start-1 sideways:row-span-4 sideways:row-start-1 sideways:pt-2">
       <div
         className={`wb-night relative overflow-hidden rounded-2xl border-2 bg-graticule/40 ${ring}`}
         style={{ width: "min(100cqw, 100cqh)", height: "min(100cqw, 100cqh)" }}
@@ -620,7 +625,7 @@ function SpotCard({
   return (
     <section
       aria-labelledby="spot-verdict"
-      className="w-full max-w-md rounded-2xl border border-graticule/70 bg-ocean-deep/95 p-4 shadow-2xl md:p-5"
+      className="w-full max-w-md rounded-2xl border border-graticule/70 bg-ocean-deep/95 p-4 shadow-2xl md:p-5 sideways:max-h-full sideways:overflow-y-auto sideways:p-3"
     >
       <h2
         id="spot-verdict"
@@ -652,12 +657,12 @@ function SpotCard({
           {`Atlas said ${countryName(pick)}, ${sure}% sure${pick === photo.country ? ", and it was right" : ": wrong"}. The photo: ${photo.place}.`}
         </p>
       )}
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 sideways:sticky sideways:-bottom-3 sideways:-mx-3 sideways:-mb-3 sideways:mt-1 sideways:flex-nowrap sideways:bg-ocean-deep sideways:px-3 sideways:pb-3 sideways:pt-1">
         <button
           ref={nextRef}
           type="button"
           onClick={onNext}
-          className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+          className="shrink-0 rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110 sideways:py-2"
         >
           {nextLabel}
         </button>

@@ -275,3 +275,37 @@ for (const size of [
     await expect(page.getByRole("button", { name: "Next photo" })).toBeInViewport({ ratio: 1 });
   });
 }
+
+// Stacked, the photo was 72px square at 568×320, and each square of its grid 10px.
+for (const size of [
+  { width: 568, height: 320 },
+  { width: 740, height: 360 },
+  { width: 844, height: 390 },
+]) {
+  test(`at ${size.width}×${size.height} Spot the clue's squares are big enough to tap, its controls beside them`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await page.goto("./spot-the-clue");
+    const lock = page.getByRole("button", { name: /^Lock in/ });
+    await expect(lock).toBeInViewport({ ratio: 1 });
+    const photo = (await page.getByTestId("spot-photo").boundingBox())!;
+    expect(photo.height).toBeGreaterThanOrEqual(220);
+    expect(photo.y + photo.height).toBeLessThanOrEqual(size.height);
+    expect((await lock.boundingBox())!.x).toBeGreaterThanOrEqual(photo.x + photo.width);
+    const square = page.getByRole("button", { name: "Row 2, column 3", exact: true });
+    expect((await square.boundingBox())!.width).toBeGreaterThanOrEqual(30);
+
+    await square.click();
+    await page.getByRole("button", { name: "Lock in row 2, column 3" }).click();
+    // Atlas's map stays as big, clear of the answer's card.
+    const next = page.getByRole("button", { name: "Next photo" });
+    await expect(next).toBeInViewport({ ratio: 1 });
+    expect((await page.getByTestId("spot-photo").boundingBox())!.height).toBeCloseTo(photo.height, 0);
+    const card = (await page.getByRole("region").filter({ has: next }).boundingBox())!;
+    expect(card.x).toBeGreaterThanOrEqual(photo.x + photo.width);
+    await next.click();
+    await expect(page.getByText("Photo 2 of 5", { exact: true })).toBeVisible();
+    await expect(lock).toBeInViewport({ ratio: 1 });
+  });
+}

@@ -1710,6 +1710,8 @@ accounts.
   15 to 25px tall (the `sideways:` variant; e2e over six games at three sizes)
 - [x] Web: Hedge your bets on a phone held sideways sets its four countries beside the photo, which
   they had squeezed out altogether, and its answer card keeps Next photo in sight (e2e at three sizes)
+- [x] Web: Spot the clue on a phone held sideways sets its controls and answer beside the photo, whose
+  squares were 10px wide under them (e2e at three sizes)
 - [ ] Web: the one-photo games held sideways set their answer buttons beside the photo, which is 55 to
   130px tall over them on a 568×320 phone
 
