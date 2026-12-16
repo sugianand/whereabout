@@ -50,6 +50,7 @@ import { sendShare, type ShareOutcome } from "@/lib/share";
 
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult } from "./DailyRunShare";
+import GamePhoto from "./GamePhoto";
 import GamesMenu from "./GamesMenu";
 import { HeadToHeadButton } from "./HeadToHeadButton";
 import PhotoViewer from "./PhotoViewer";
@@ -540,7 +541,6 @@ function Tile({
 }) {
   const n = place + 1;
   const photo = record?.photo;
-  const src = photo ? sources(photo) : null;
   const blur = photo ? placeholderUrl(photo.imageUrl) : null;
   const yours = result ? result.order.indexOf(id) : -1;
   const right = result ? result.right[yours] : false;
@@ -566,17 +566,11 @@ function Tile({
         ...(offset ? { transform: `translate(${offset.x}px, ${offset.y}px)` } : {}),
       }}
     >
-      {src && (
-        // Wikimedia thumbnails, already sized; next/image can't optimise a static export.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={src.src}
-          srcSet={src.srcSet}
+      {photo && (
+        <GamePhoto
+          photo={photo}
           sizes="(min-width: 768px) 25vw, 100vw"
           alt={`Photo in place ${n}`}
-          decoding="async"
-          draggable={false}
-          className="absolute inset-0 h-full w-full select-none object-cover"
         />
       )}
       {!result && (

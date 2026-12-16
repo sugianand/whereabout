@@ -1693,8 +1693,13 @@ accounts.
   behind the globe on a small wide screen (e2e at eleven sizes)
 - [x] Web: Bullseye's ring sizes in kilometres keep to one line on a 320px phone, where "2,000 km"
   wrapped and took a line off the globe
-- [ ] Web: the photo grids (Further North, Odd one out, Line them up and the rest) say when one of
-  their photos didn't load and can try it again, where they show the browser's broken image
+- [x] Web: the games with photos side by side (Further North, Fooled Atlas, How far apart?, Which
+  way?, Same country?, Odd one out and Line them up) say when a photo didn't load and can try it
+  again in its own frame, where they showed the browser's broken image (`GamePhoto`; component tests;
+  e2e from 320px, upright and sideways)
+- [ ] Web: the same for the games that show one framed photo (North or south, East or west, Four
+  corners, Which climate? and the rest)
+- [ ] Web: the same where the photo is itself the button (Next door, Match them up, Find the country)
 - [ ] Web: Today's long list can be narrowed to the games still to play
 - [x] Web: on a large phone held sideways (844×390) the globe no longer runs under the score, nor
   off the top of the screen in Bullseye (e2e over every globe game at three sizes)

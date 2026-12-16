@@ -61,6 +61,7 @@ import { useUnits } from "@/lib/useUnits";
 
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult, ShareDay } from "./DailyRunShare";
+import GamePhoto from "./GamePhoto";
 import GamesMenu from "./GamesMenu";
 import Globe from "./Globe";
 import UnitsSwitch from "./UnitsSwitch";
@@ -498,7 +499,6 @@ function WayPhoto({
   caption: string;
 }) {
   const photo = record?.photo;
-  const src = photo ? sources(photo) : null;
   const blur = photo ? placeholderUrl(photo.imageUrl) : null;
   return (
     <figure
@@ -507,17 +507,12 @@ function WayPhoto({
       data-photo={photo?.id}
       style={blur ? { backgroundImage: `url(${blur})`, backgroundSize: "cover" } : undefined}
     >
-      {src && (
-        // Wikimedia thumbnails, already sized; next/image can't optimise a static export.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          key={photo!.id}
-          src={src.src}
-          srcSet={src.srcSet}
+      {photo && (
+        <GamePhoto
+          photo={photo}
           sizes="(min-width: 768px) 50vw, 100vw"
           alt={`Photo ${n}: ${caption.toLowerCase()}`}
-          decoding="async"
-          className="absolute inset-0 h-full w-full object-cover"
+          name={`Photo ${n}`}
         />
       )}
       <figcaption className="absolute left-2 top-2 flex items-center gap-1.5">

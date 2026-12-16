@@ -47,6 +47,7 @@ import { useUnits } from "@/lib/useUnits";
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult } from "./DailyRunShare";
 import { HeadToHeadButton } from "./HeadToHeadButton";
+import GamePhoto from "./GamePhoto";
 import GamesMenu from "./GamesMenu";
 import UnitsSwitch from "./UnitsSwitch";
 
@@ -387,7 +388,6 @@ function PairPhoto({
   revealed: boolean;
 }) {
   const photo = record?.photo;
-  const src = photo ? sources(photo) : null;
   const blur = photo ? placeholderUrl(photo.imageUrl) : null;
   return (
     <div
@@ -396,17 +396,11 @@ function PairPhoto({
       data-photo={photo?.id}
       style={blur ? { backgroundImage: `url(${blur})`, backgroundSize: "cover" } : undefined}
     >
-      {src && (
-        // Wikimedia thumbnails, already sized; next/image can't optimise a static export.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          key={photo!.id}
-          src={src.src}
-          srcSet={src.srcSet}
+      {photo && (
+        <GamePhoto
+          photo={photo}
           sizes="(min-width: 768px) 50vw, 100vw"
           alt={`Photo ${n}`}
-          decoding="async"
-          className="absolute inset-0 h-full w-full object-cover"
         />
       )}
       <span className="absolute left-2 top-2 rounded-full bg-ocean-deep/85 px-2.5 py-0.5 font-sign text-lg font-extrabold">

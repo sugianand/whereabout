@@ -91,3 +91,56 @@ test("a quick game's photo comes back with the connection", async ({ page }) => 
   await expect(page.locator('[data-photo-placeholder="covered"]')).toBeAttached();
   await expect(page.getByRole("alert").filter({ hasText: "didn't load" })).toHaveCount(0);
 });
+
+// The games that show photos side by side, with how many each deals: their tiles get small, and
+// most are a button all over.
+const GRIDS: [path: string, photos: number][] = [
+  ["further-north", 2],
+  ["fooled-atlas", 2],
+  ["how-far", 2],
+  ["which-way", 2],
+  ["same-country", 2],
+  ["odd-one-out", 4],
+  ["line-up", 4],
+];
+
+for (const [path, photos] of GRIDS) {
+  test(`${path}: each photo that didn't load says so, and loads on its own Try again`, async ({
+    page,
+  }) => {
+    const bringBack = await photosDown(page);
+    await page.goto(`./${path}`);
+    const notices = page.getByRole("alert").filter({ hasText: "didn't load" });
+    const retries = page.getByRole("button", { name: "Try again" });
+    await expect(notices).toHaveCount(photos);
+    // Taps go through the words to the photo's own button; let them count as on top if they are.
+    await page.addStyleTag({ content: "[data-photo-failed] { pointer-events: auto !important }" });
+
+    const sizes =
+      page.viewportSize()!.width < 768
+        ? [
+            { width: 412, height: 839 },
+            { width: 320, height: 568 },
+            { width: 568, height: 320 },
+          ]
+        : [{ width: 1280, height: 720 }];
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      for (let i = 0; i < photos; i++) {
+        await expectClear(notices.nth(i));
+        await expectClear(retries.nth(i));
+      }
+    }
+
+    bringBack();
+    await retries.first().click();
+    // One photo back, by its own button: not an answer, and the others still wait.
+    await expect(notices).toHaveCount(photos - 1);
+    await expect(page.locator("img:focus")).toHaveJSProperty("complete", true);
+    expect(
+      await page.locator("img:focus").evaluate((img: HTMLImageElement) => img.naturalWidth),
+    ).toBeGreaterThan(0);
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(notices).toHaveCount(0);
+  });
+}

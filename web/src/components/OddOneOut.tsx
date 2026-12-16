@@ -41,6 +41,7 @@ import { sendShare, type ShareOutcome } from "@/lib/share";
 
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult, ShareDay } from "./DailyRunShare";
+import GamePhoto from "./GamePhoto";
 import GamesMenu from "./GamesMenu";
 import { HeadToHeadButton } from "./HeadToHeadButton";
 
@@ -441,7 +442,6 @@ function PhotoTile({
 }) {
   const n = index + 1;
   const photo = record?.photo;
-  const src = photo ? sources(photo) : null;
   const blur = photo ? placeholderUrl(photo.imageUrl) : null;
   const revealed = picked !== null && quad !== null;
   const isOdd = quad?.odd === index;
@@ -461,19 +461,7 @@ function PhotoTile({
       data-photo={photo?.id}
       style={blur ? { backgroundImage: `url(${blur})`, backgroundSize: "cover" } : undefined}
     >
-      {src && (
-        // Wikimedia thumbnails, already sized; next/image can't optimise a static export.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          key={photo!.id}
-          src={src.src}
-          srcSet={src.srcSet}
-          sizes="50vw"
-          alt={`Photo ${n}`}
-          decoding="async"
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-      )}
+      {photo && <GamePhoto photo={photo} sizes="50vw" alt={`Photo ${n}`} />}
       <span className="absolute left-2 top-2 rounded-full bg-ocean-deep/85 px-2.5 py-0.5 font-sign text-lg font-extrabold">
         {n}
       </span>
