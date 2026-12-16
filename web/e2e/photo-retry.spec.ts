@@ -158,6 +158,9 @@ const FRAMED = [
   "left-right",
   "trust-atlas",
   "hedge",
+  // These two show part of the photo: a crop, and the square Atlas saw under a grid of buttons.
+  "close-up",
+  "spot-the-clue",
 ];
 
 for (const path of FRAMED) {
@@ -192,3 +195,19 @@ for (const path of FRAMED) {
       .toBeGreaterThan(0);
   });
 }
+
+test("Spot the clue: a photo that didn't load can still be tried again under Atlas's map", async ({
+  page,
+}) => {
+  const bringBack = await photosDown(page);
+  await page.goto("./spot-the-clue");
+  const retry = page.getByRole("button", { name: "Try again" });
+  await expect(retry).toBeVisible();
+  // The middle square, where the button is.
+  await page.getByRole("button", { name: /^Lock in/ }).click();
+  await expect(page.getByTestId("spot-heat")).toBeAttached();
+  bringBack();
+  await retry.click();
+  await expect(retry).toHaveCount(0);
+  await expect(page.getByAltText("The square of the photo Atlas saw")).toBeFocused();
+});

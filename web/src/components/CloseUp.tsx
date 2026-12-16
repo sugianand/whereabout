@@ -59,6 +59,7 @@ import { sendShare, type ShareOutcome } from "@/lib/share";
 
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult } from "./DailyRunShare";
+import { RetryImage } from "./GamePhoto";
 import GamesMenu from "./GamesMenu";
 import { HeadToHeadButton } from "./HeadToHeadButton";
 
@@ -510,20 +511,13 @@ function CropImage({
     focus,
     stage === null ? null : (CLOSE_ZOOMS[stage] ?? CLOSE_ZOOMS[CLOSE_ZOOMS.length - 1]),
   );
-  const ref = useRef<HTMLImageElement>(null);
-  // A photo already in the cache can finish before React attaches onLoad.
-  useEffect(() => {
-    if (ref.current?.complete && ref.current.naturalWidth > 0) onLoad();
-  });
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- hot-linked, sized by the crop
-    <img
+    <RetryImage
       key={id}
-      ref={ref}
+      name="The photo"
       src={src}
       alt={stage === null ? `The whole photo: ${place}` : "A close-up of part of the photo"}
-      draggable={false}
       onLoad={onLoad}
       onContextMenu={(e) => e.preventDefault()}
       data-testid="close-photo"

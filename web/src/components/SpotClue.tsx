@@ -63,6 +63,7 @@ import { sendShare, type ShareOutcome } from "@/lib/share";
 
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult } from "./DailyRunShare";
+import { RetryImage } from "./GamePhoto";
 import GamesMenu from "./GamesMenu";
 import { HeadToHeadButton } from "./HeadToHeadButton";
 
@@ -489,10 +490,9 @@ function SpotPhoto({
         data-testid="spot-photo"
       >
         {src && looked && (
-          // Wikimedia thumbnails, already sized; next/image can't optimise a static export.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <RetryImage
             key={photo!.id}
+            name="The photo"
             src={src.src}
             srcSet={src.srcSet}
             sizes="100vw"
@@ -521,7 +521,8 @@ function SpotPhoto({
             </div>
             <div
               aria-hidden="true"
-              className="absolute inset-0 grid"
+              // Only drawn over the photo: a tap goes through to its Try again if it didn't load.
+              className="pointer-events-none absolute inset-0 grid"
               style={gridStyle(looked.grid)}
             >
               {looked.cells.map((_, i) => {

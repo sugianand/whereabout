@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import GamePhoto from "./GamePhoto";
+import GamePhoto, { RetryImage } from "./GamePhoto";
 
 const photo = (id: string) => ({
   id,
@@ -63,5 +63,32 @@ describe("GamePhoto", () => {
     rerender(<GamePhoto photo={photo("b")} sizes="50vw" alt="Photo 1" />);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("img")).toHaveAttribute("src", expect.stringContaining("b.jpg"));
+  });
+});
+
+describe("RetryImage", () => {
+  it("keeps the caller's crop through a retry, and says when the photo has loaded", () => {
+    const onLoad = vi.fn();
+    render(
+      <RetryImage
+        name="The photo"
+        src="https://c/a.jpg"
+        alt="A close-up"
+        className="max-w-none"
+        style={{ transform: "scale(3)" }}
+        onLoad={onLoad}
+      />,
+    );
+    fireEvent.error(screen.getByRole("img"));
+    expect(screen.getByRole("alert")).toHaveTextContent("The photo didn't load");
+    expect(onLoad).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again: the photo" }));
+    const img = screen.getByAltText("A close-up");
+    expect(img).toHaveFocus();
+    expect(img).toHaveClass("max-w-none");
+    expect(img).toHaveStyle({ transform: "scale(3)" });
+    fireEvent.load(img);
+    expect(onLoad).toHaveBeenCalledTimes(1);
   });
 });
