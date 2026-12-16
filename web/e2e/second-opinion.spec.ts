@@ -457,7 +457,7 @@ test("a game whose moved pins all land nearer counts toward Good call, every pho
     await expect(page.getByTestId("stamp-second-good-call")).toHaveAttribute("data-earned", "true");
   } else {
     await expect(page.getByTestId("stamp-second-good-call-progress")).toHaveText(
-      `${moved} of 3 ${moved === 1 ? "pin" : "pins"} moved nearer`,
+      `${moved} of 3 pins moved nearer`,
     );
   }
   await expect(page.getByTestId("stamp-second-overruled-progress")).toHaveText(
