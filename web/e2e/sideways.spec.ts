@@ -56,6 +56,39 @@ for (const size of [
   });
 }
 
+for (const size of [
+  { width: 800, height: 360 },
+  { width: 844, height: 390 },
+  { width: 932, height: 430 },
+]) {
+  test(`at ${size.width}×${size.height} every globe game keeps its globe on screen, under the score`, async ({
+    page,
+  }) => {
+    test.setTimeout(150_000);
+    await page.setViewportSize(size);
+    const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+
+    for (const path of STAGES) {
+      await page.goto(`./${path}`);
+      await expect(page.locator(".globe[data-ready]"), path).toBeVisible({ timeout: 20_000 });
+      const inPlace = () =>
+        expect(async () => {
+          const score = await box(".wb-header > :nth-child(2)");
+          const globe = await box(".wb-globe-frame");
+          expect(globe.y, path).toBeGreaterThanOrEqual(score.y + score.height);
+          expect(globe.height, path).toBeGreaterThanOrEqual(90);
+          const panel = await box(".wb-globe-panel");
+          expect(panel.y + panel.height, path).toBeLessThanOrEqual(size.height);
+        }).toPass({ timeout: 5_000 });
+      await inPlace();
+      // It grows under the cursor, and stays grown once it holds a pin.
+      await page.locator(".wb-globe-frame").hover();
+      await page.waitForTimeout(400);
+      await inPlace();
+    }
+  });
+}
+
 test("a round plays through sideways: the bigger globe and the reveal still take the whole width", async ({
   page,
 }) => {

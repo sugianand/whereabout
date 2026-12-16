@@ -1696,7 +1696,8 @@ accounts.
 - [ ] Web: the photo grids (Further North, Odd one out, Line them up and the rest) say when one of
   their photos didn't load and can try it again, where they show the browser's broken image
 - [ ] Web: Today's long list can be narrowed to the games still to play
-- [ ] Web: on a large phone held sideways (844×390) the globe no longer covers the score
+- [x] Web: on a large phone held sideways (844×390) the globe no longer runs under the score, nor
+  off the top of the screen in Bullseye (e2e over every globe game at three sizes)
 
 ## Beyond
 

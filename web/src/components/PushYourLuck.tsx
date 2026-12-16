@@ -534,7 +534,7 @@ export default function PushYourLuck({
   // The pin, and every answer: the photo over the globe.
   return (
     <main
-      className="wb-stage relative h-dvh w-full overflow-hidden bg-ocean-deep"
+      className="wb-stage wb-score-tall relative h-dvh w-full overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "guessing"}
       data-step={answered ? "done" : step}
       data-photo={current?.photo.id}

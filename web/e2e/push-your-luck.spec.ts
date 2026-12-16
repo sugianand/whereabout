@@ -180,6 +180,25 @@ test("a 320px phone fits the continents, the names, the pin and the answer", asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("on a large phone held sideways the globe for the pin sits under the score", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("./push-your-luck");
+  const photo = await onPhoto(page);
+  await page.locator(`[data-continent="${continentOf(photo.country)}"]`).click();
+  await page.locator(`[data-country="${photo.country}"]`).click();
+  await expect(page.locator(".globe[data-ready]")).toBeVisible({ timeout: 20_000 });
+  await expect(async () => {
+    const score = (await page.locator(".wb-header > :nth-child(2)").boundingBox())!;
+    const globe = (await page.locator(".wb-globe-frame").boundingBox())!;
+    expect(globe.y).toBeGreaterThanOrEqual(score.y + score.height);
+    expect(globe.height).toBeGreaterThanOrEqual(90);
+    const panel = (await page.locator(".wb-globe-panel").boundingBox())!;
+    expect(panel.y + panel.height).toBeLessThanOrEqual(390);
+  }).toPass({ timeout: 5_000 });
+});
+
 test("today's Push your luck deals the day's five once, picks up after a reload, and shares squares", async ({
   page,
 }) => {

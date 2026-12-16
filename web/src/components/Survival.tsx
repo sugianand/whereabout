@@ -307,7 +307,7 @@ export default function Survival({ deck, loadRecords, random }: SurvivalProps) {
 
   return (
     <main
-      className="wb-stage relative h-dvh w-full overflow-hidden bg-ocean-deep"
+      className="wb-stage wb-score-tall relative h-dvh w-full overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "guessing"}
       data-photo={current?.photo.id}
     >

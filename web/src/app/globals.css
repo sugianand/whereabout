@@ -445,6 +445,29 @@ body {
   }
 }
 
+/* A large phone held sideways is wide enough for the layout above but too short for its globe, which
+   ran under the score, and off the top of the screen beneath Bullseye's rings. There the globe gives
+   up height until the panel fits below the score. --wb-score-h is the score's foot. */
+@media (min-width: 768px) and (max-height: 620px) {
+  /* Atlas's score under the player's takes more lines, and Survival's health bar or Push Your
+     Luck's pot more still. */
+  .wb-score-versus {
+    --wb-score-h: 7.25rem;
+  }
+
+  .wb-score-tall {
+    --wb-score-h: 8.25rem;
+  }
+
+  .wb-stage:not([data-phase="revealed"], [data-view="globe"]) .wb-globe-panel {
+    max-height: calc(100dvh - 1.5rem - var(--wb-score-h, 6rem));
+  }
+
+  .wb-stage:not([data-phase="revealed"], [data-view="globe"]) .wb-globe-frame {
+    flex-shrink: 1;
+  }
+}
+
 /* Big text on a small screen: the stage becomes one column that scrolls. Media queries count
    em in the browser's own text size, so these hold when the screen is narrow or short for the
    text the player chose: a 320px phone from about 115% text, a 412px one from about 150%, and
