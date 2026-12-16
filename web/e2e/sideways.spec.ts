@@ -245,3 +245,33 @@ test("How far apart? answers beside its photos sideways, with Next in sight", as
   await next.click();
   await expect(page.getByRole("button", { name: "Lock it in" })).toBeInViewport({ ratio: 1 });
 });
+
+for (const size of [
+  { width: 568, height: 320 },
+  { width: 740, height: 360 },
+  { width: 844, height: 390 },
+]) {
+  test(`at ${size.width}×${size.height} Hedge your bets sets its countries beside the photo, not over all of it`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await page.goto("./hedge");
+    await expect(page.getByTestId("hedge-left")).toHaveText("10 chips to place");
+    const photo = (await page.getByTestId("hedge-photo").boundingBox())!;
+    expect(photo.height).toBeGreaterThanOrEqual(120);
+    expect(photo.width).toBeGreaterThanOrEqual(240);
+
+    // All ten chips go on by tap, and the bet is there to press, without scrolling.
+    const adds = page.getByRole("button", { name: /^Put a chip on / });
+    await expect(adds).toHaveCount(4);
+    for (const add of await adds.all()) {
+      await expect(add).toBeInViewport({ ratio: 1 });
+      expect((await add.boundingBox())!.x).toBeGreaterThanOrEqual(photo.x + photo.width);
+    }
+    for (let i = 0; i < 10; i++) await adds.nth(i % 4).click();
+    const bet = page.getByRole("button", { name: "Bet", exact: true });
+    await expect(bet).toBeInViewport({ ratio: 1 });
+    await bet.click();
+    await expect(page.getByRole("button", { name: "Next photo" })).toBeInViewport({ ratio: 1 });
+  });
+}

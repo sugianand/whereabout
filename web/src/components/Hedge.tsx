@@ -422,19 +422,21 @@ export default function Hedge({ deck, ids, loadRecords, random, daily = false, n
         </div>
       </header>
 
-      <HedgePhoto record={record} answered={answered} />
+      <div className="flex min-h-0 flex-1 flex-col sideways:flex-row">
+        <HedgePhoto record={record} answered={answered} />
 
-      {!answered && (
-        <BetPanel
-          options={options}
-          chips={chips}
-          left={left}
-          ready={betting}
-          onAdd={add}
-          onTake={take}
-          onBet={bet}
-        />
-      )}
+        {!answered && (
+          <BetPanel
+            options={options}
+            chips={chips}
+            left={left}
+            ready={betting}
+            onAdd={add}
+            onTake={take}
+            onBet={bet}
+          />
+        )}
+      </div>
 
       {notice && !answered && results.length === 0 && (
         <p role="status" className="px-4 pb-3 text-center text-sm text-chalk-dim">
@@ -519,25 +521,29 @@ function BetPanel({
   onBet: () => void;
 }) {
   return (
-    <div className="px-2 pb-3 md:mx-auto md:w-full md:max-w-xl md:pb-6">
-      {/* Two by two on a phone, so the photo keeps its room; one per line from md up. */}
-      <ol aria-label="The countries" className="grid grid-cols-2 gap-1 md:grid-cols-1">
+    <div className="px-2 pb-3 md:mx-auto md:w-full md:max-w-xl md:pb-6 sideways:mx-0 sideways:w-1/2 sideways:shrink-0 sideways:overflow-y-auto sideways:pb-0 sideways:pl-0">
+      {/* Two by two on a phone, so the photo keeps its room; one per line from md up, and on a
+          phone held sideways, where they sit beside it. */}
+      <ol
+        aria-label="The countries"
+        className="grid grid-cols-2 gap-1 md:grid-cols-1 sideways:grid-cols-1"
+      >
         {options.map((country, i) => {
           const name = countryName(country);
           return (
             <li
               key={country}
-              className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-graticule/70 px-2 py-1 md:flex-nowrap"
+              className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-graticule/70 px-2 py-1 md:flex-nowrap sideways:flex-nowrap sideways:py-0"
               data-testid="hedge-option"
               data-country={country}
             >
-              <span className="flex w-full min-w-0 items-baseline gap-2 md:w-auto md:flex-1">
+              <span className="flex w-full min-w-0 items-baseline gap-2 md:w-auto md:flex-1 sideways:w-auto sideways:flex-1">
                 <span className="w-3 shrink-0 text-xs text-chalk-dim" aria-hidden="true">
                   {i + 1}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-chalk">{name}</span>
-                  <Pips n={chips[i] ?? 0} className="hidden md:flex" />
+                  <Pips n={chips[i] ?? 0} className="hidden md:flex sideways:hidden" />
                 </span>
               </span>
               <span
@@ -549,7 +555,7 @@ function BetPanel({
                 onClick={() => onTake(i)}
                 disabled={!ready || (chips[i] ?? 0) === 0}
                 aria-label={`Take a chip off ${name}`}
-                className="ml-auto h-10 w-10 shrink-0 rounded-full border-2 border-gold text-xl font-bold text-gold md:ml-0 transition hover:bg-gold/10 disabled:opacity-40"
+                className="ml-auto h-10 w-10 shrink-0 rounded-full border-2 border-gold text-xl font-bold text-gold transition hover:bg-gold/10 disabled:opacity-40 md:ml-0 sideways:ml-0 sideways:h-8 sideways:w-8 sideways:leading-none"
               >
                 −
               </button>
@@ -565,7 +571,7 @@ function BetPanel({
                 disabled={!ready || left === 0}
                 aria-label={`Put a chip on ${name}`}
                 aria-keyshortcuts={String(i + 1)}
-                className="h-10 w-10 shrink-0 rounded-full bg-gold text-xl font-bold text-ocean-deep transition hover:brightness-110 disabled:opacity-40"
+                className="h-10 w-10 shrink-0 rounded-full bg-gold text-xl font-bold text-ocean-deep transition hover:brightness-110 disabled:opacity-40 sideways:h-8 sideways:w-8 sideways:leading-none"
               >
                 +
               </button>
@@ -573,7 +579,7 @@ function BetPanel({
           );
         })}
       </ol>
-      <div className="mt-2 flex items-center justify-between gap-3">
+      <div className="mt-2 flex items-center justify-between gap-3 sideways:sticky sideways:bottom-0 sideways:mt-0 sideways:bg-ocean-deep sideways:py-1">
         <p className="text-sm text-chalk-dim" aria-live="polite" data-testid="hedge-left">
           {ready
             ? left === 0
@@ -586,7 +592,7 @@ function BetPanel({
           onClick={onBet}
           disabled={!ready || left !== 0}
           aria-keyshortcuts="g"
-          className="rounded-full bg-gold px-6 py-2.5 font-sign text-xl font-extrabold text-ocean-deep transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-full bg-gold px-6 py-2.5 font-sign text-xl font-extrabold text-ocean-deep transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sideways:py-1"
         >
           Bet
         </button>
@@ -669,7 +675,7 @@ function HedgeCard({
   return (
     <section
       aria-labelledby="hedge-verdict"
-      className="pointer-events-auto max-h-[70dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-graticule/70 bg-ocean-deep/95 p-4 shadow-2xl md:p-5"
+      className="pointer-events-auto max-h-[70dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-graticule/70 bg-ocean-deep/95 p-4 shadow-2xl md:p-5 sideways:max-h-[calc(100dvh-1.5rem)] sideways:p-4"
     >
       <h2
         id="hedge-verdict"
@@ -734,12 +740,13 @@ function HedgeCard({
           </li>
         ))}
       </ol>
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+      {/* On a phone held sideways the card scrolls, with the way on always in sight. */}
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 sideways:sticky sideways:-bottom-4 sideways:-mx-4 sideways:-mb-4 sideways:mt-1 sideways:px-4 sideways:flex-nowrap sideways:bg-ocean-deep sideways:pb-3 sideways:pt-2">
         <button
           ref={nextRef}
           type="button"
           onClick={onNext}
-          className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+          className="shrink-0 rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110 sideways:py-2"
         >
           {nextLabel}
         </button>
