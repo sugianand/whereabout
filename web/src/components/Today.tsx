@@ -38,6 +38,7 @@ import {
   type TodayGameInfo,
   type TodayStatus,
 } from "@/lib/game/today";
+import { gamesLeft, loadTodayList, saveTodayList, type TodayList } from "@/lib/game/todayFilter";
 
 import { ShareDay } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
@@ -95,6 +96,43 @@ function GameCard({ info, game }: { info: TodayGameInfo; game?: TodayGame }) {
         )}
       </Link>
     </li>
+  );
+}
+
+/** Every game of the day, or only the ones still to play, each with how many that is. */
+function ListSwitch({
+  list,
+  total,
+  left,
+  onChange,
+}: {
+  list: TodayList;
+  total: number;
+  left: number;
+  onChange: (list: TodayList) => void;
+}) {
+  const choices: readonly [TodayList, string][] = [
+    ["all", `All ${total}`],
+    ["left", `Still to play: ${left}`],
+  ];
+  return (
+    <div role="group" aria-label="Games to list" className="mt-6 flex flex-wrap gap-2">
+      {choices.map(([value, label]) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={list === value}
+          onClick={() => onChange(value)}
+          className={`tabular min-h-11 rounded-full border px-4 font-semibold transition ${
+            list === value
+              ? "border-chalk bg-chalk text-ocean-deep"
+              : "border-chalk/30 text-chalk-dim hover:border-chalk/60 hover:text-chalk"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -426,6 +464,8 @@ export default function Today({
     until: string;
   } | null>(null);
 
+  const [list, setList] = useState<TodayList>("all");
+
   const read = useCallback(() => {
     const at = now();
     const day = runToday(at);
@@ -437,6 +477,7 @@ export default function Today({
     // Storage only exists in the browser, so the day is read once the page is mounted.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     read();
+    setList(loadTodayList());
     const tick = window.setInterval(read, TICK_MS);
     const onShow = () => {
       if (document.visibilityState === "visible") read();
@@ -452,6 +493,9 @@ export default function Today({
 
   const total = view?.games.length ?? TODAY_GAMES.length;
   const done = view ? gamesDone(view.games) : 0;
+  // With nothing finished, or everything, the two lists would be the same or one of them empty.
+  const narrows = done > 0 && done < total;
+  const listed = view && narrows && list === "left" ? gamesLeft(view.games) : view?.games;
   const compass = view ? compassDay(view.games) : [];
 
   return (
@@ -476,8 +520,20 @@ export default function Today({
         <CompassDayCard day={view.day} set={compass} tallies={view.tallies} />
       )}
 
-      <ul className="mt-6 space-y-3" aria-label="Today's games">
-        {(view?.games ?? TODAY_GAMES).map((info) => (
+      {narrows && (
+        <ListSwitch
+          list={list}
+          total={total}
+          left={total - done}
+          onChange={(next) => {
+            setList(next);
+            saveTodayList(next);
+          }}
+        />
+      )}
+
+      <ul className={`${narrows ? "mt-4" : "mt-6"} space-y-3`} aria-label="Today's games">
+        {(listed ?? TODAY_GAMES).map((info) => (
           <GameCard key={info.id} info={info} game={view?.games.find((g) => g.id === info.id)} />
         ))}
       </ul>

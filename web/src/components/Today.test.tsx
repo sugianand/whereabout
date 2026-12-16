@@ -97,6 +97,45 @@ describe("Today", () => {
     ]);
   });
 
+  it("narrows the list to the games still to play, and remembers it", async () => {
+    rememberNorthDay("2026-11-03", { streak: 4, atlasRight: 2, atlasPlayed: 3, ended: "miss" });
+    rememberOddDay("2026-11-03", { streak: 2, atlasRight: 2, atlasPlayed: 2, ended: null });
+    const page = render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    const listed = () =>
+      within(screen.getByRole("list", { name: "Today's games" })).getAllByRole("listitem").length;
+    const left = await screen.findByRole("button", { name: "Still to play: 6" });
+    expect(screen.getByRole("button", { name: "All 7" })).toHaveAttribute("aria-pressed", "true");
+    expect(listed()).toBe(7);
+
+    fireEvent.click(left);
+    expect(left).toHaveAttribute("aria-pressed", "true");
+    expect(listed()).toBe(6);
+    expect(screen.queryByTestId("today-further-north")).toBeNull();
+    // A run under way isn't finished, so it stays.
+    expect(screen.getByTestId("today-odd-one-out")).toHaveAttribute("data-status", "going");
+
+    // Back from a game: the choice holds, and the game just finished is gone too.
+    page.unmount();
+    rememberOddDay("2026-11-03", { streak: 2, atlasRight: 2, atlasPlayed: 3, ended: "miss" });
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    expect(await screen.findByRole("button", { name: "Still to play: 5" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(listed()).toBe(5);
+    fireEvent.click(screen.getByRole("button", { name: "All 7" }));
+    expect(listed()).toBe(7);
+  });
+
+  it("lists every game, with no switch, on a new day nothing has been played on", async () => {
+    localStorage.setItem("whereabout:today-list", "left");
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    await screen.findByText("2026-11-03");
+    const list = screen.getByRole("list", { name: "Today's games" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(7);
+    expect(screen.queryByRole("group", { name: "Games to list" })).toBeNull();
+  });
+
   it("has no Atlas's day before a game is finished", async () => {
     rememberOddDay("2026-11-03", { streak: 2, atlasRight: 2, atlasPlayed: 2, ended: null });
     render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);

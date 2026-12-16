@@ -128,6 +128,48 @@ test("Today lists every daily game from the Games menu, follows a real run, and 
   expect(errors).toEqual([]);
 });
 
+test("the list narrows to the games still to play, and stays so after a visit to one", async ({
+  page,
+}) => {
+  const day = utcDay();
+  const total = dealtOn(day);
+  await page.goto("./today");
+  await expect(page.getByTestId("today-standing")).toContainText(`0 of ${total} played`);
+  await expect(page.getByRole("group", { name: "Games to list" })).toHaveCount(0);
+
+  await page.evaluate((day) => {
+    localStorage.setItem("whereabout:daily-scores", JSON.stringify({ [day]: 18240 }));
+  }, day);
+  await page.reload();
+  const games = page.getByRole("list", { name: "Today's games" }).getByRole("listitem");
+  const left = page.getByRole("button", { name: `Still to play: ${total - 1}` });
+  await expect(games).toHaveCount(total);
+  await left.click();
+  await expect(games).toHaveCount(total - 1);
+  await expect(page.getByTestId("today-daily-five")).toHaveCount(0);
+
+  // Both buttons stay thumb-sized and inside the page, down to a 320px phone.
+  for (const width of [page.viewportSize()!.width, 320]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const button of await page
+      .getByRole("group", { name: "Games to list" })
+      .getByRole("button")
+      .all()) {
+      const box = (await button.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+    }
+  }
+  const axe = await new AxeBuilder({ page }).include("[aria-label='Games to list']").analyze();
+  expect(axe.violations).toEqual([]);
+
+  await page.getByTestId("today-further-north").click();
+  await expect(page).toHaveURL(/\/further-north\/daily/);
+  await page.goBack();
+  await expect(left).toHaveAttribute("aria-pressed", "true");
+  await expect(games).toHaveCount(total - 1);
+});
+
 test("full days count up on a calendar that fits the screen", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
