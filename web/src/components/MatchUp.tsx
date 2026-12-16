@@ -57,6 +57,7 @@ import { sendShare, type ShareOutcome } from "@/lib/share";
 
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult } from "./DailyRunShare";
+import GamePhoto from "./GamePhoto";
 import GamesMenu from "./GamesMenu";
 import { HeadToHeadButton } from "./HeadToHeadButton";
 
@@ -569,7 +570,6 @@ function PhotoTile({
   onSelect: () => void;
 }) {
   const photo = record?.photo;
-  const src = photo ? sources(photo) : null;
   const blur = photo ? placeholderUrl(photo.imageUrl) : null;
   const ring = answer
     ? answer.right
@@ -580,7 +580,13 @@ function PhotoTile({
       : "border-graticule";
   return (
     <div data-testid={`match-photo-${n}`} data-photo={photo?.id} className="flex flex-col">
-      <div className="relative">
+      <div
+        className={`wb-night relative aspect-[4/3] w-full overflow-hidden rounded-xl border-2 bg-graticule/40 transition-colors ${ring}`}
+        style={blur ? { backgroundImage: `url(${blur})`, backgroundSize: "cover" } : undefined}
+      >
+        {photo && (
+          <GamePhoto photo={photo} sizes="(min-width: 768px) 20vw, 50vw" alt={`Photo ${n}`} />
+        )}
         <button
           type="button"
           onClick={onSelect}
@@ -589,26 +595,14 @@ function PhotoTile({
           aria-keyshortcuts={String(n)}
           aria-label={`Photo ${n}`}
           aria-describedby={pairedPlace && !answer ? `match-pair-${n}` : undefined}
-          className={`wb-night relative aspect-[4/3] w-full overflow-hidden rounded-xl border-2 bg-graticule/40 transition-colors disabled:cursor-default ${ring}`}
-          style={blur ? { backgroundImage: `url(${blur})`, backgroundSize: "cover" } : undefined}
+          className="absolute inset-0 h-full w-full disabled:cursor-default focus-visible:outline-4 focus-visible:outline-offset-[-6px] focus-visible:outline-gold"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-ocean-deep/85 px-2 font-sign text-base font-extrabold"
         >
-          {src && (
-            // Wikimedia thumbnails, already sized; next/image can't optimise a static export.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={photo!.id}
-              src={src.src}
-              srcSet={src.srcSet}
-              sizes="(min-width: 768px) 20vw, 50vw"
-              alt=""
-              decoding="async"
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-          )}
-          <span className="absolute left-1.5 top-1.5 rounded-full bg-ocean-deep/85 px-2 font-sign text-base font-extrabold">
-            {n}
-          </span>
-        </button>
+          {n}
+        </span>
         {/* Beside the button, not in it, so the button's name stays "Photo n" as its label shows. */}
         {pairedLetter && !answer && (
           <span

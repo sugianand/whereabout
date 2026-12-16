@@ -102,6 +102,9 @@ const GRIDS: [path: string, photos: number][] = [
   ["same-country", 2],
   ["odd-one-out", 4],
   ["line-up", 4],
+  ["next-door", 4],
+  ["find-country", 4],
+  ["match-up", 5],
 ];
 
 for (const [path, photos] of GRIDS) {
@@ -127,6 +130,8 @@ for (const [path, photos] of GRIDS) {
     for (const size of sizes) {
       await page.setViewportSize(size);
       for (let i = 0; i < photos; i++) {
+        // A longer board (Match them up) scrolls on a small phone.
+        await retries.nth(i).scrollIntoViewIfNeeded();
         await expectClear(notices.nth(i));
         await expectClear(retries.nth(i));
       }

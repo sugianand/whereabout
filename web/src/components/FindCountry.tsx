@@ -48,6 +48,7 @@ import { sendShare, type ShareOutcome } from "@/lib/share";
 
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult } from "./DailyRunShare";
+import GamePhoto from "./GamePhoto";
 import GamesMenu from "./GamesMenu";
 import { HeadToHeadButton } from "./HeadToHeadButton";
 
@@ -557,7 +558,6 @@ function FindPhoto({
   result: FindResult | null;
 }) {
   const photo = record?.photo;
-  const src = photo ? sources(photo) : null;
   const blur = photo ? placeholderUrl(photo.imageUrl) : null;
   const index = n - 1;
   const revealed = result !== null;
@@ -573,6 +573,7 @@ function FindPhoto({
       data-answer={isAnswer ? "true" : undefined}
       style={blur ? { backgroundImage: `url(${blur})`, backgroundSize: "cover" } : undefined}
     >
+      {photo && <GamePhoto photo={photo} sizes="50vw" alt={`Photo ${n}`} />}
       <button
         type="button"
         onClick={onPick}
@@ -580,21 +581,7 @@ function FindPhoto({
         aria-keyshortcuts={String(n)}
         aria-label={`Photo ${n}`}
         className="absolute inset-0 h-full w-full disabled:cursor-default focus-visible:outline-4 focus-visible:outline-offset-[-6px] focus-visible:outline-gold"
-      >
-        {src && (
-          // Wikimedia thumbnails, already sized; next/image can't optimise a static export.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={photo!.id}
-            src={src.src}
-            srcSet={src.srcSet}
-            sizes="(min-width: 768px) 50vw, 50vw"
-            alt=""
-            decoding="async"
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        )}
-      </button>
+      />
       <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-ocean-deep/85 px-2 py-0.5 font-sign text-base font-extrabold md:text-lg">
         {n}
       </span>

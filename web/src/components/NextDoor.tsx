@@ -50,6 +50,7 @@ import { useUnits } from "@/lib/useUnits";
 
 import ControlsHelp from "./ControlsHelp";
 import { DailyRunResult } from "./DailyRunShare";
+import GamePhoto from "./GamePhoto";
 import GamesMenu from "./GamesMenu";
 import { HeadToHeadButton } from "./HeadToHeadButton";
 
@@ -588,23 +589,6 @@ function Credit({ record, revealed }: { record: GameRecord; revealed: boolean })
   );
 }
 
-function Picture({ record }: { record: GameRecord }) {
-  const src = sources(record.photo);
-  return (
-    // Wikimedia thumbnails, already sized; next/image can't optimise a static export.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      key={record.photo.id}
-      src={src.src}
-      srcSet={src.srcSet}
-      sizes="50vw"
-      alt=""
-      decoding="async"
-      className="absolute inset-0 h-full w-full object-cover"
-    />
-  );
-}
-
 /** The photo to measure from, ringed in gold, never a button. */
 function AnchorPhoto({ record, revealed }: { record: GameRecord | undefined; revealed: boolean }) {
   const blur = record ? placeholderUrl(record.photo.imageUrl) : null;
@@ -616,8 +600,8 @@ function AnchorPhoto({ record, revealed }: { record: GameRecord | undefined; rev
       aria-label="This photo"
       style={blur ? { backgroundImage: `url(${blur})`, backgroundSize: "cover" } : undefined}
     >
-      {record && <Picture record={record} />}
-      <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-gold px-2 py-0.5 font-sign text-base font-extrabold text-ocean-deep md:text-lg">
+      {record && <GamePhoto photo={record.photo} sizes="50vw" alt="This photo" />}
+      <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-gold px-2 py-0.5 font-sign text-base font-extrabold text-ocean-deep md:text-lg sideways:top-1 sideways:py-0 sideways:text-sm">
         This one
       </span>
       {revealed && record && (
@@ -661,6 +645,7 @@ function ChoicePhoto({
       data-answer={isAnswer ? "true" : undefined}
       style={blur ? { backgroundImage: `url(${blur})`, backgroundSize: "cover" } : undefined}
     >
+      {photo && <GamePhoto photo={photo} sizes="50vw" alt={`Photo ${n}`} />}
       <button
         type="button"
         onClick={onPick}
@@ -668,9 +653,7 @@ function ChoicePhoto({
         aria-keyshortcuts={String(n)}
         aria-label={`Photo ${n}`}
         className="absolute inset-0 h-full w-full disabled:cursor-default focus-visible:outline-4 focus-visible:outline-offset-[-6px] focus-visible:outline-gold"
-      >
-        {record && <Picture record={record} />}
-      </button>
+      />
       <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-ocean-deep/85 px-2 py-0.5 font-sign text-base font-extrabold md:text-lg">
         {n}
       </span>

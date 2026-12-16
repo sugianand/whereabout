@@ -1702,7 +1702,8 @@ accounts.
   bets; e2e from 320px, upright and sideways)
 - [x] Web: the same where the photo is cropped (Close-up, Spot the clue, where it can still be tried
   again under Atlas's map; `RetryImage`)
-- [ ] Web: the same where the photo is itself the button (Next door, Match them up, Find the country)
+- [x] Web: the same where the photo is itself the button (Next door, Match them up, Find the country),
+  which can still be tapped without its photo (component tests; e2e from 320px, upright and sideways)
 - [ ] Web: Today's long list can be narrowed to the games still to play
 - [x] Web: on a large phone held sideways (844×390) the globe no longer runs under the score, nor
   off the top of the screen in Bullseye (e2e over every globe game at three sizes)

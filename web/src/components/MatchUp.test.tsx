@@ -97,6 +97,24 @@ async function boardReady() {
 }
 
 describe("Match up", () => {
+  it("says which photo didn't load, and still lets you pair it", async () => {
+    renderGame();
+    await boardReady();
+    const [first, second] = boardIds();
+    fireEvent.error(screen.getByAltText("Photo 2"));
+    expect(screen.getByRole("alert")).toHaveTextContent("Photo 2 didn't load");
+
+    // Trying again is not a tap on the photo: photo 1 stays the one being paired.
+    fireEvent.click(screen.getByRole("button", { name: "Try again: photo 2" }));
+    expect(screen.getByRole("button", { name: "Photo 1" })).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.error(screen.getByAltText("Photo 2"));
+    fireEvent.click(screen.getByRole("button", { name: "Photo 2" }));
+    fireEvent.click(placeOf(second));
+    expect(placeOf(second)).toHaveAccessibleName(/Photo 2$/);
+    expect(placeOf(first)).not.toHaveAccessibleName(/Photo/);
+  });
+
   it("pairs photos with places by tap, scores the board beside Atlas and plays every board", async () => {
     renderGame();
     await boardReady();

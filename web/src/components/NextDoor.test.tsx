@@ -69,6 +69,22 @@ describe("NextDoor", () => {
     expect(loadRecords.mock.calls.flat(2)).toHaveLength(8);
   });
 
+  it("says which photo didn't load; trying it again is not an answer, and it can still be tapped", async () => {
+    await setup();
+    const { answer } = onScreen();
+    fireEvent.error(screen.getByAltText("This photo"));
+    expect(screen.getByRole("alert")).toHaveTextContent("This photo didn't load");
+    fireEvent.click(screen.getByRole("button", { name: "Try again: this photo" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    fireEvent.error(screen.getByAltText(`Photo ${answer}`));
+    fireEvent.click(screen.getByRole("button", { name: `Try again: photo ${answer}` }));
+    expect(screen.queryAllByTestId("next-door-away")).toHaveLength(0);
+    fireEvent.error(screen.getByAltText(`Photo ${answer}`));
+    fireEvent.click(photoButton(answer));
+    expect(await screen.findByRole("heading", { name: "Next door" })).toBeInTheDocument();
+  });
+
   it("marks a wrong tap, rings the nearest, gives every distance and Atlas's tap", async () => {
     await setup();
     const { km, answer, atlas } = onScreen();
