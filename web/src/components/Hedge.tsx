@@ -360,7 +360,7 @@ export default function Hedge({ deck, ids, loadRecords, random, daily = false, n
     >
       <h1 className="sr-only">{`Whereabout: Hedge your bets${daily ? ", today" : ""}, photo ${index + 1} of ${total}`}</h1>
 
-      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 pb-2 pt-4 md:px-6">
+      <header className="wb-bar flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6">
         <div className="min-w-0">
           <Link
             href="/"

@@ -1742,6 +1742,9 @@ accounts.
 - [x] Web: a day is written in words ("December 17") on Today, in the daily games' headers and on
   their results, where it was a raw `2026-12-17`; shared text keeps the sortable date
   (`lib/dayWords.ts`; unit tests in three time zones)
+- [x] Web: Trust Atlas? and Hedge your bets share the other quick games' header on an upright phone:
+  the score sat in mid-screen on a line of its own, taking up to 80px off the photo (e2e at 320px and
+  360px)
 
 ## Beyond
 

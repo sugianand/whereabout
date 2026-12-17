@@ -14,6 +14,7 @@ const GAMES = [
   "fooled-atlas",
   "four-corners",
   "further-north",
+  "hedge",
   "how-far",
   "left-right",
   "match-up",
@@ -23,6 +24,7 @@ const GAMES = [
   "on-the-ground",
   "same-country",
   "to-the-sea",
+  "trust-atlas",
   "which-climate",
   "which-way",
 ];

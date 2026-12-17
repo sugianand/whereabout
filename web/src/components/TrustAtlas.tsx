@@ -296,7 +296,7 @@ export default function TrustAtlas({
     >
       <h1 className="sr-only">{`Whereabout: Trust Atlas?${daily ? ", today" : ""}, photo ${index + 1} of ${total}`}</h1>
 
-      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 pb-2 pt-4 md:px-6 sideways:flex-nowrap">
+      <header className="wb-bar flex items-start justify-between gap-4 px-4 pb-2 pt-4 md:px-6">
         <div className="min-w-0">
           <Link
             href="/"
@@ -320,8 +320,8 @@ export default function TrustAtlas({
         <div className="flex shrink-0 items-start gap-3">
           <GamesMenu screen="trust-atlas" streakHref="/streak" />
           <ControlsHelp screen="trust-atlas" />
-          {/* In a small phone's column the label takes two lines, not the name's room. */}
-          <dl className="text-right sideways:max-[701px]:w-min">
+          {/* On a small phone, upright or sideways, the label takes two lines, not the name's room. */}
+          <dl className="text-right max-[26rem]:w-min sideways:max-[701px]:w-min">
             <dt className="text-sm text-chalk-dim">Called right</dt>
             <dd className="font-sign tabular text-3xl font-bold leading-none">{totals.correct}</dd>
             {challenge && (
