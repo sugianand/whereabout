@@ -602,14 +602,23 @@ body {
     padding-block: 0.5rem 0.25rem;
   }
 
-  .wb-aside > .wb-aside-names {
+  .wb-aside .wb-aside-names {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .wb-aside > .wb-aside-names > button {
+  .wb-aside .wb-aside-names > button {
     grid-column: auto;
     min-height: 2.5rem;
     padding: 0.25rem 0.5rem;
+  }
+
+  /* Clue mix asks its question over up to seven short answers: three to a row fits them all. */
+  .wb-aside .wb-aside-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .wb-aside > :has(> .wb-aside-three) {
+    padding-bottom: 0.25rem;
   }
 
   /* Once answered, the verdict comes straight under the score, over the names it settled. */
@@ -670,6 +679,10 @@ body {
 
   .wb-aside > header > :first-child > a:first-child {
     font-size: 1.375rem;
+  }
+
+  .wb-aside .wb-aside-three > button {
+    font-size: 1rem;
   }
 
   .wb-aside[data-phase="revealed"]:has(> .wb-aside-card) > header > :first-child > :not(:first-child, [aria-live]) {

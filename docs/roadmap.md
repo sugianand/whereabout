@@ -1729,7 +1729,8 @@ accounts.
   rest follow it in the scroll (`wb-aside-more`; e2e at three sizes)
 - [x] Web: Left or right? on a phone held sideways does the same, and its tilted photo can be swiped
   across the buttons without scrolling them (e2e at three sizes)
-- [ ] Web: the same for Clue mix, whose photo is 59px tall over its buttons on a 568×320 phone
+- [x] Web: Clue mix on a phone held sideways does the same, with three answers to a row so that all
+  seven continents are in sight on a 568×320 phone (`wb-aside-three`; e2e at three sizes)
 
 ## Beyond
 

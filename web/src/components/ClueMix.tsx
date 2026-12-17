@@ -84,9 +84,9 @@ const CLUE_NAME: Record<ClueKind, string> = {
 /** Each clue's answer buttons: two for the road, a row of five, or up to seven continents. */
 const GRID: Record<ClueKind, string> = {
   road: "grid-cols-2",
-  climate: "grid-cols-3 md:grid-cols-5",
-  continent: "grid-cols-3 md:grid-cols-7",
-  ground: "grid-cols-3 md:grid-cols-5",
+  climate: "wb-aside-three grid-cols-3 md:grid-cols-5",
+  continent: "wb-aside-three grid-cols-3 md:grid-cols-7",
+  ground: "wb-aside-three grid-cols-3 md:grid-cols-5",
 };
 
 const ROAD_KEYS: Record<string, string> = { ArrowLeft: "left", ArrowRight: "right" };
@@ -377,7 +377,7 @@ export default function ClueMix({
 
   return (
     <main
-      className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
+      className="wb-aside relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "picking"}
     >
       <h1 className="sr-only">{`Whereabout: Clue mix, streak ${streak}`}</h1>
@@ -456,7 +456,7 @@ export default function ClueMix({
           <div
             role="group"
             aria-labelledby="clue-question"
-            className={`grid gap-2 md:gap-3 ${GRID[step.clue]}`}
+            className={`wb-aside-names grid gap-2 md:gap-3 ${GRID[step.clue]}`}
           >
             {answers.map((answer, i) => (
               <AnswerButton
@@ -491,7 +491,7 @@ export default function ClueMix({
       )}
 
       {answered && record && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center p-3 md:p-6">
+        <div className="wb-aside-card pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center p-3 md:p-6">
           <ClueCard
             key={answered.index}
             correct={answered.verdict.correct}
@@ -610,7 +610,7 @@ function CluePhoto({
   const blur = photo ? placeholderUrl(photo.imageUrl) : null;
   const ring = correct === null ? "border-graticule" : correct ? "border-sonar" : "border-flare";
   return (
-    <div className="relative min-h-0 flex-1 px-2 pb-2 md:px-6">
+    <div className="wb-aside-photo relative min-h-0 flex-1 px-2 pb-2 md:px-6">
       <div
         className={`wb-night relative h-full w-full overflow-hidden rounded-2xl border-2 bg-graticule/40 ${ring}`}
         data-testid="clue-photo"
@@ -704,17 +704,23 @@ function ClueCard({
         <ShareDay shareText={share} freeHref="/clue-mix" focus />
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <button
-            ref={nextRef}
-            type="button"
-            onClick={onNext}
-            className="shrink-0 rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
-          >
-            {nextLabel}
-          </button>
-          {nextClue && <span className="text-sm text-chalk-dim">{`Next up: the ${nextClue}`}</span>}
+          <div className="wb-aside-next flex flex-wrap items-center gap-x-3 gap-y-2">
+            <button
+              ref={nextRef}
+              type="button"
+              onClick={onNext}
+              className="shrink-0 rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+            >
+              {nextLabel}
+            </button>
+            {nextClue && (
+              <span className="text-sm text-chalk-dim">{`Next up: the ${nextClue}`}</span>
+            )}
+          </div>
           {challengeRun && (
-            <ChallengeButton run={challengeRun.run} answering={challengeRun.answering} />
+            <div className="wb-aside-more contents">
+              <ChallengeButton run={challengeRun.run} answering={challengeRun.answering} />
+            </div>
           )}
         </div>
       )}

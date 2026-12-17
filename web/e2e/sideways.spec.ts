@@ -1,10 +1,24 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+import { continentOf } from "../src/lib/continents";
 
 // A phone held sideways: the photo and the globe share the screen side by side while guessing.
 const PHOTO = readFileSync(resolve(process.cwd(), "e2e/fixtures/photo.png"));
+// Each photo's answers, for Clue mix.
+const CLUES = new Map(
+  (
+    JSON.parse(readFileSync(resolve(process.cwd(), "src/data/photos.json"), "utf8")) as {
+      id: string;
+      country: string;
+      drivingSide?: string;
+      climateGroup?: string;
+      landCover?: string;
+    }[]
+  ).map((p) => [p.id, p]),
+);
 
 test.beforeEach(async ({ page }) => {
   await page.route(/wikimedia\.org/, (route) =>
@@ -535,3 +549,78 @@ test("held sideways, Left or right?'s photo is swiped over its buttons without s
   await page.mouse.up();
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(/^(Correct|Wrong)$/);
 });
+
+/** The right answer to the clue the photo on screen asks, as its button's test id. */
+async function clueAnswer(page: Page) {
+  const photo = page.getByTestId("clue-photo");
+  await expect(photo).toHaveAttribute("data-photo", /.+/);
+  const clue = await photo.getAttribute("data-clue");
+  const p = CLUES.get((await photo.getAttribute("data-photo"))!)!;
+  const truth =
+    clue === "road"
+      ? p.drivingSide
+      : clue === "climate"
+        ? p.climateGroup
+        : clue === "continent"
+          ? continentOf(p.country)
+          : p.landCover;
+  return `clue-${truth}`;
+}
+
+for (const size of [
+  { width: 568, height: 320 },
+  { width: 740, height: 360 },
+  { width: 844, height: 390 },
+]) {
+  test(`at ${size.width}×${size.height} Clue mix sets each clue's answers, then the verdict, beside a full-height photo`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    for (const [path, first, last] of [
+      ["clue-mix", "Start a new run", "Challenge a friend"],
+      ["clue-mix/daily", "Share today's run", "Play a free run"],
+    ]) {
+      await page.goto(`./${path}`);
+      const answers = page.getByRole("group").getByRole("button");
+      const verdict = page.getByRole("heading", { level: 2 });
+      const frame = page.getByTestId("clue-photo");
+      // All four clues answered right, then a miss on the fifth.
+      for (let step = 0; step < 5; step++) {
+        await expect(answers.first(), path).toBeEnabled();
+        const right = await clueAnswer(page);
+        const photo = (await frame.boundingBox())!;
+        expect(photo.height, path).toBeCloseTo(size.height, 0);
+        expect(photo.width, path).toBeGreaterThanOrEqual(240);
+        const wrong: string[] = [];
+        for (const button of await answers.all()) {
+          await expect(button, path).toBeInViewport({ ratio: 1 });
+          expect((await button.boundingBox())!.x, path).toBeGreaterThanOrEqual(
+            photo.x + photo.width,
+          );
+          expect(await button.evaluate((el) => el.scrollWidth - el.clientWidth), path).toBe(0);
+          const id = (await button.getAttribute("data-testid"))!;
+          if (id !== right) wrong.push(id);
+        }
+        const miss = step === 4;
+        await page.getByTestId(miss ? wrong[0] : right).click();
+        await expect(verdict, path).toHaveText(miss ? "Wrong" : "Correct");
+        const onward = page.getByRole("button", { name: miss ? first : "Next photo" });
+        await expect(onward, path).toBeInViewport({ ratio: 1 });
+        const said = (await verdict.boundingBox())!;
+        expect(said.x, path).toBeGreaterThanOrEqual(photo.x + photo.width);
+        expect(said.y, path).toBeGreaterThanOrEqual(0);
+        expect(said.y + said.height, path).toBeLessThanOrEqual((await onward.boundingBox())!.y);
+        if (!miss) await onward.click();
+      }
+
+      const main = page.locator("main");
+      await main.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      const rest = page
+        .getByRole("button", { name: last })
+        .or(page.getByRole("link", { name: last }));
+      await expect(rest, path).toBeInViewport({ ratio: 1 });
+      expect(Math.abs((await frame.boundingBox())!.y), path).toBeLessThan(1);
+      expect(await main.evaluate((el) => el.scrollWidth - el.clientWidth), path).toBe(0);
+    }
+  });
+}
