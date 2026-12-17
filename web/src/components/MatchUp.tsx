@@ -364,7 +364,7 @@ export default function MatchUp({
   const total = playing?.total ?? 0;
   return (
     <main
-      className="flex min-h-dvh w-full flex-col bg-ocean-deep"
+      className="wb-match flex min-h-dvh w-full flex-col bg-ocean-deep"
       data-phase={revealed ? "revealed" : "matching"}
     >
       <h1 className="sr-only">{`Whereabout: Match up${daily ? ", today" : ""}, ${total} pairs right`}</h1>
@@ -378,9 +378,14 @@ export default function MatchUp({
             Whereabout
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
-            {playing
-              ? `Match up${daily ? " today" : ""}, board ${playing.board + 1} of ${playing.boards.length}${board?.continent ? `: five places in ${board.continent}` : ""}. Pair each photo with where it was taken.`
-              : "Match up: pair each photo with where it was taken."}
+            {playing ? (
+              <>
+                {`Match up${daily ? " today" : ""}, board ${playing.board + 1} of ${playing.boards.length}${board?.continent ? `: five places in ${board.continent}` : ""}.`}
+                <span className="wb-match-how"> Pair each photo with where it was taken.</span>
+              </>
+            ) : (
+              "Match up: pair each photo with where it was taken."
+            )}
           </p>
           <Link
             href={daily ? "/match-up" : "/match-up/daily"}
@@ -431,7 +436,7 @@ export default function MatchUp({
         </p>
       )}
 
-      <div className="mx-auto grid w-full max-w-6xl flex-1 gap-3 px-3 pb-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:px-6">
+      <div className="wb-match-board mx-auto grid w-full max-w-6xl flex-1 gap-3 px-3 pb-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:px-6">
         <ul className="grid grid-cols-2 content-start gap-2 sm:grid-cols-3" aria-label="Photos">
           {board?.ids.map((id, i) => {
             const r = records.get(id);
@@ -466,7 +471,7 @@ export default function MatchUp({
           })}
         </ul>
 
-        <div className="flex min-w-0 flex-col gap-3">
+        <div className="wb-match-side flex min-w-0 flex-col gap-3">
           <h2 id="match-places" className="text-sm text-chalk-dim">
             {matching
               ? matching.selected
@@ -474,7 +479,7 @@ export default function MatchUp({
                 : "Every photo has a place. Tap a photo to change its place."
               : "The places"}
           </h2>
-          <ol className="space-y-2">
+          <ol className="wb-match-places space-y-2">
             {places.map((place, i) => {
               const on = Object.entries(matching?.pairs ?? revealed?.pairs ?? {}).find(
                 ([, p]) => p === place,
@@ -499,7 +504,8 @@ export default function MatchUp({
                     </span>
                     {photoNo && (
                       <span className="shrink-0 rounded-full bg-gold px-2 py-0.5 text-sm font-semibold text-ocean-deep">
-                        {`Photo ${photoNo}`}
+                        <span className="wb-match-word">Photo</span>
+                        {` ${photoNo}`}
                       </span>
                     )}
                   </button>
@@ -514,7 +520,7 @@ export default function MatchUp({
               onClick={lock}
               disabled={!complete}
               aria-keyshortcuts="g"
-              className="self-start rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+              className="wb-match-lock self-start rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Lock in
             </button>
@@ -579,7 +585,7 @@ function PhotoTile({
       ? "border-gold"
       : "border-graticule";
   return (
-    <div data-testid={`match-photo-${n}`} data-photo={photo?.id} className="flex flex-col">
+    <div data-testid={`match-photo-${n}`} data-photo={photo?.id} className="wb-match-tile flex flex-col">
       <div
         className={`wb-night relative aspect-[4/3] w-full overflow-hidden rounded-xl border-2 bg-graticule/40 transition-colors ${ring}`}
         style={blur ? { backgroundImage: `url(${blur})`, backgroundSize: "cover" } : undefined}

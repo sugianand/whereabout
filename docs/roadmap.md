@@ -1736,8 +1736,9 @@ accounts.
   covered (`wb-aside-four`; e2e at three sizes)
 - [x] Web: Odd one out on a phone held sideways does the same, its run's end keeping a way on in sight
   (e2e at three sizes)
-- [ ] Web: Match them up on a phone held sideways shows its photos and place names without a scroll
-  between them
+- [x] Web: Match them up on a phone held sideways shows its photos and place names without a scroll
+  between them, Lock in beside the fifth photo, and its verdict beside the answers (`wb-match`; e2e
+  at three sizes)
 
 ## Beyond
 

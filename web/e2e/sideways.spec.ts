@@ -754,3 +754,68 @@ for (const size of [
     }
   });
 }
+
+// Match up's places came after its photos down the page, so sideways no photo was on screen with
+// the places it could go to, and Lock in was a scroll further on.
+for (const size of [
+  { width: 568, height: 320 },
+  { width: 740, height: 360 },
+  { width: 844, height: 390 },
+]) {
+  test(`at ${size.width}×${size.height} Match up shows its five photos, their places and Lock in together`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    for (const path of ["match-up", "match-up/daily"]) {
+      await page.goto(`./${path}`);
+      const photo = (n: number) => page.getByRole("button", { name: `Photo ${n}`, exact: true });
+      const places = page.getByTestId("match-place");
+      const lock = page.getByRole("button", { name: "Lock in" });
+      const main = page.locator("main");
+      await expect(photo(5), path).toBeEnabled();
+      await expect(places, path).toHaveCount(5);
+
+      let edge = 0;
+      for (let n = 1; n <= 5; n++) {
+        await expect(photo(n), path).toBeInViewport({ ratio: 1 });
+        const box = (await photo(n).boundingBox())!;
+        expect(box.height, path).toBeGreaterThanOrEqual(75);
+        expect(box.width, path).toBeGreaterThanOrEqual(120);
+        edge = Math.max(edge, box.x + box.width);
+      }
+      // Lock in takes the sixth cell: level with the fifth photo, right of it, over none of them.
+      await expect(lock, path).toBeInViewport({ ratio: 1 });
+      const fifth = (await photo(5).boundingBox())!;
+      const cell = (await lock.boundingBox())!;
+      expect(cell.x, path).toBeGreaterThanOrEqual(fifth.x + fifth.width);
+      expect(cell.x + cell.width, path).toBeLessThanOrEqual(edge + 3);
+      const fourth = (await photo(4).boundingBox())!;
+      expect(cell.y, path).toBeGreaterThanOrEqual(fourth.y + fourth.height);
+      await expect(places.first(), path).toBeInViewport({ ratio: 1 });
+
+      // Pairing all five never moves the photos, even where long names make the places scroll.
+      for (let n = 1; n <= 5; n++) {
+        await photo(n).click();
+        await places.nth(n - 1).click();
+        await expect(places.nth(n - 1), path).toBeInViewport({ ratio: 1 });
+        await expect(places.nth(n - 1), path).toHaveAccessibleName(new RegExp(`Photo ${n}$`));
+        expect((await places.nth(n - 1).boundingBox())!.x, path).toBeGreaterThanOrEqual(edge);
+      }
+      expect((await photo(1).boundingBox())!.y, path).toBeGreaterThanOrEqual(0);
+      expect(await main.evaluate((el) => el.scrollHeight - el.clientHeight), path).toBe(0);
+      expect(await main.evaluate((el) => el.scrollWidth - el.clientWidth), path).toBe(0);
+
+      // The verdict and the way on are in sight at once, and stay there down to the fifth answer.
+      await lock.click();
+      const verdict = page.getByRole("heading", { name: /of 5 right|Every pair right/ });
+      const next = page.getByRole("button", { name: "Next board" });
+      await page.getByTestId("match-answer").last().scrollIntoViewIfNeeded();
+      for (const el of [verdict, next, page.getByTestId("match-answer").last()]) {
+        await expect(el, path).toBeInViewport({ ratio: 1 });
+      }
+      await next.click();
+      await expect(photo(1), path).toBeInViewport({ ratio: 1 });
+      await expect(places.first(), path).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
