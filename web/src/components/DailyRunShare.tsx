@@ -53,22 +53,28 @@ export function ShareDay({
   return (
     <>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <button
-          ref={shareRef}
-          type="button"
-          onClick={share}
-          className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
-        >
-          {label}
-        </button>
-        {onward}
-        {freeHref && (
-          <Link
-            href={freeHref}
-            className="text-chalk-dim underline underline-offset-2 hover:text-chalk"
+        <div className="wb-aside-next">
+          <button
+            ref={shareRef}
+            type="button"
+            onClick={share}
+            className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
           >
-            {`Play a free ${unit}`}
-          </Link>
+            {label}
+          </button>
+        </div>
+        {(onward || freeHref) && (
+          <div className="wb-aside-more contents">
+            {onward}
+            {freeHref && (
+              <Link
+                href={freeHref}
+                className="text-chalk-dim underline underline-offset-2 hover:text-chalk"
+              >
+                {`Play a free ${unit}`}
+              </Link>
+            )}
+          </div>
         )}
       </div>
       {squares && (

@@ -643,6 +643,20 @@ body {
     padding-block: 0.375rem;
     background: var(--color-ocean-deep);
   }
+
+  /* A run's end has more than one way on. Their row gives up its box, so that the first of them
+     sticks to the whole card and the rest follow it in reach of a scroll. */
+  .wb-aside > .wb-aside-card > section > :has(> .wb-aside-next) {
+    display: contents;
+  }
+
+  .wb-aside > .wb-aside-card .wb-aside-more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding-block: 0.25rem 0.5rem;
+  }
 }
 
 /* On a small phone that column is under 320px: the name runs into the header's buttons at full

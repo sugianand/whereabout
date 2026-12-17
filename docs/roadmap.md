@@ -1724,9 +1724,11 @@ accounts.
   card had covered it (`wb-aside-card`; e2e at three sizes)
 - [x] Web: Trust Atlas? on a phone held sideways does the same, with Atlas's answer over the two calls
   (e2e at three sizes)
-- [ ] Web: the same for Four corners, North or south?, East or west?, Left or right? and Clue mix,
-  whose photo is 59 to 132px tall over its buttons on a 568×320 phone. Their runs end on a card with
-  two or three buttons, which would fill the bar that keeps Next in sight
+- [x] Web: the compass games (North or south?, East or west?, Four corners) on a phone held sideways
+  do the same. Their runs end on a card with two or three ways on: the first stays in sight, the
+  rest follow it in the scroll (`wb-aside-more`; e2e at three sizes)
+- [ ] Web: the same for Left or right? and Clue mix, whose photo is 59 to 132px tall over its buttons
+  on a 568×320 phone
 
 ## Beyond
 

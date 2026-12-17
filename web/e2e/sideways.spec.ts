@@ -301,7 +301,10 @@ for (const size of [
     // Atlas's map stays as big, clear of the answer's card.
     const next = page.getByRole("button", { name: "Next photo" });
     await expect(next).toBeInViewport({ ratio: 1 });
-    expect((await page.getByTestId("spot-photo").boundingBox())!.height).toBeCloseTo(photo.height, 0);
+    expect((await page.getByTestId("spot-photo").boundingBox())!.height).toBeCloseTo(
+      photo.height,
+      0,
+    );
     const card = (await page.getByRole("region").filter({ has: next }).boundingBox())!;
     expect(card.x).toBeGreaterThanOrEqual(photo.x + photo.width);
     await next.click();
@@ -437,6 +440,76 @@ for (const size of [
 
       await next.click();
       await expect(buttons.first(), path).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
+
+// The compass games are runs to the first miss, whose card is the tallest: it adds the run's tally
+// and has two or three ways on, where every other card has only Next photo.
+const COMPASS_GAMES = [
+  ["north-or-south", "hemi-photo", "hemi-south", "Start a new run", "Challenge a friend"],
+  ["east-or-west", "ew-photo", "ew-west", "Start a new run", "Challenge a friend"],
+  ["four-corners", "fc-photo", "fc-sw", "Start a new run", "Challenge a friend"],
+  ["four-corners/daily", "fc-photo", "fc-sw", "Share today's run", "Play a free run"],
+] as const;
+
+for (const size of [
+  { width: 568, height: 320 },
+  { width: 740, height: 360 },
+  { width: 844, height: 390 },
+]) {
+  test(`at ${size.width}×${size.height} the compass games set their calls, then the answer and every way on, beside a full-height photo`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize(size);
+    for (const [path, photoId, call, first, last] of COMPASS_GAMES) {
+      await page.goto(`./${path}`);
+      const mine = page.getByTestId(call);
+      await expect(mine, path).toBeEnabled();
+      const frame = page.getByTestId(photoId);
+      const photo = (await frame.boundingBox())!;
+      expect(photo.height, path).toBeCloseTo(size.height, 0);
+      expect(photo.width, path).toBeGreaterThanOrEqual(240);
+      for (const button of await page.getByRole("group").getByRole("button").all()) {
+        await expect(button, path).toBeInViewport({ ratio: 1 });
+        expect((await button.boundingBox())!.x, path).toBeGreaterThanOrEqual(photo.x + photo.width);
+      }
+      const name = (await page.getByRole("link", { name: "Whereabout" }).boundingBox())!;
+      const games = (await page.getByRole("button", { name: "Games" }).boundingBox())!;
+      expect(name.x + name.width, path).toBeLessThanOrEqual(games.x);
+
+      // The same call until it misses: each answer keeps its verdict and its way on in sight.
+      const verdict = page.getByRole("heading", { level: 2 });
+      for (;;) {
+        await expect(mine, path).toBeEnabled();
+        await mine.click();
+        await expect(verdict, path).toHaveText(/^(Right|Wrong)$/);
+        const missed = (await verdict.textContent()) === "Wrong";
+        const onward = page.getByRole("button", { name: missed ? first : "Next photo" });
+        await expect(onward, path).toBeInViewport({ ratio: 1 });
+        const said = (await verdict.boundingBox())!;
+        expect(said.x, path).toBeGreaterThanOrEqual(photo.x + photo.width);
+        expect(said.y, path).toBeGreaterThanOrEqual(0);
+        expect(said.y + said.height, path).toBeLessThanOrEqual((await onward.boundingBox())!.y);
+        if (missed) break;
+        await onward.click();
+      }
+
+      // The rest scrolls into reach, past a photo that stays where it is.
+      const main = page.locator("main");
+      await main.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      for (const way of [first, last]) {
+        const found = page
+          .getByRole("button", { name: way })
+          .or(page.getByRole("link", { name: way }));
+        await expect(found, path).toBeInViewport({ ratio: 1 });
+        const box = (await found.boundingBox())!;
+        expect(box.x, path).toBeGreaterThanOrEqual(photo.x + photo.width);
+        expect(box.x + box.width, path).toBeLessThanOrEqual(size.width);
+      }
+      expect(Math.abs((await frame.boundingBox())!.y - photo.y), path).toBeLessThan(1);
+      expect(await main.evaluate((el) => el.scrollWidth - el.clientWidth), path).toBe(0);
     }
   });
 }

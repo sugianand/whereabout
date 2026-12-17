@@ -412,7 +412,7 @@ export default function NorthOrSouth({
 
   return (
     <main
-      className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
+      className="wb-aside relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "picking"}
     >
       <h1 className="sr-only">{`Whereabout: North or south?${practice ? ", practice" : ""}, streak ${totals.streak}`}</h1>
@@ -478,7 +478,7 @@ export default function NorthOrSouth({
         <div
           role="group"
           aria-label="Which side of the equator"
-          className="grid grid-cols-2 gap-2 px-2 pb-3 md:mx-auto md:w-full md:max-w-xl md:gap-3 md:pb-6"
+          className="wb-aside-names grid grid-cols-2 gap-2 px-2 pb-3 md:mx-auto md:w-full md:max-w-xl md:gap-3 md:pb-6"
         >
           {HEMISPHERES.map((side, i) => (
             <button
@@ -514,7 +514,7 @@ export default function NorthOrSouth({
       )}
 
       {answered && record && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center p-3 md:p-6">
+        <div className="wb-aside-card pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center p-3 md:p-6">
           <HemisphereCard
             key={results.length}
             result={answered}
@@ -562,7 +562,7 @@ function HemispherePhoto({
   const ring =
     answered === null ? "border-graticule" : answered.correct ? "border-sonar" : "border-flare";
   return (
-    <div className="relative min-h-0 flex-1 px-2 pb-2 md:px-6">
+    <div className="wb-aside-photo relative min-h-0 flex-1 px-2 pb-2 md:px-6">
       <div
         className={`wb-night relative h-full w-full overflow-hidden rounded-2xl border-2 bg-graticule/40 ${ring}`}
         data-testid="hemi-photo"
@@ -775,15 +775,17 @@ function HemisphereCard({
         <ShareDay shareText={share} freeHref="/north-or-south" onward={onward} focus />
       ) : (
         <div className="mt-3 flex flex-wrap items-start gap-3">
-          <button
-            ref={nextRef}
-            type="button"
-            onClick={onNext}
-            className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
-          >
-            {over ? (friend ? "Start a fresh run" : "Start a new run") : "Next photo"}
-          </button>
-          {challenge}
+          <div className="wb-aside-next">
+            <button
+              ref={nextRef}
+              type="button"
+              onClick={onNext}
+              className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+            >
+              {over ? (friend ? "Start a fresh run" : "Start a new run") : "Next photo"}
+            </button>
+          </div>
+          {challenge && <div className="wb-aside-more contents">{challenge}</div>}
         </div>
       )}
     </section>

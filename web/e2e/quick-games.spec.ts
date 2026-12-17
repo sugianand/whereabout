@@ -74,37 +74,6 @@ test("the results screen shows each quick game's best beside its name, and Blitz
   expect(errors).toEqual([]);
 });
 
-test("the compass games' answer cards scroll inside a phone held sideways, verdict and button both in reach", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 740, height: 360 });
-  const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
-  for (const [game, button] of [
-    ["north-or-south", "hemi-south"],
-    ["east-or-west", "ew-west"],
-    ["four-corners", "fc-sw"],
-  ]) {
-    await page.goto(`./${game}`);
-    // The same call until the first miss, whose card is the tallest: the run's tally is on it.
-    const verdict = card.getByRole("heading");
-    for (;;) {
-      await expect(page.getByTestId(button)).toBeEnabled();
-      await page.getByTestId(button).click();
-      await expect(verdict).toHaveText(/^(Right|Wrong)$/);
-      if ((await verdict.textContent()) === "Wrong") break;
-      await card.getByRole("button", { name: "Next photo" }).click();
-    }
-    const box = (await card.boundingBox())!;
-    expect(box.y, game).toBeGreaterThanOrEqual(0);
-    expect(box.y + box.height, game).toBeLessThanOrEqual(361);
-    await verdict.scrollIntoViewIfNeeded();
-    await expect(verdict).toBeInViewport({ ratio: 0.9 });
-    const again = card.getByRole("button", { name: "Start a new run" });
-    await again.scrollIntoViewIfNeeded();
-    await expect(again).toBeInViewport({ ratio: 0.9 });
-  }
-});
-
 // The games that set their answer beside the photo instead are in e2e/sideways.spec.ts.
 test("the other photo games' answer cards stay inside a phone held sideways, with the way on in reach", async ({
   page,
