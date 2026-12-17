@@ -203,7 +203,7 @@ describe("WhichWay, today's run", () => {
     await waitFor(() => expect(point("north")).toBeEnabled());
     expect(photo(1)).toHaveAttribute("data-photo", order[0]);
     expect(photo(2)).toHaveAttribute("data-photo", order[1]);
-    expect(screen.getByText(/today's run \(2026-10-31\)/)).toBeInTheDocument();
+    expect(screen.getByText(/today's run \(Oct 31\)/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Free runs" })).toHaveAttribute("href", "/which-way");
     expect(screen.queryByText("Best")).toBeNull();
     fireEvent.click(point(truth(0)));

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { expect, test } from "@playwright/test";
+import { shortDay } from "../src/lib/dayWords";
 
 const PHOTO = readFileSync(resolve(process.cwd(), "e2e/fixtures/photo.png"));
 
@@ -19,7 +20,7 @@ test("today's How far apart? deals the day's pairs once, resumes after a reload,
   page.on("pageerror", (e) => errors.push(e.message));
   const today = new Date().toISOString().slice(0, 10);
   const lock = page.getByRole("button", { name: "Lock it in" });
-  const label = (n: number) => `How far apart?, today's game (${today}): pair ${n} of 5`;
+  const label = (n: number) => `How far apart?, today's game (${shortDay(today)}): pair ${n} of 5`;
 
   // The free game links to today's.
   await page.goto("./how-far");

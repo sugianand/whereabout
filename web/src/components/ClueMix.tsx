@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { isShortcut } from "@/lib/controls";
+import { shortDay } from "@/lib/dayWords";
 import {
   CLUE_CHALLENGE_PARAM,
   clueChallengeLine,
@@ -392,7 +393,7 @@ export default function ClueMix({
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
             {day
-              ? `Clue mix, today's run (${day}).`
+              ? `Clue mix, today's run (${shortDay(day)}).`
               : challenge
                 ? `A friend's challenge: ${clues(challenge.streak)} in a row to beat`
                 : "Clue mix: a new clue each photo."}

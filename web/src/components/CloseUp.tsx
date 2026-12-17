@@ -14,6 +14,7 @@ import {
 import { continentOf } from "@/lib/continents";
 import { countryName } from "@/lib/countries";
 import { isShortcut } from "@/lib/controls";
+import { shortDay } from "@/lib/dayWords";
 import {
   CLOSE_MAX,
   CLOSE_POINTS,
@@ -368,7 +369,7 @@ export default function CloseUp({
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
             {day
-              ? `Today's close-ups (${day})`
+              ? `Today's close-ups (${shortDay(day)})`
               : challenge
                 ? `A friend's challenge: ${points(challengeTotal(challenge))} to beat`
                 : "Close-up: which country is this?"}

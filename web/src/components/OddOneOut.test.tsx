@@ -153,7 +153,7 @@ describe("OddOneOut, today's run", () => {
     const first = play();
     await waitFor(() => expect(tap(1)).toBeEnabled(), { timeout: 5000 });
     expect(shownIds()).toEqual(quads[0].ids);
-    expect(screen.getByText(/today's run \(2026-10-31\)/)).toBeInTheDocument();
+    expect(screen.getByText(/today's run \(Oct 31\)/)).toBeInTheDocument();
     expect(screen.queryByText("Best")).toBeNull();
     fireEvent.click(tap(quads[0].odd + 1));
     await screen.findByRole("button", { name: "Next four" });

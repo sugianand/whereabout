@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { isShortcut } from "@/lib/controls";
+import { shortDay } from "@/lib/dayWords";
 import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import {
@@ -436,7 +437,7 @@ export default function EastOrWest({
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
             {day
-              ? `East or west?, today's run (${day}): which side of Greenwich?`
+              ? `East or west?, today's run (${shortDay(day)}): which side of Greenwich?`
               : challenge
                 ? `A friend's challenge: ${inARow(challenge.streak)} to beat.`
                 : practice && practising

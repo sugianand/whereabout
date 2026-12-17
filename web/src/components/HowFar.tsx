@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
+import { shortDay } from "@/lib/dayWords";
 import { seededShuffle } from "@/lib/game/daily";
 import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
@@ -293,7 +294,7 @@ export default function HowFar({ deck, loadRecords, random, daily = false, now }
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
             {day
-              ? `How far apart?, today's game (${day}): pair ${index + 1} of ${pairCount}`
+              ? `How far apart?, today's game (${shortDay(day)}): pair ${index + 1} of ${pairCount}`
               : challenge
                 ? `Friend's challenge, pair ${index + 1} of ${pairCount}`
                 : `How far apart? Pair ${index + 1} of ${pairCount}`}

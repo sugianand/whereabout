@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { shortDay } from "@/lib/dayWords";
 import { CLUE_DAILY_KEY, dailyClueOrder, rememberClueDay } from "@/lib/game/clueDaily";
 import {
   BEST_CLUE_MIX_KEY,
@@ -322,7 +323,7 @@ describe("today's Clue mix", () => {
     expect(TODAY.length).toBeGreaterThanOrEqual(2);
     daily();
     await waitFor(() => expect(photo()).toHaveAttribute("data-photo", TODAY[0].id));
-    expect(screen.getByText(`Clue mix, today's run (${DAY}).`)).toBeInTheDocument();
+    expect(screen.getByText(`Clue mix, today's run (${shortDay(DAY)}).`)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Free runs" })).toHaveAttribute("href", "/clue-mix");
     expect(screen.queryByText("Best")).toBeNull();
   });

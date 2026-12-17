@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { dayWords } from "@/lib/dayWords";
 import type { GameRecord } from "@/lib/game/deck";
 import { BEST_HOTTEST_KEY, BEST_SPOT_KEY, dealSpot } from "@/lib/game/spotClue";
 import { SPOT_DAILY_KEY, dailySpotOrder, loadSpotDay } from "@/lib/game/spotDaily";
@@ -235,7 +236,7 @@ describe("today's Spot the clue", () => {
     await answer(4, false);
 
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("3,500 points");
-    expect(screen.getByText(`Spot the clue · today's game · ${DAY}`)).toBeInTheDocument();
+    expect(screen.getByText(`Spot the clue · today's game · ${dayWords(DAY)}`)).toBeInTheDocument();
     expect(
       screen.getByText(/You found Atlas's most telling square on 2 of 5 photos\./),
     ).toBeInTheDocument();

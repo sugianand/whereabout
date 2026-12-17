@@ -265,7 +265,7 @@ describe("today's ToTheSea", () => {
       await screen.findByRole("heading", { level: 1, name: `${SEA_PHOTOS - 1} of 6 right` }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/How far to the sea\? · today's game · 2026-12-10/),
+      screen.getByText(/How far to the sea\? · today's game · December 10/),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Share today's game" })).toHaveFocus();
     expect(screen.getAllByTestId("sea-row")).toHaveLength(SEA_PHOTOS);

@@ -219,7 +219,7 @@ describe("LeftRight, today's run", () => {
     const first = play();
     await waitFor(() => expect(button("left")).toBeEnabled());
     expect(photo()).toHaveAttribute("data-photo", order[0]);
-    expect(screen.getByText(/today's run \(2026-11-13\)/)).toBeInTheDocument();
+    expect(screen.getByText(/today's run \(Nov 13\)/)).toBeInTheDocument();
     expect(screen.queryByText("Best")).toBeNull();
     expect(screen.getByRole("link", { name: "Free runs" })).toHaveAttribute("href", "/left-right");
     fireEvent.click(button(daySide(0)));

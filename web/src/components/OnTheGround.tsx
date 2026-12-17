@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { isShortcut } from "@/lib/controls";
+import { shortDay } from "@/lib/dayWords";
 import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import {
@@ -323,7 +324,7 @@ export default function OnTheGround({
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
             {day
-              ? `What's on the ground?, today's game (${day}).`
+              ? `What's on the ground?, today's game (${shortDay(day)}).`
               : challenge
                 ? `A friend's challenge: ${groundChallengeScore(challenge, covers)} of ${GROUND_PHOTOS} to beat.`
                 : practice

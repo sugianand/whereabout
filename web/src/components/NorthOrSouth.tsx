@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { isShortcut } from "@/lib/controls";
+import { shortDay } from "@/lib/dayWords";
 import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import { formatLat, latStripPos } from "@/lib/game/equator";
@@ -427,7 +428,7 @@ export default function NorthOrSouth({
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
             {day
-              ? `North or south?, today's run (${day}): which side of the equator?`
+              ? `North or south?, today's run (${shortDay(day)}): which side of the equator?`
               : challenge
                 ? `A friend's challenge: ${inARow(challenge.streak)} to beat.`
                 : practice && practising

@@ -259,7 +259,7 @@ describe("FourCorners, today's run", () => {
     const first = play();
     await truthOnScreen();
     expect(photoId()).toBe(order[0]);
-    expect(screen.getByText(/today's run \(2026-12-13\)/)).toBeInTheDocument();
+    expect(screen.getByText(/today's run \(Dec 13\)/)).toBeInTheDocument();
     expect(screen.queryByText("Best")).toBeNull();
     expect(screen.getByRole("link", { name: "Free runs" })).toHaveAttribute(
       "href",

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
+import { shortDay } from "../src/lib/dayWords";
 
 const PHOTO = readFileSync(resolve(process.cwd(), "e2e/fixtures/photo.png"));
 const CATALOG: { id: string; lng: number; place: string }[] = JSON.parse(
@@ -173,7 +174,7 @@ test("today's Line them up deals the day's rows once, resumes after a reload, an
   // The free game links to today's.
   await page.goto("./line-up");
   await page.getByRole("link", { name: "Today's game" }).click();
-  await expect(page.getByText(`Today's rows (${today}): west to east`)).toBeVisible();
+  await expect(page.getByText(`Today's rows (${shortDay(today)}): west to east`)).toBeVisible();
 
   // A fresh player (nothing kept) is dealt the same photos.
   await expect(lock(page)).toBeEnabled();

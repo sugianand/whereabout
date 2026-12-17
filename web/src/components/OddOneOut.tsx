@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { isShortcut } from "@/lib/controls";
+import { shortDay } from "@/lib/dayWords";
 import { FRESH_RUN, runToday, type DailyRun } from "@/lib/game/dailyRuns";
 import { recordFreeRound } from "@/lib/game/quickRecord";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
@@ -336,7 +337,7 @@ export default function OddOneOut({
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
             {day
-              ? `Odd one out, today's run (${day}): three photos share a continent. Which one doesn't?`
+              ? `Odd one out, today's run (${shortDay(day)}): three photos share a continent. Which one doesn't?`
               : challenge
                 ? `A friend's challenge: ${quads(challenge.streak)} in a row to beat`
                 : "Odd one out: three photos share a continent. Which one doesn't?"}

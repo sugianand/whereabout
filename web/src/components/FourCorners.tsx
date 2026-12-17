@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { isShortcut } from "@/lib/controls";
+import { shortDay } from "@/lib/dayWords";
 import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import {
@@ -462,7 +463,7 @@ export default function FourCorners({
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
             {day
-              ? `Four corners, today's run (${day}): which quarter of the globe?`
+              ? `Four corners, today's run (${shortDay(day)}): which quarter of the globe?`
               : challenge
                 ? `A friend's challenge: ${inARow(challenge.streak)} to beat.`
                 : practice && practising

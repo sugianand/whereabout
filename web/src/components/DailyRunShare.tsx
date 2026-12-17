@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
+import { dayWords } from "@/lib/dayWords";
 import { untilNextRun } from "@/lib/game/dailyRuns";
 import { sendShare, type ShareOutcome } from "@/lib/share";
 
@@ -120,7 +121,7 @@ export function DailyRunResult({
 }) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-6 py-16">
-      <p className="text-sm text-gold">{`${game} · today's ${unit} · ${day}`}</p>
+      <p className="text-sm text-gold">{`${game} · today's ${unit} · ${dayWords(day)}`}</p>
       <h1 className="mt-2 font-sign text-5xl font-extrabold leading-none tracking-tight">
         {headline}
       </h1>

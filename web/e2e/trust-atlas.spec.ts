@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
+import { dayWords } from "../src/lib/dayWords";
 
 const PHOTO = readFileSync(resolve(process.cwd(), "e2e/fixtures/photo.png"));
 const ATLAS: {
@@ -268,7 +269,7 @@ test("today's Trust Atlas? deals the day's ten once, resumes after a reload, and
   expect(new Set(dealt).size).toBe(10);
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("10 of 10 called right");
-  await expect(page.getByText(`Trust Atlas? · today's game · ${day}`)).toBeVisible();
+  await expect(page.getByText(`Trust Atlas? · today's game · ${dayWords(day)}`)).toBeVisible();
   await page.getByRole("button", { name: "Share today's game" }).click();
   await expect(page.getByRole("status")).toHaveText("Result copied. Paste it anywhere.");
   const sent = await page.evaluate(() => (window as unknown as { sent: string }).sent);

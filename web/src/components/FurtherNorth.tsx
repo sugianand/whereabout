@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { isShortcut } from "@/lib/controls";
+import { shortDay } from "@/lib/dayWords";
 import { seededShuffle } from "@/lib/game/daily";
 import { recordFreeRound } from "@/lib/game/quickRecord";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
@@ -352,7 +353,7 @@ export default function FurtherNorth({
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
             {day
-              ? `Further North, today's run (${day}): which photo was taken further north?`
+              ? `Further North, today's run (${shortDay(day)}): which photo was taken further north?`
               : challenge
                 ? `A friend's challenge: ${pairs(challenge.streak)} in a row to beat`
                 : "Further North: which photo was taken further north?"}

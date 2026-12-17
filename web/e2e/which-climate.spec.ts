@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
+import { shortDay } from "../src/lib/dayWords";
 
 const PHOTO = readFileSync(resolve(process.cwd(), "e2e/fixtures/photo.png"));
 const CATALOG: { id: string; climateGroup?: string }[] = JSON.parse(
@@ -91,7 +92,7 @@ test("today's Which climate? deals the day's five once, resumes after a reload, 
   // The free games link to today's game.
   await page.goto("./which-climate");
   await page.getByRole("link", { name: "Today's game" }).click();
-  await expect(page.getByText(`today's game (${today})`)).toBeVisible();
+  await expect(page.getByText(`today's game (${shortDay(today)})`)).toBeVisible();
   await expect(page.getByText("Best", { exact: true })).toHaveCount(0);
   const { width, height } = page.viewportSize()!;
   // The day's header still leaves the photo room and every climate in reach.

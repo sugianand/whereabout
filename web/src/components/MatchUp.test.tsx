@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { dayWords } from "@/lib/dayWords";
 import type { GameRecord } from "@/lib/game/deck";
 import { encodeMatchChallenge } from "@/lib/game/matchChallenge";
 import { MATCH_DAILY_KEY, dailyMatchBoards, loadMatchDay } from "@/lib/game/matchDaily";
@@ -285,7 +286,7 @@ describe("today's Match up", () => {
     fireEvent.click(screen.getByRole("button", { name: "See your score" }));
 
     expect(await screen.findByRole("heading", { name: "8 of 10 pairs" })).toBeInTheDocument();
-    expect(screen.getByText(`Match up · today's game · ${DAY}`)).toBeInTheDocument();
+    expect(screen.getByText(`Match up · today's game · ${dayWords(DAY)}`)).toBeInTheDocument();
     expect(
       screen.getByText(`Atlas paired ${atlasRight} of 10 from its own pins. ${versus(8)}`, {
         exact: false,

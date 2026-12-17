@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
+import { shortDay } from "../src/lib/dayWords";
 
 const PHOTO = readFileSync(resolve(process.cwd(), "e2e/fixtures/photo.png"));
 const ATLAS: { guesses: Record<string, { lat: number; lng: number }> } = JSON.parse(
@@ -52,7 +53,7 @@ test("today's Which fooled Atlas? deals the day's pairs once, resumes after a re
   await page.goto("./fooled-atlas");
   await page.getByRole("link", { name: "Today's run" }).click();
   await expect(page).toHaveURL(/\/fooled-atlas\/daily\/?$/);
-  await expect(page.getByText(`today's run (${today})`)).toBeVisible();
+  await expect(page.getByText(`today's run (${shortDay(today)})`)).toBeVisible();
   await expect(page.getByText("Best", { exact: true })).toHaveCount(0);
   const { width, height } = page.viewportSize()!;
 

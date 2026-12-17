@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { isShortcut } from "@/lib/controls";
+import { shortDay } from "@/lib/dayWords";
 import {
   CLIMATE_CHALLENGE_PARAM,
   climateChallengeLine,
@@ -323,7 +324,7 @@ export default function WhichClimate({
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
             {day
-              ? `Which climate?, today's game (${day}).`
+              ? `Which climate?, today's game (${shortDay(day)}).`
               : challenge
                 ? `A friend's challenge: ${climateChallengeScore(challenge, groups)} of ${CLIMATE_PHOTOS} to beat.`
                 : practice

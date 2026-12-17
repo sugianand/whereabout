@@ -13,6 +13,7 @@ import {
 } from "react";
 
 import { isShortcut } from "@/lib/controls";
+import { shortDay } from "@/lib/dayWords";
 import { runToday } from "@/lib/game/dailyRuns";
 import {
   LINE_CHALLENGE_PARAM,
@@ -398,7 +399,7 @@ export default function LineUp({ deck, daily = false, now, loadRecords, random }
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
             {day
-              ? `Today's rows (${day}): west to east`
+              ? `Today's rows (${shortDay(day)}): west to east`
               : challenge
                 ? `A friend's challenge: ${inPlaceCount(lineChallengeTotal(challenge))} to beat`
                 : "Line them up: west to east"}

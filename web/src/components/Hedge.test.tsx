@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { dayWords } from "@/lib/dayWords";
 import type { GameRecord } from "@/lib/game/deck";
 import {
   BEST_HEDGE_KEY,
@@ -264,7 +265,7 @@ describe("today's Hedge your bets", () => {
     for (let n = 2; n < HEDGE_PHOTOS; n++) await allIn(n, true);
 
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("4,000 points");
-    expect(screen.getByText(`Hedge your bets · today's game · ${DAY}`)).toBeInTheDocument();
+    expect(screen.getByText(`Hedge your bets · today's game · ${dayWords(DAY)}`)).toBeInTheDocument();
     // Atlas bets 6/2/1/1 on every photo here, France its six: 890 a photo.
     expect(
       screen.getByText(

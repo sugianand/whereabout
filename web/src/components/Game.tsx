@@ -13,6 +13,7 @@ import {
 } from "react";
 
 import { dealMissing, findPool, missingFrom } from "@/lib/album";
+import { dayWords } from "@/lib/dayWords";
 import { ApiBackend, LocalBackend } from "@/lib/game/backends";
 import {
   BLITZ_SECONDS,
@@ -98,12 +99,7 @@ export function modeTitle(mode: GameMode): string {
     return isTimedChallenge(mode.challenge) ? "A friend's Blitz challenge" : "A friend's challenge";
   if (mode.kind === "blitz") return "Blitz";
   if (mode.kind === "rematch") return "Rematch Atlas";
-  const label = new Date(`${mode.day}T12:00:00Z`).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-  return `Daily Five, ${label}`;
+  return `Daily Five, ${dayWords(mode.day)}`;
 }
 
 type GameProps = {

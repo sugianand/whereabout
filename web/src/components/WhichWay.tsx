@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { isShortcut } from "@/lib/controls";
+import { shortDay } from "@/lib/dayWords";
 import { seededShuffle } from "@/lib/game/daily";
 import type { DailyRun } from "@/lib/game/dailyRuns";
 import { runToday } from "@/lib/game/dailyRuns";
@@ -402,7 +403,7 @@ export default function WhichWay({
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
             {day
-              ? `Which way?, today's run (${day}): set off from photo 1 toward photo 2`
+              ? `Which way?, today's run (${shortDay(day)}): set off from photo 1 toward photo 2`
               : challenge
                 ? `A friend's challenge: ${stops(challenge.streak)} in a row to beat`
                 : "Which way?: set off from photo 1 toward photo 2"}

@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { shortDay } from "../src/lib/dayWords";
 import { hemisphereOf, type Hemisphere } from "../src/lib/game/hemisphere";
 
 const PHOTO = readFileSync(resolve(process.cwd(), "e2e/fixtures/photo.png"));
@@ -117,7 +118,7 @@ test("today's North or south? deals the day once, keeps each call through a relo
 
   await page.goto("./north-or-south");
   await page.getByRole("link", { name: "Today's run" }).click();
-  await expect(page.getByText(`North or south?, today's run (${today})`)).toBeVisible();
+  await expect(page.getByText(`North or south?, today's run (${shortDay(today)})`)).toBeVisible();
   await expect(page.getByText("Best")).toHaveCount(0);
 
   // One right call, then a reload picks up at the next photo with the streak kept.

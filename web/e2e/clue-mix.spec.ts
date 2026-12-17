@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 import { continentOf } from "../src/lib/continents";
+import { shortDay } from "../src/lib/dayWords";
 import { TODAY_GAMES } from "../src/lib/game/today";
 
 const PHOTO = readFileSync(resolve(process.cwd(), "e2e/fixtures/photo.png"));
@@ -179,7 +180,7 @@ test("today's Clue mix deals the day's steps once, resumes after a reload, and s
   // The free runs link to today's run.
   await page.goto("./clue-mix");
   await page.getByRole("link", { name: "Today's run" }).click();
-  await expect(page.getByText(`Clue mix, today's run (${today}).`)).toBeVisible();
+  await expect(page.getByText(`Clue mix, today's run (${shortDay(today)}).`)).toBeVisible();
   await expect(page.getByText("Best", { exact: true })).toHaveCount(0);
   const { width, height } = page.viewportSize()!;
 

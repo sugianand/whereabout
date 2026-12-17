@@ -177,7 +177,7 @@ describe("FooledAtlas, today's run", () => {
     await waitFor(() => expect(pickButton(1)).toBeEnabled());
     expect(screen.getByTestId("fooled-photo-1")).toHaveAttribute("data-photo", order[0]);
     expect(screen.getByTestId("fooled-photo-2")).toHaveAttribute("data-photo", order[1]);
-    expect(screen.getByText(/today's run \(2026-11-26\)/)).toBeInTheDocument();
+    expect(screen.getByText(/today's run \(Nov 26\)/)).toBeInTheDocument();
     expect(screen.queryByText("Best")).toBeNull();
     expect(screen.getByRole("link", { name: "Free runs" })).toHaveAttribute(
       "href",

@@ -167,7 +167,7 @@ describe("FurtherNorth, today's run", () => {
     await waitFor(() => expect(pickButton(1)).toBeEnabled());
     expect(screen.getByTestId("north-photo-1")).toHaveAttribute("data-photo", order[0]);
     expect(screen.getByTestId("north-photo-2")).toHaveAttribute("data-photo", order[1]);
-    expect(screen.getByText(/today's run \(2026-10-31\)/)).toBeInTheDocument();
+    expect(screen.getByText(/today's run \(Oct 31\)/)).toBeInTheDocument();
     expect(screen.queryByText("Best")).toBeNull();
     fireEvent.click(pickButton(north(0)));
     await screen.findByRole("button", { name: "Next pair" });

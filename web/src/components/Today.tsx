@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { dayWords, shortDay } from "@/lib/dayWords";
 import { formatPoints } from "@/lib/geo";
 import {
   compassBrokeWords,
@@ -175,7 +176,7 @@ function CompassWeek({ week, today }: { week: readonly CompassWeekDay[]; today: 
       )}
       <ol aria-labelledby="compass-week" className="mt-2 grid grid-cols-7 gap-1 sm:gap-1.5">
         {week.map((d) => {
-          const name = d.day === today ? "Today" : dayName(d.day, { weekday: "long" });
+          const name = d.day === today ? "Today" : dayWords(d.day, { weekday: "long" });
           const style = d.call
             ? WEEK_STYLE[d.call]
             : d.done > 0
@@ -192,7 +193,7 @@ function CompassWeek({ week, today }: { week: readonly CompassWeekDay[]; today: 
                 d.day === today ? "ring-2 ring-flare" : ""
               }`}
             >
-              <span>{dayName(d.day, { weekday: "short" })}</span>
+              <span>{dayWords(d.day, { weekday: "short" })}</span>
               <span className="tabular mt-0.5">{weekMark(d)}</span>
             </li>
           );
@@ -200,7 +201,7 @@ function CompassWeek({ week, today }: { week: readonly CompassWeekDay[]; today: 
       </ol>
       {broke && (
         <p className="mt-2 text-sm text-chalk-dim" data-testid="compass-week-broke">
-          {`${dayName(broke.day, { weekday: "long" })}${
+          {`${dayWords(broke.day, { weekday: "long" })}${
             broke.done === 0 ? " went unplayed and" : `, with ${broke.done} of 3 finished,`
           } ${compassBrokeWords(broke)}.`}
         </p>
@@ -365,10 +366,6 @@ function AtlasDayCard({ games }: { games: readonly TodayGame[] }) {
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
-function dayName(day: string, opts: Intl.DateTimeFormatOptions): string {
-  return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { ...opts, timeZone: "UTC" });
-}
-
 function streakLine(streak: FullDayStreak, left: number, total: number): string {
   if (streak.days === 0) return `Finish all ${total} in one day to start a run of full days.`;
   const run = `${fullDaysWords(streak)} in a row.`;
@@ -380,7 +377,7 @@ function streakLine(streak: FullDayStreak, left: number, total: number): string 
 function DayCell({ tally, today, first }: { tally: DayTally; today: boolean; first: boolean }) {
   const { done, of: total } = tally;
   const full = done >= total;
-  const name = today ? "Today" : dayName(tally.day, { month: "long", day: "numeric" });
+  const name = today ? "Today" : dayWords(tally.day);
   const month = first || tally.day.endsWith("-01");
   const style = full
     ? "border-gold bg-gold font-semibold text-ocean-deep"
@@ -398,7 +395,7 @@ function DayCell({ tally, today, first }: { tally: DayTally; today: boolean; fir
       }`}
     >
       <span>
-        {dayName(tally.day, month ? { month: "short", day: "numeric" } : { day: "numeric" })}
+        {month ? shortDay(tally.day) : dayWords(tally.day, { day: "numeric" })}
       </span>
       <span className="tabular mt-0.5">{full ? "All" : done > 0 ? done : ""}</span>
     </li>
@@ -507,7 +504,9 @@ export default function Today({
         <GamesMenu screen="today" streakHref="/streak" />
       </div>
       <h1 className="mt-8 font-sign text-6xl font-extrabold leading-none tracking-tight">Today</h1>
-      <p className="mt-2 min-h-7 text-sm text-gold">{view?.day}</p>
+      <p className="mt-2 min-h-7 text-sm text-gold">
+        {view && dayWords(view.day, { weekday: "long", month: "long", day: "numeric" })}
+      </p>
       <p className="mt-1 text-lg text-chalk-dim" role="status" data-testid="today-standing">
         {view
           ? done === total

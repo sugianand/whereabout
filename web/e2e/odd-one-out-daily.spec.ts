@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 import { continentOf } from "../src/lib/continents";
+import { shortDay } from "../src/lib/dayWords";
 
 const PHOTO = readFileSync(resolve(process.cwd(), "e2e/fixtures/photo.png"));
 const CATALOG: { id: string; country: string }[] = JSON.parse(
@@ -44,7 +45,7 @@ test("today's Odd one out deals the day's quads once, resumes after a reload, an
   // The free runs link to today's run.
   await page.goto("./odd-one-out");
   await page.getByRole("link", { name: "Today's run" }).click();
-  await expect(page.getByText(`today's run (${today})`)).toBeVisible();
+  await expect(page.getByText(`today's run (${shortDay(today)})`)).toBeVisible();
   const { width, height } = page.viewportSize()!;
 
   // Everyone on one day gets the same quad: a fresh player (nothing kept) is dealt the same.

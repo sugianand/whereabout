@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
+import { shortDay } from "../src/lib/dayWords";
 
 const PHOTO = readFileSync(resolve(process.cwd(), "e2e/fixtures/photo.png"));
 const CATALOG: { id: string; country: string; place: string }[] = JSON.parse(
@@ -145,7 +146,7 @@ test("today's Close-up deals the day's photos once, keeps a wrong name through a
   // The free game links to today's.
   await page.goto("./close-up");
   await page.getByRole("link", { name: "Today's game" }).click();
-  await expect(page.getByText(`Today's close-ups (${today})`)).toBeVisible();
+  await expect(page.getByText(`Today's close-ups (${shortDay(today)})`)).toBeVisible();
   await expect(page.locator("header dl")).not.toContainText("Best");
 
   // A fresh player (nothing kept) is dealt the same photo and names.

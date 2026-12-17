@@ -1,5 +1,6 @@
 "use client";
 
+import { dayWords, shortDay } from "@/lib/dayWords";
 import { ARCHIVE_DAYS, archiveDays, type DailyScores } from "@/lib/game/dailyArchive";
 import { formatPoints } from "@/lib/geo";
 
@@ -7,10 +8,6 @@ import { formatPoints } from "@/lib/geo";
 export function compactPoints(points: number): string {
   if (points < 1000) return String(points);
   return `${(Math.floor(points / 100) / 10).toFixed(1).replace(/\.0$/, "")}k`;
-}
-
-function dayLabel(day: string, opts: Intl.DateTimeFormatOptions): string {
-  return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { ...opts, timeZone: "UTC" });
 }
 
 /**
@@ -53,11 +50,11 @@ export default function DailyArchive({
           const shown = isToday
             ? "Today"
             : month
-              ? dayLabel(day, { month: "short", day: "numeric" })
-              : dayLabel(day, { day: "numeric" });
+              ? shortDay(day)
+              : dayWords(day, { day: "numeric" });
           // The name starts with the words on the cell, in order, so a voice command that reads
           // them out ("Today, play") reaches it; a bare day number gets its month in front.
-          const name = isToday || month ? shown : dayLabel(day, { month: "long", day: "numeric" });
+          const name = isToday || month ? shown : dayWords(day);
           const short = score === undefined ? "" : compactPoints(score);
           const label =
             score === undefined

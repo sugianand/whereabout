@@ -130,7 +130,7 @@ describe("Today", () => {
   it("lists every game, with no switch, on a new day nothing has been played on", async () => {
     localStorage.setItem("whereabout:today-list", "left");
     render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
-    await screen.findByText("2026-11-03");
+    await screen.findByText("Tuesday, November 3");
     const list = screen.getByRole("list", { name: "Today's games" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(7);
     expect(screen.queryByRole("group", { name: "Games to list" })).toBeNull();
@@ -208,7 +208,7 @@ describe("Today", () => {
       vi.advanceTimersByTime(30_000);
     });
     expect(screen.getByTestId("today-further-north")).toHaveAttribute("data-status", "new");
-    expect(screen.getByText("2026-11-04")).toBeVisible();
+    expect(screen.getByText("Wednesday, November 4")).toBeVisible();
   });
 
   it("reads the day again when the page comes back into view", async () => {

@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { isShortcut } from "@/lib/controls";
+import { shortDay } from "@/lib/dayWords";
 import type { DrivingSide } from "@/lib/drivingSides";
 import { runToday } from "@/lib/game/dailyRuns";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
@@ -355,7 +356,7 @@ export default function LeftRight({
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
             {day
-              ? `Left or right?, today's run (${day}): which side do they drive on here?`
+              ? `Left or right?, today's run (${shortDay(day)}): which side do they drive on here?`
               : challenge
                 ? `A friend's challenge: ${photos(challenge.streak)} in a row to beat`
                 : "Left or right? Which side of the road do they drive on here?"}

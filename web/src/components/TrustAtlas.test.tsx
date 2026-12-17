@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { dayWords } from "@/lib/dayWords";
 import type { GameRecord } from "@/lib/game/deck";
 import { BEST_TRUST_KEY, TRUST_PHOTOS, dealTrust } from "@/lib/game/trustAtlas";
 import { TRUST_DAILY_KEY, dailyTrustOrder, loadTrustDay } from "@/lib/game/trustDaily";
@@ -216,7 +217,7 @@ describe("today's Trust Atlas?", () => {
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
       "8 of 10 called right",
     );
-    expect(screen.getByText(`Trust Atlas? · today's game · ${DAY}`)).toBeInTheDocument();
+    expect(screen.getByText(`Trust Atlas? · today's game · ${dayWords(DAY)}`)).toBeInTheDocument();
     // Every photo here is in France, and Atlas's own sureness calls every one of them right.
     const right = TODAY.filter(atlasRight).length;
     expect(

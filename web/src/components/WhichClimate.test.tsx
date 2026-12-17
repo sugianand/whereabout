@@ -211,7 +211,7 @@ describe("WhichClimate, today's game", () => {
     expect(order).toHaveLength(5);
     const first = play();
     await waitFor(() => expect(button("Arid")).toBeEnabled());
-    expect(screen.getByText(/today's game \(2026-11-13\)/)).toBeInTheDocument();
+    expect(screen.getByText(/today's game \(Nov 13\)/)).toBeInTheDocument();
     expect(screen.queryByText("Best")).toBeNull();
     expect(screen.getByRole("link", { name: "Free games" })).toHaveAttribute(
       "href",

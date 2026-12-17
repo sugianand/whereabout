@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { isShortcut } from "@/lib/controls";
+import { shortDay } from "@/lib/dayWords";
 import { seededShuffle } from "@/lib/game/daily";
 import { fetchRecords, type Deck, type GameRecord } from "@/lib/game/deck";
 import {
@@ -357,7 +358,7 @@ export default function FooledAtlas({
           </Link>
           <p className="mt-1 text-sm text-chalk-dim">
             {day
-              ? `Which fooled Atlas?, today's run (${day}): pick the photo Atlas placed further from home.`
+              ? `Which fooled Atlas?, today's run (${shortDay(day)}): pick the photo Atlas placed further from home.`
               : challenge
                 ? `A friend's challenge: ${pairs(challenge.streak)} in a row to beat`
                 : "Which fooled Atlas? Pick the photo Atlas placed further from home."}

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { expect, test } from "@playwright/test";
+import { shortDay } from "../src/lib/dayWords";
 
 const PHOTO = readFileSync(resolve(process.cwd(), "e2e/fixtures/photo.png"));
 
@@ -21,7 +22,7 @@ test("today's Further North deals the day's pairs once, resumes after a reload, 
   // The free runs link to today's run.
   await page.goto("./further-north");
   await page.getByRole("link", { name: "Today's run" }).click();
-  await expect(page.getByText(`today's run (${today})`)).toBeVisible();
+  await expect(page.getByText(`today's run (${shortDay(today)})`)).toBeVisible();
   const { width, height } = page.viewportSize()!;
 
   // Everyone on one day gets the same pairs: a fresh player (nothing kept) is dealt the same.

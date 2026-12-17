@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 import { continentOf } from "../src/lib/continents";
+import { dayWords } from "../src/lib/dayWords";
 
 const PHOTO = readFileSync(resolve(process.cwd(), "e2e/fixtures/photo.png"));
 const CATALOG: { id: string; country: string; place: string }[] = JSON.parse(
@@ -242,7 +243,7 @@ test("today's Match up deals the day once, keeps each board through a reload, an
   expect(new Set(dealt.flat()).size).toBe(15);
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("11 of 15 pairs");
-  await expect(page.getByText(`Match up · today's game · ${day}`)).toBeVisible();
+  await expect(page.getByText(`Match up · today's game · ${dayWords(day)}`)).toBeVisible();
   const summary = page.getByText(/^Atlas paired \d+ of 15 from its own pins\./);
   const atlas = (await summary.textContent())!.match(/paired (\d+) of/)![1]!;
   const rows = page.getByTestId("match-day-board");

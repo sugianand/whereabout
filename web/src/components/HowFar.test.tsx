@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { shortDay } from "@/lib/dayWords";
 import { seededShuffle } from "@/lib/game/daily";
 import type { GameRecord } from "@/lib/game/deck";
 import { encodeFarChallenge, type FarChallenge } from "@/lib/game/farChallenge";
@@ -165,7 +166,7 @@ describe("HowFar, today's game", () => {
   it("deals the day's pairs and keeps each answer, apart from the free games' best", async () => {
     openDay();
     await waitFor(() => expect(lockButton()).toBeEnabled());
-    expect(screen.getByText(`How far apart?, today's game (${DAY}): pair 1 of 5`)).toBeVisible();
+    expect(screen.getByText(`How far apart?, today's game (${shortDay(DAY)}): pair 1 of 5`)).toBeVisible();
     expect(screen.getByRole("link", { name: "Free games" })).toHaveAttribute("href", "/how-far");
     expect(screen.queryByText("Best")).toBeNull();
     expect(screen.getByTestId("how-far-photo-1")).toHaveAttribute("data-photo", pairs[0][0]);
@@ -182,7 +183,7 @@ describe("HowFar, today's game", () => {
     rememberFarDay(DAY, { results });
     openDay();
     await waitFor(() => expect(lockButton()).toBeEnabled());
-    expect(screen.getByText(`How far apart?, today's game (${DAY}): pair 3 of 5`)).toBeVisible();
+    expect(screen.getByText(`How far apart?, today's game (${shortDay(DAY)}): pair 3 of 5`)).toBeVisible();
     expect(screen.getByTestId("how-far-photo-1")).toHaveAttribute("data-photo", pairs[2][0]);
     expect(screen.getByText("Score").nextElementSibling).toHaveTextContent(
       formatPoints(results[0].you.points + results[1].you.points),

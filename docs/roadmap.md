@@ -1739,6 +1739,9 @@ accounts.
 - [x] Web: Match them up on a phone held sideways shows its photos and place names without a scroll
   between them, Lock in beside the fifth photo, and its verdict beside the answers (`wb-match`; e2e
   at three sizes)
+- [x] Web: a day is written in words ("December 17") on Today, in the daily games' headers and on
+  their results, where it was a raw `2026-12-17`; shared text keeps the sortable date
+  (`lib/dayWords.ts`; unit tests in three time zones)
 
 ## Beyond
 
