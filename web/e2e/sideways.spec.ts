@@ -685,3 +685,72 @@ for (const size of [
     }
   });
 }
+
+// Odd one out has the same four photos, but runs to the first miss: its last card adds the run's
+// tally and a second way on.
+for (const size of [
+  { width: 568, height: 320 },
+  { width: 740, height: 360 },
+  { width: 844, height: 390 },
+]) {
+  test(`at ${size.width}×${size.height} Odd one out sets the answer, and the run's end, beside four tall photos`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    for (const [path, first, last] of [
+      ["odd-one-out", "Start a new run", "Challenge a friend"],
+      ["odd-one-out/daily", "Share today's run", "Play a free run"],
+    ]) {
+      await page.goto(`./${path}`);
+      const main = page.locator("main");
+      const verdict = page.getByRole("heading", { level: 2 });
+      const tiles = [1, 2, 3, 4].map((n) => page.getByTestId(`odd-photo-${n}`));
+      const tap = (n: number) =>
+        page.getByRole("button", { name: `Photo ${n} is the odd one out` });
+      // One quad answered right, then a miss.
+      for (const miss of [false, true]) {
+        await expect(tap(1), path).toBeEnabled();
+        const edges: number[] = [];
+        const continents: string[] = [];
+        for (const tile of tiles) {
+          await expect(tile, path).toBeInViewport({ ratio: 1 });
+          const box = (await tile.boundingBox())!;
+          expect(box.height, path).toBeGreaterThanOrEqual(145);
+          expect(box.width, path).toBeGreaterThanOrEqual(140);
+          edges.push(box.x + box.width);
+          continents.push(continentOf(CLUES.get((await tile.getAttribute("data-photo"))!)!.country)!);
+        }
+        const edge = Math.max(...edges);
+        for (const el of [
+          page.getByText(/three photos share a continent/),
+          ...(await page.locator("header :is(a, button, dl)").all()),
+        ]) {
+          await expect(el, path).toBeInViewport({ ratio: 1 });
+          const box = (await el.boundingBox())!;
+          expect(box.x, path).toBeGreaterThanOrEqual(edge);
+          expect(box.x + box.width, path).toBeLessThanOrEqual(size.width);
+        }
+
+        const odd = continents.findIndex((c) => continents.filter((d) => d === c).length === 1) + 1;
+        await tap(miss ? (odd % 4) + 1 : odd).click();
+        await expect(verdict, path).toHaveText(miss ? "Wrong" : "Right");
+        const onward = page.getByRole("button", { name: miss ? first : "Next four" });
+        await expect(onward, path).toBeInViewport({ ratio: 1 });
+        const said = (await verdict.boundingBox())!;
+        expect(said.x, path).toBeGreaterThanOrEqual(edge);
+        expect(said.y, path).toBeGreaterThanOrEqual(0);
+        expect(said.y + said.height, path).toBeLessThanOrEqual((await onward.boundingBox())!.y);
+
+        // The rest of the answer scrolls into reach, past photos that stay where they are.
+        await main.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+        for (const tile of tiles) await expect(tile, path).toBeInViewport({ ratio: 1 });
+        expect(await main.evaluate((el) => el.scrollWidth - el.clientWidth), path).toBe(0);
+        if (!miss) await onward.click();
+      }
+      const rest = page
+        .getByRole("button", { name: last })
+        .or(page.getByRole("link", { name: last }));
+      await expect(rest, path).toBeInViewport({ ratio: 1 });
+    }
+  });
+}

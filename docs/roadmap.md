@@ -1734,7 +1734,8 @@ accounts.
 - [x] Web: Find the country and Next door on a phone held sideways set their question, then the
   answer, beside four photos two by two, which were strips 80px tall that the answer's card then
   covered (`wb-aside-four`; e2e at three sizes)
-- [ ] Web: Odd one out on a phone held sideways does the same, its run's end keeping a way on in sight
+- [x] Web: Odd one out on a phone held sideways does the same, its run's end keeping a way on in sight
+  (e2e at three sizes)
 - [ ] Web: Match them up on a phone held sideways shows its photos and place names without a scroll
   between them
 

@@ -321,7 +321,7 @@ export default function OddOneOut({
 
   return (
     <main
-      className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
+      className="wb-aside wb-aside-four relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "picking"}
     >
       <h1 className="sr-only">{`Whereabout: Odd one out, streak ${streak}`}</h1>
@@ -366,7 +366,7 @@ export default function OddOneOut({
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-2 px-2 pb-2 md:gap-3 md:px-6 md:pb-6">
+      <div className="wb-aside-photo grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-2 px-2 pb-2 md:gap-3 md:px-6 md:pb-6">
         {SLOTS.map((i) => (
           <PhotoTile
             key={i}
@@ -397,7 +397,7 @@ export default function OddOneOut({
       {answered && (
         // On phones the card takes its own place under the grid, which shrinks to make room, so
         // every photo's continent and place stay readable; wider screens lay it over the photos.
-        <div className="z-30 flex shrink-0 justify-center px-2 pb-2 md:pointer-events-none md:absolute md:inset-x-0 md:bottom-0 md:p-6">
+        <div className="wb-aside-card z-30 flex shrink-0 justify-center px-2 pb-2 md:pointer-events-none md:absolute md:inset-x-0 md:bottom-0 md:p-6">
           <OddCard
             key={answered.quad.ids.join()}
             quad={answered.quad}
@@ -614,15 +614,21 @@ function OddCard({
         />
       ) : (
         <div className="mt-3 flex flex-wrap items-start gap-x-3 gap-y-2">
-          <button
-            ref={nextRef}
-            type="button"
-            onClick={onNext}
-            className="shrink-0 rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
-          >
-            {over ? (challenge ? "Play a fresh run" : "Start a new run") : "Next four"}
-          </button>
-          {over && <ChallengeButton run={run} answering={challenge} />}
+          <div className="wb-aside-next">
+            <button
+              ref={nextRef}
+              type="button"
+              onClick={onNext}
+              className="shrink-0 rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+            >
+              {over ? (challenge ? "Play a fresh run" : "Start a new run") : "Next four"}
+            </button>
+          </div>
+          {over && (
+            <div className="wb-aside-more contents">
+              <ChallengeButton run={run} answering={challenge} />
+            </div>
+          )}
         </div>
       )}
     </section>
