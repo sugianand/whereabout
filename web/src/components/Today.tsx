@@ -43,6 +43,7 @@ import { gamesLeft, loadTodayList, saveTodayList, type TodayList } from "@/lib/g
 
 import { ShareDay } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
+import ListSwitch from "./ListSwitch";
 
 /** How often the page rereads the clock, for the countdown and a new day's deal. */
 const TICK_MS = 30_000;
@@ -97,43 +98,6 @@ function GameCard({ info, game }: { info: TodayGameInfo; game?: TodayGame }) {
         )}
       </Link>
     </li>
-  );
-}
-
-/** Every game of the day, or only the ones still to play, each with how many that is. */
-function ListSwitch({
-  list,
-  total,
-  left,
-  onChange,
-}: {
-  list: TodayList;
-  total: number;
-  left: number;
-  onChange: (list: TodayList) => void;
-}) {
-  const choices: readonly [TodayList, string][] = [
-    ["all", `All ${total}`],
-    ["left", `Still to play: ${left}`],
-  ];
-  return (
-    <div role="group" aria-label="Games to list" className="mt-6 flex flex-wrap gap-2">
-      {choices.map(([value, label]) => (
-        <button
-          key={value}
-          type="button"
-          aria-pressed={list === value}
-          onClick={() => onChange(value)}
-          className={`tabular min-h-11 rounded-full border px-4 font-semibold transition ${
-            list === value
-              ? "border-chalk bg-chalk text-ocean-deep"
-              : "border-chalk/30 text-chalk-dim hover:border-chalk/60 hover:text-chalk"
-          }`}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -521,9 +485,12 @@ export default function Today({
 
       {narrows && (
         <ListSwitch
-          list={list}
-          total={total}
-          left={total - done}
+          label="Games to list"
+          choices={[
+            ["all", `All ${total}`],
+            ["left", `Still to play: ${total - done}`],
+          ]}
+          chosen={list}
           onChange={(next) => {
             setList(next);
             saveTodayList(next);

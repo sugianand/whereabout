@@ -40,6 +40,10 @@ import { loadTour } from "@/lib/tour";
 import { useUnits } from "@/lib/useUnits";
 
 import GamesMenu from "./GamesMenu";
+import ListSwitch from "./ListSwitch";
+
+/** Which stamps the page lists: every one, or only those collected or still to collect. */
+type StampList = "all" | "earned" | "left";
 
 const systemNow = () => new Date();
 
@@ -132,6 +136,7 @@ export default function Stamps({
 }) {
   const units = useUnits();
   const [view, setView] = useState<{ stamps: Stamp[]; fresh: StampId[] } | null>(null);
+  const [list, setList] = useState<StampList>("all");
 
   useEffect(() => {
     // Storage only exists in the browser, so the stamps are read once the page is mounted.
@@ -174,6 +179,13 @@ export default function Stamps({
 
   const earned = view?.stamps.filter((s) => s.earned).length ?? 0;
   const next = view ? nextStamp(view.stamps) : null;
+  const total = view?.stamps.length ?? 0;
+  // With none collected, or every one, there is nothing to narrow the page to.
+  const narrows = earned > 0 && earned < total;
+  const listed =
+    view && narrows && list !== "all"
+      ? view.stamps.filter((s) => s.earned === (list === "earned"))
+      : view?.stamps;
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
@@ -201,9 +213,23 @@ export default function Stamps({
         </p>
       )}
 
+      {narrows && (
+        <ListSwitch
+          label="Stamps to list"
+          choices={[
+            ["all", `All ${total}`],
+            ["earned", `Collected: ${earned}`],
+            ["left", `Still to collect: ${total - earned}`],
+          ]}
+          chosen={list}
+          onChange={setList}
+        />
+      )}
+
       {view &&
+        listed &&
         STAMP_GROUPS.map((group) => {
-          const stamps = view.stamps.filter((s) => s.group === group.id);
+          const stamps = listed.filter((s) => s.group === group.id);
           if (stamps.length === 0) return null;
           return (
             <section key={group.id} aria-labelledby={`stamps-${group.id}`} className="mt-8">

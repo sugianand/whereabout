@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 const PHOTO = readFileSync(resolve(process.cwd(), "e2e/fixtures/photo.png"));
@@ -272,6 +273,23 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
     const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(scroll).toBeLessThanOrEqual(width);
   }
+
+  // The page narrows to the stamps collected, whose four then fit in a few screens, and the
+  // buttons that narrow it stay thumb-sized.
+  const cards = page.locator('[data-testid^="stamp-"][data-earned]');
+  const all = await cards.count();
+  const narrow = page.getByRole("group", { name: "Stamps to list" });
+  for (const button of await narrow.getByRole("button").all()) {
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await narrow.getByRole("button", { name: "Collected: 4" }).click();
+  await expect(cards).toHaveCount(4);
+  await expect(oceania).toBeVisible();
+  const axe = await new AxeBuilder({ page }).include("[aria-label='Stamps to list']").analyze();
+  expect(axe.violations).toEqual([]);
+  await narrow.getByRole("button", { name: `Still to collect: ${all - 4}` }).click();
+  await expect(cards).toHaveCount(all - 4);
+  await expect(oceania).toHaveCount(0);
 
   // Kept: back again, the stamps are still there and no longer new, even with the map forgotten.
   await page.evaluate(() => localStorage.removeItem("whereabout:played"));

@@ -1745,6 +1745,12 @@ accounts.
 - [x] Web: Trust Atlas? and Hedge your bets share the other quick games' header on an upright phone:
   the score sat in mid-screen on a line of its own, taking up to 80px off the photo (e2e at 320px and
   360px)
+- [x] Web: Stamps, 25 phone screens long with over a hundred stamps, can be narrowed to the ones
+  collected or still to collect, as Today's list can (`ListSwitch`; component tests; e2e to 320px)
+- [ ] Web: How Atlas guesses opens with a list of its sections, each a tap away on its long page
+- [ ] Web: the page at a wrong address has the Games button, like every other page
+- [ ] Web: Stamps names the three stamps closest to being collected, not only the next one
+- [ ] Web: a continent's blank card in the album keeps its arrow on the line with its words
 
 ## Beyond
 

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { BEST_TIGHT_KEY, settleBet } from "@/lib/game/bullseye";
@@ -86,6 +86,35 @@ describe("Stamps", () => {
       "Next up: First win, 1 round won to go.",
     );
     expect(localStorage.getItem(STAMPS_KEY)).toBeNull();
+    // Nothing collected, so nothing to narrow the page to.
+    expect(screen.queryByRole("group", { name: "Stamps to list" })).toBeNull();
+  });
+
+  it("narrows to the stamps collected, or to those still to collect, with only their groups", async () => {
+    localStorage.setItem(
+      PLAYED_KEY,
+      JSON.stringify([pin("p1", "AU", 900), pin("p2", "NZ", 900), pin("p3", "PF", 900)]),
+    );
+    const { container } = render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
+    const shown = () => container.querySelectorAll('[data-testid^="stamp-"][data-earned]').length;
+    const collected = await screen.findByRole("button", { name: "Collected: 1" });
+    expect(screen.getByRole("button", { name: "All 83" })).toHaveAttribute("aria-pressed", "true");
+    expect(shown()).toBe(83);
+
+    fireEvent.click(collected);
+    expect(collected).toHaveAttribute("aria-pressed", "true");
+    expect(shown()).toBe(1);
+    expect(screen.getByTestId("stamp-cleared-oceania")).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      "Continents cleared",
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Still to collect: 82" }));
+    expect(shown()).toBe(82);
+    expect(screen.queryByTestId("stamp-cleared-oceania")).toBeNull();
+    expect(screen.getByTestId("stamp-cleared-europe")).toBeInTheDocument();
+    // The standing is of every stamp, whatever is listed.
+    expect(screen.getByTestId("stamps-standing")).toHaveTextContent("1 of 83 collected.");
   });
 
   it("collects what the browser's records show, marks it new once, and keeps it", async () => {
