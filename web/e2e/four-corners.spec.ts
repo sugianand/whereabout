@@ -123,8 +123,10 @@ test("today's Four corners deals the day once, keeps each call through a reload,
 
   // One right call, then a reload picks up at the next photo with the streak kept.
   const card = page.getByRole("region").filter({ has: page.getByRole("heading") });
+  // The photo has no id until the run is dealt, which cornerOnScreen waits for.
+  const call = await cornerOnScreen(page);
   const first = await page.getByTestId("fc-photo").getAttribute("data-photo");
-  await page.getByTestId(`fc-${await cornerOnScreen(page)}`).click();
+  await page.getByTestId(`fc-${call}`).click();
   await expect(card.getByRole("heading")).toHaveText("Right");
   await page.reload();
   await expect(page.getByText("Streak").locator("xpath=following-sibling::dd")).toHaveText("1");
