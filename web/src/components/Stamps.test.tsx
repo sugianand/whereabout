@@ -42,6 +42,7 @@ import { rememberGroundDay } from "@/lib/game/groundDaily";
 import { BEST_LEFT_RIGHT_KEY } from "@/lib/game/leftRight";
 import { rememberNameDay } from "@/lib/game/nameDaily";
 import { QUICK_RECORD_KEY } from "@/lib/game/quickRecord";
+import { rememberNorthDay } from "@/lib/game/northDaily";
 import { rememberOddDay } from "@/lib/game/oddDaily";
 import { PLAYED_KEY } from "@/lib/playedMap";
 import { RECORD_KEY } from "@/lib/playerRecord";
@@ -70,6 +71,12 @@ const pin = (id: string, country: string, km: number) => ({
   day: "2026-11-09",
 });
 
+/** The stamps named as next up, each as its words and where it leads. */
+const nextUp = () =>
+  within(screen.getByRole("list", { name: "Next up" }))
+    .getAllByRole("link")
+    .map((a) => [a.lastElementChild!.textContent, a.getAttribute("href")]);
+
 beforeEach(() => localStorage.clear());
 
 describe("Stamps", () => {
@@ -82,9 +89,7 @@ describe("Stamps", () => {
       "0 of 3 countries",
     );
     // Nothing started: the first stamp with progress is the one named next.
-    expect(screen.getByTestId("stamps-next")).toHaveTextContent(
-      "Next up: First win, 1 round won to go.",
-    );
+    expect(nextUp()).toEqual([["First win 1 round won to go", "#stamp-first-win"]]);
     expect(localStorage.getItem(STAMPS_KEY)).toBeNull();
     // Nothing collected, so nothing to narrow the page to.
     expect(screen.queryByRole("group", { name: "Stamps to list" })).toBeNull();
@@ -106,8 +111,16 @@ describe("Stamps", () => {
     expect(shown()).toBe(1);
     expect(screen.getByTestId("stamp-cleared-oceania")).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      "Next up",
       "Continents cleared",
     ]);
+
+    // A stamp named as next up isn't collected, so going to its card lists every stamp again.
+    const first = within(screen.getByRole("list", { name: "Next up" })).getAllByRole("link")[0]!;
+    expect(document.querySelector(first.getAttribute("href")!)).toBeNull();
+    fireEvent.click(first);
+    expect(shown()).toBe(83);
+    expect(document.querySelector(first.getAttribute("href")!)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Still to collect: 82" }));
     expect(shown()).toBe(82);
@@ -115,6 +128,28 @@ describe("Stamps", () => {
     expect(screen.getByTestId("stamp-cleared-europe")).toBeInTheDocument();
     // The standing is of every stamp, whatever is listed.
     expect(screen.getByTestId("stamps-standing")).toHaveTextContent("1 of 83 collected.");
+  });
+
+  it("names the three stamps closest to being collected, each a link to its card", async () => {
+    localStorage.setItem(
+      PLAYED_KEY,
+      JSON.stringify([pin("p1", "AU", 900), pin("p2", "NZ", 900), pin("p3", "FR", 900)]),
+    );
+    rememberNorthDay("2026-11-10", { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" });
+    render(<Stamps countries={COUNTRIES} deckIds={IDS} now={now} />);
+    await screen.findByTestId("stamps-next");
+    const next = nextUp();
+    expect(next).toHaveLength(3);
+    // Two countries of three, then one of two.
+    expect(next.slice(0, 2)).toEqual([
+      ["Oceania cleared 1 country to go", "#stamp-cleared-oceania"],
+      ["Europe cleared 1 country to go", "#stamp-cleared-europe"],
+    ]);
+    for (const [, href] of next) {
+      const card = document.querySelector<HTMLElement>(href!)!;
+      expect(card).toHaveAttribute("data-earned", "false");
+      expect(within(card).getByRole("progressbar")).toBeInTheDocument();
+    }
   });
 
   it("collects what the browser's records show, marks it new once, and keeps it", async () => {
@@ -156,9 +191,8 @@ describe("Stamps", () => {
     expect(screen.getByTestId("stamp-cleared-europe")).toHaveTextContent(
       "Still to play: United Kingdom",
     );
-    expect(screen.getByTestId("stamps-next")).toHaveTextContent(
-      "Next up: Europe cleared, 1 country to go.",
-    );
+    // Of those still to collect, only Europe is started.
+    expect(nextUp()).toEqual([["Europe cleared 1 country to go", "#stamp-cleared-europe"]]);
     unmount();
 
     // The map forgotten, the stamp stays, no longer new.

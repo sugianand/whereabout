@@ -242,9 +242,7 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
       // And Four corners from 2026-12-14 on: a run ended at its first photo, a north-western one
       // called north-east, which Atlas called right, so no Beat Atlas stamp.
       keep("whereabout:four-corners-daily", {
-        calls: [
-          { id: "c0", picked: "ne", lat: 40.7, lng: -74, atlas: { lat: 41, lng: -70 } },
-        ],
+        calls: [{ id: "c0", picked: "ne", lat: 40.7, lng: -74, atlas: { lat: 41, lng: -70 } }],
         dealt: 40,
       });
     },
@@ -265,7 +263,8 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
   await expect(page.getByTestId("stamp-full-day")).toHaveAttribute("data-earned", "true");
   await expect(page.getByTestId("stamp-full-week-progress")).toHaveText("1 of 7 days");
   await expect(page.getByTestId("stamp-bullseye")).toContainText("Closest pin so far: 120 km");
-  await expect(page.getByTestId("stamps-next")).toContainText("Next up:");
+  const next = page.getByRole("list", { name: "Next up" }).getByRole("link");
+  await expect(next).toHaveCount(3);
 
   // Down to a 320px phone, nothing runs off the side.
   for (const width of [page.viewportSize()!.width, 320]) {
@@ -287,6 +286,18 @@ test("stamps come from what the browser keeps, are marked new once, and fit a 32
   await expect(oceania).toBeVisible();
   const axe = await new AxeBuilder({ page }).include("[aria-label='Stamps to list']").analyze();
   expect(axe.violations).toEqual([]);
+
+  // Each stamp named as next up leads down the long page to its card, though it isn't collected.
+  const nextAxe = await new AxeBuilder({ page }).include("[data-testid='stamps-next']").analyze();
+  expect(nextAxe.violations).toEqual([]);
+  for (const link of await next.all()) {
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  const target = (await next.last().getAttribute("href"))!;
+  await next.last().click();
+  await expect(cards).toHaveCount(all);
+  await expect(page.locator(target)).toBeInViewport({ ratio: 1 });
+
   await narrow.getByRole("button", { name: `Still to collect: ${all - 4}` }).click();
   await expect(cards).toHaveCount(all - 4);
   await expect(oceania).toHaveCount(0);

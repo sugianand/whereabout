@@ -1751,7 +1751,8 @@ accounts.
   (component test; e2e to 320px)
 - [x] Web: the page at a wrong address has the Games button, like every other page (component test;
   e2e to 320px)
-- [ ] Web: Stamps names the three stamps closest to being collected, not only the next one
+- [x] Web: Stamps names the three stamps closest to being collected, not only the next one, each a tap
+  from its card on the long page (`nextStamps`; unit and component tests; e2e to 320px)
 - [ ] Web: a continent's blank card in the album keeps its arrow on the line with its words
 
 ## Beyond

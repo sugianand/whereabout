@@ -30,7 +30,7 @@ import {
   loadFourCornersSources,
   loadSpotSources,
   loadTrustSources,
-  nextStamp,
+  nextStamps,
   readStamps,
   toGo,
   type Stamp,
@@ -44,6 +44,9 @@ import ListSwitch from "./ListSwitch";
 
 /** Which stamps the page lists: every one, or only those collected or still to collect. */
 type StampList = "all" | "earned" | "left";
+
+/** How many of the stamps closest to being collected are named at the top. */
+const NEXT_UP = 3;
 
 const systemNow = () => new Date();
 
@@ -60,9 +63,10 @@ function StampCard({ stamp, fresh }: { stamp: Stamp; fresh: boolean }) {
   const words = stamp.earned ? null : progressWords(stamp);
   return (
     <li
+      id={`stamp-${stamp.id}`}
       data-testid={`stamp-${stamp.id}`}
       data-earned={stamp.earned}
-      className={`flex min-w-0 gap-3 rounded-2xl border p-4 ${
+      className={`flex min-w-0 scroll-mt-6 gap-3 rounded-2xl border p-4 target:outline-2 target:outline-offset-2 target:outline-sonar ${
         stamp.earned ? "border-gold/60 bg-gold/5" : "border-graticule"
       }`}
     >
@@ -178,7 +182,7 @@ export default function Stamps({
   }, [countries, deckIds, album, tourRoute, now, units]);
 
   const earned = view?.stamps.filter((s) => s.earned).length ?? 0;
-  const next = view ? nextStamp(view.stamps) : null;
+  const next = view ? nextStamps(view.stamps, NEXT_UP) : [];
   const total = view?.stamps.length ?? 0;
   // With none collected, or every one, there is nothing to narrow the page to.
   const narrows = earned > 0 && earned < total;
@@ -206,11 +210,36 @@ export default function Stamps({
           </span>
         )}
       </p>
-      {next?.progress && (
-        <p className="mt-1 text-chalk-dim" data-testid="stamps-next">
-          Next up: <span className="font-semibold text-chalk">{next.name}</span>,{" "}
-          {toGo(next.progress)}.
-        </p>
+      {next.length > 0 && (
+        <div className="mt-4" data-testid="stamps-next">
+          <h2 id="stamps-next-heading" className="text-sm font-semibold text-gold">
+            Next up
+          </h2>
+          <ul aria-labelledby="stamps-next-heading" className="mt-2 grid gap-2 sm:grid-cols-3">
+            {next.map((s) => (
+              <li key={s.id} className="min-w-0">
+                {/* Down to the stamp's card, which the collected list leaves out. */}
+                <a
+                  href={`#stamp-${s.id}`}
+                  onClick={() => {
+                    if (list === "earned") setList("all");
+                  }}
+                  className="flex h-full min-h-11 items-center gap-3 rounded-xl border border-graticule px-3 py-2 transition hover:border-chalk/50"
+                >
+                  <span aria-hidden="true" className="text-2xl">
+                    {s.icon}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-semibold">{s.name}</span>{" "}
+                    <span className="tabular block text-sm text-chalk-dim">
+                      {toGo(s.progress!)}
+                    </span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {narrows && (

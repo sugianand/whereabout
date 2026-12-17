@@ -138,7 +138,7 @@ import {
   HEMI_STAMP_CALLS,
   loadKeptStamps,
   longestFullRun,
-  nextStamp,
+  nextStamps,
   parseKeptStamps,
   readStamps,
   toGo,
@@ -550,7 +550,7 @@ describe("clue stamps", () => {
     expect(level.earned).toBe(false);
     expect(level.note).toBe("You and Atlas are level. Read on to pull ahead.");
     // With no progress, it is never the stamp named next.
-    expect(nextStamp([behind])).toBeNull();
+    expect(nextStamps([behind], 1)).toEqual([]);
   });
 
   it("are known ids that the store keeps", () => {
@@ -2696,17 +2696,44 @@ describe("kept stamps", () => {
   });
 });
 
-describe("nextStamp", () => {
-  it("picks the unearned stamp closest to done, skipping all-or-nothing stamps", () => {
+describe("nextStamps", () => {
+  it("lists the unearned stamps closest to done first, skipping all-or-nothing stamps", () => {
     const stamps = readStamps(sources({ played: [played("AU"), played("NZ"), played("DE")] }));
-    const next = nextStamp(stamps);
-    expect(next?.id).toBe("cleared-oceania");
-    expect(toGo(next!.progress!)).toBe("1 country to go");
+    const next = nextStamps(stamps, 2);
+    // Two of three countries, then two of today's nine games (`tallies`).
+    expect(next.map((s) => s.id)).toEqual(["cleared-oceania", "full-day"]);
+    expect(toGo(next[0]!.progress!)).toBe("1 country to go");
+    expect(nextStamps(stamps, 1).map((s) => s.id)).toEqual(["cleared-oceania"]);
   });
 
-  it("is null once every stamp with progress is earned", () => {
+  it("leaves out stamps not started, however many are asked for", () => {
+    const stamps = readStamps(sources({ played: [played("AU")] }));
+    const next = nextStamps(stamps, stamps.length);
+    expect(next[0]?.id).toBe("cleared-oceania");
+    expect(next.every((s) => s.progress!.have > 0)).toBe(true);
+  });
+
+  it("keeps the stamps' own order on a tie", () => {
+    const at = (id: string, have: number, need: number) =>
+      ({
+        ...readStamps(sources())[0]!,
+        id,
+        earned: false,
+        progress: { have, need, unit: ["day", "days"] },
+      }) as Stamp;
+    const next = nextStamps([at("a", 1, 4), at("b", 1, 2), at("c", 2, 4), at("d", 3, 4)], 3);
+    expect(next.map((s) => s.id)).toEqual(["d", "b", "c"]);
+  });
+
+  it("with nothing started, is the first stamp with progress alone", () => {
+    const none = archiveDays(TODAY).map((day) => ({ day, done: 0, of: 9 }));
+    const stamps = readStamps(sources({ tallies: none }));
+    expect(nextStamps(stamps, 3).map((s) => s.id)).toEqual(["first-win"]);
+  });
+
+  it("is empty once every stamp with progress is earned", () => {
     const stamps = readStamps(sources()).map((s) => ({ ...s, earned: true }));
-    expect(nextStamp(stamps)).toBeNull();
+    expect(nextStamps(stamps, 3)).toEqual([]);
   });
 });
 

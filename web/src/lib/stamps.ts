@@ -2476,21 +2476,16 @@ export function collectStamps(
 }
 
 /**
- * The unearned stamp closest to done, by share of its progress, ties to the earlier stamp; null
- * when every stamp with progress is earned.
+ * The unearned stamps closest to done, by share of their progress, ties in the stamps' own order:
+ * at most `limit`. Only stamps already started are listed, unless none is, when it is the first
+ * one alone. Empty once every stamp with progress is earned.
  */
-export function nextStamp(stamps: readonly Stamp[]): Stamp | null {
-  let best: Stamp | null = null;
-  let share = -1;
-  for (const s of stamps) {
-    if (s.earned || !s.progress || s.progress.need <= 0) continue;
-    const at = s.progress.have / s.progress.need;
-    if (at > share) {
-      best = s;
-      share = at;
-    }
-  }
-  return best;
+export function nextStamps(stamps: readonly Stamp[], limit: number): Stamp[] {
+  const open = stamps.filter((s) => !s.earned && s.progress && s.progress.need > 0);
+  const started = open.filter((s) => s.progress!.have > 0);
+  if (started.length === 0) return open.slice(0, Math.min(1, limit));
+  const share = (s: Stamp) => s.progress!.have / s.progress!.need;
+  return started.sort((a, b) => share(b) - share(a)).slice(0, limit);
 }
 
 /** Minimal storage surface, so tests can pass a fake (including one that throws). */
