@@ -348,7 +348,7 @@ export default function FindCountry({
 
   return (
     <main
-      className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
+      className="wb-aside wb-aside-four relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "picking"}
     >
       <h1 className="sr-only">{`Whereabout: Find the country${daily ? ", today" : ""}, ${right} found`}</h1>
@@ -405,7 +405,7 @@ export default function FindCountry({
       </header>
 
       <p
-        className="px-4 pb-2 text-center font-sign text-2xl font-extrabold leading-tight md:px-6 md:text-3xl"
+        className="wb-aside-ask px-4 pb-2 text-center font-sign text-2xl font-extrabold leading-tight md:px-6 md:text-3xl"
         data-testid="find-target"
         data-country={round?.country}
       >
@@ -421,7 +421,7 @@ export default function FindCountry({
       <div
         role="group"
         aria-label={target ? `Photos: which was taken in ${target}?` : "Photos"}
-        className="grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-2 px-2 pb-2 md:gap-3 md:px-6 md:pb-6"
+        className="wb-aside-photo grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-2 px-2 pb-2 md:gap-3 md:px-6 md:pb-6"
       >
         {(round?.ids ?? []).map((id, i) => (
           <FindPhoto
@@ -448,7 +448,7 @@ export default function FindCountry({
       )}
 
       {answered && result && round && loaded && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center p-3 md:p-6">
+        <div className="wb-aside-card pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center p-3 md:p-6">
           <FindCard
             key={answered.index}
             result={result}
@@ -654,14 +654,16 @@ function FindCard({
           {`: ${findFriendWords(friend)}.`}
         </p>
       )}
-      <button
-        ref={nextRef}
-        type="button"
-        onClick={onNext}
-        className="mt-3 rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
-      >
-        {last ? "See how you did" : "Next round"}
-      </button>
+      <div className="wb-aside-next mt-3">
+        <button
+          ref={nextRef}
+          type="button"
+          onClick={onNext}
+          className="rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+        >
+          {last ? "See how you did" : "Next round"}
+        </button>
+      </div>
     </section>
   );
 }

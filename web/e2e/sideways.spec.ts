@@ -624,3 +624,64 @@ for (const size of [
     }
   });
 }
+
+// Four photos to choose from, two by two: under the score and the question each was a strip 80px
+// tall, and the answer's card then covered two of them.
+for (const size of [
+  { width: 568, height: 320 },
+  { width: 740, height: 360 },
+  { width: 844, height: 390 },
+]) {
+  test(`at ${size.width}×${size.height} Find the country and Next door set the question, then the answer, beside four tall photos`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    for (const [path, ask, atlas] of [
+      ["find-country", "find-target", "find-atlas"],
+      ["next-door", "next-door-ask", "next-door-atlas"],
+    ] as const) {
+      await page.goto(`./${path}`);
+      const pick = page.getByRole("button", { name: "Photo 2", exact: true });
+      await expect(pick, path).toBeEnabled();
+      await expect(page.locator("[data-photo]"), path).toHaveCount(4);
+      const photos = await page.locator("[data-photo]").all();
+      const edges: number[] = [];
+      for (const photo of photos) {
+        await expect(photo, path).toBeInViewport({ ratio: 1 });
+        const box = (await photo.boundingBox())!;
+        expect(box.height, path).toBeGreaterThanOrEqual(145);
+        expect(box.width, path).toBeGreaterThanOrEqual(140);
+        edges.push(box.x + box.width);
+      }
+      const edge = Math.max(...edges);
+      await expect(page.getByTestId(ask), path).toBeInViewport({ ratio: 1 });
+      // The question and the header's buttons and score all fit the column.
+      for (const el of [
+        page.getByTestId(ask),
+        ...(await page.locator("header :is(a, button, dl)").all()),
+      ]) {
+        const box = (await el.boundingBox())!;
+        expect(box.x, path).toBeGreaterThanOrEqual(edge);
+        expect(box.x + box.width, path).toBeLessThanOrEqual(size.width);
+      }
+
+      await pick.click();
+      const next = page.getByRole("button", { name: "Next round" });
+      await expect(next, path).toBeInViewport({ ratio: 1 });
+      const onward = (await next.boundingBox())!;
+      const verdict = (await page.getByRole("heading", { level: 2 }).boundingBox())!;
+      expect(verdict.x, path).toBeGreaterThanOrEqual(edge);
+      expect(verdict.y, path).toBeGreaterThanOrEqual(0);
+      expect(verdict.y + verdict.height, path).toBeLessThanOrEqual(onward.y);
+      // The rest of the answer scrolls into reach above Next, past photos that stay where they are.
+      await page.locator("main").evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      const said = (await page.getByTestId(atlas).boundingBox())!;
+      expect(said.y, path).toBeGreaterThanOrEqual(0);
+      expect(said.y + said.height, path).toBeLessThanOrEqual((await next.boundingBox())!.y);
+      for (const photo of photos) await expect(photo, path).toBeInViewport({ ratio: 1 });
+
+      await next.click();
+      await expect(page.getByTestId(ask), path).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
