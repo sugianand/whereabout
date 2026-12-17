@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import GamesMenu from "@/components/GamesMenu";
+
 export const metadata: Metadata = {
   title: "Off the map — Whereabout",
   description: "There is no page at this address. Play a game of Whereabout instead.",
@@ -23,9 +25,12 @@ const PLACES = [
 export default function NotFound() {
   return (
     <main className="mx-auto w-full max-w-xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
-      <Link href="/" className="font-sign text-3xl font-extrabold tracking-tight">
-        Whereabout
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link href="/" className="font-sign text-3xl font-extrabold tracking-tight">
+          Whereabout
+        </Link>
+        <GamesMenu screen="not-found" streakHref="/streak" />
+      </div>
       <h1 className="mt-8 font-sign text-6xl font-extrabold leading-none tracking-tight">
         Off the map
       </h1>

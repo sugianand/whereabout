@@ -34,7 +34,21 @@ for (const path of ["./north-or-sou", "./no/such/page/"]) {
     expect(hrefs).toHaveLength(3);
     for (const href of hrefs) expect((await page.request.get(href)).status(), href).toBe(200);
 
+    // The Games button opens the same sheet as everywhere else. No card in it is this page, and
+    // its links are from the root too.
+    const games = page.getByRole("button", { name: "Games" });
+    await expect(games).toBeInViewport({ ratio: 1 });
+    await games.click();
+    const sheet = page.getByRole("dialog", { name: "Ways to play" });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.locator("[aria-current]")).toHaveCount(0);
+    await sheet.getByRole("link", { name: /^World Tour/ }).click();
+    await expect(page).toHaveURL(/\/whereabout\/tour\/?$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("World Tour");
+
+    await page.goto(path);
     await page.getByRole("link", { name: "Play five rounds" }).click();
+    await expect(page).toHaveURL(/\/whereabout\/$/);
     await expect(page.getByRole("button", { name: "Games" })).toBeVisible();
     expect(errors).toEqual([]);
   });

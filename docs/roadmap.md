@@ -1749,7 +1749,8 @@ accounts.
   collected or still to collect, as Today's list can (`ListSwitch`; component tests; e2e to 320px)
 - [x] Web: How Atlas guesses opens with a list of its sections, each a tap away on its long page
   (component test; e2e to 320px)
-- [ ] Web: the page at a wrong address has the Games button, like every other page
+- [x] Web: the page at a wrong address has the Games button, like every other page (component test;
+  e2e to 320px)
 - [ ] Web: Stamps names the three stamps closest to being collected, not only the next one
 - [ ] Web: a continent's blank card in the album keeps its arrow on the line with its words
 

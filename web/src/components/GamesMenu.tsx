@@ -11,7 +11,17 @@ import ThemeSwitch from "./ThemeSwitch";
 import TodayLink from "./TodayLink";
 
 /** The screens with the Games button that aren't a game of their own. */
-const PAGES = ["today", "stamps", "map", "album", "tour", "you", "atlas", "pass-and-play"] as const;
+const PAGES = [
+  "today",
+  "stamps",
+  "map",
+  "album",
+  "tour",
+  "you",
+  "atlas",
+  "pass-and-play",
+  "not-found",
+] as const;
 type Page = (typeof PAGES)[number];
 
 /** A screen the Games menu can be opened from: a five-round game, a quick mode, or a page. */
