@@ -73,6 +73,51 @@ const gateStrong = gateStrength(
   GATE_REASONS.map((g) => g.key),
 );
 
+/** The sections after the three steps, in page order. Some need a run's data to be there at all. */
+const SECTIONS = {
+  "where-it-looks": { title: "Where Atlas looks", shown: true },
+  results: { title: "How often it gets it right", shown: true },
+  sureness: { title: "How sure it is", shown: surenessTotal > 0 },
+  struggles: { title: "Where Atlas struggles", shown: scored.length > 0 },
+  best: { title: "Its best guesses", shown: scored.length > 0 },
+  worst: { title: "And its worst", shown: scored.length > 0 },
+  "choosing-photos": { title: "Choosing the photos", shown: true },
+  caveats: { title: "Read these numbers carefully", shown: true },
+};
+type SectionId = keyof typeof SECTIONS;
+
+function SectionHeading({ id }: { id: SectionId }) {
+  return (
+    <h2 id={id} className="mt-16 scroll-mt-6 font-sign text-4xl font-bold">
+      {SECTIONS[id].title}
+    </h2>
+  );
+}
+
+/** The page's sections, each a tap away: on a phone it runs to some 17 screens. */
+function OnThisPage() {
+  const ids = (Object.keys(SECTIONS) as SectionId[]).filter((id) => SECTIONS[id].shown);
+  return (
+    <nav aria-labelledby="on-this-page" className="mt-8">
+      <p id="on-this-page" className="text-sm text-chalk-dim">
+        On this page
+      </p>
+      <ul className="mt-2 flex flex-wrap gap-2">
+        {ids.map((id) => (
+          <li key={id}>
+            <a
+              href={`#${id}`}
+              className="flex min-h-11 items-center rounded-full border border-chalk/30 px-4 font-semibold text-chalk-dim transition hover:border-chalk/60 hover:text-chalk"
+            >
+              {SECTIONS[id].title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 const pct = (x: number | null | undefined) =>
   x === null || x === undefined ? "–" : `${(x * 100).toFixed(1)}%`;
 const km = (x: number) => `${Math.round(x).toLocaleString("en-US")} km`;
@@ -179,6 +224,8 @@ export default function AtlasPage() {
         narrows the whole planet down to one city in three steps.
       </p>
 
+      <OnThisPage />
+
       <ol className="mt-12 space-y-10">
         <li className="grid grid-cols-[2.5rem_1fr] gap-x-4">
           <span className="font-sign text-4xl font-bold text-sonar">1</span>
@@ -246,7 +293,7 @@ export default function AtlasPage() {
         </div>
       )}
 
-      <h2 className="mt-16 font-sign text-4xl font-bold">Where Atlas looks</h2>
+      <SectionHeading id="where-it-looks" />
       <p className="mt-4 text-chalk-dim">
         CLIP only ever sees a square from the middle of each photo. To find out which parts of that
         square Atlas relies on, it is split into a {saliency?.grid ?? 7}×{saliency?.grid ?? 7} grid
@@ -270,7 +317,7 @@ export default function AtlasPage() {
         </p>
       )}
 
-      <h2 className="mt-16 font-sign text-4xl font-bold">How often it gets it right</h2>
+      <SectionHeading id="results" />
       {systems.length > 0 ? (
         <>
           <p className="mt-4 text-chalk-dim">
@@ -310,10 +357,8 @@ export default function AtlasPage() {
       )}
 
       {surenessTotal > 0 && (
-        <section aria-labelledby="sureness-heading">
-          <h2 id="sureness-heading" className="mt-16 font-sign text-4xl font-bold">
-            How sure it is
-          </h2>
+        <section aria-labelledby="sureness">
+          <SectionHeading id="sureness" />
           <p className="mt-4 text-chalk-dim">
             Every reveal says how sure Atlas was of the country. Here is what those numbers have
             been worth on the {surenessTotal} photos in the game: of all the photos where Atlas was
@@ -361,7 +406,7 @@ export default function AtlasPage() {
 
       {scored.length > 0 && (
         <>
-          <h2 className="mt-16 font-sign text-4xl font-bold">Where Atlas struggles</h2>
+          <SectionHeading id="struggles" />
           <p className="mt-4 text-chalk-dim">
             Atlas&apos;s median error on the game&apos;s {scored.length} photos, split by the
             continent each photo was really taken on. Some continents have only a handful of photos,
@@ -377,10 +422,10 @@ export default function AtlasPage() {
           )}
           <ContinentChart rows={continents} />
 
-          <h2 className="mt-16 font-sign text-4xl font-bold">Its best guesses</h2>
+          <SectionHeading id="best" />
           <GuessGallery rows={best} label="Atlas's closest guesses" />
 
-          <h2 className="mt-16 font-sign text-4xl font-bold">And its worst</h2>
+          <SectionHeading id="worst" />
           <p className="mt-4 text-chalk-dim">
             These are the clearest view of what a zero-shot model gets wrong, and the first thing a
             trained Atlas has to fix.
@@ -389,7 +434,7 @@ export default function AtlasPage() {
         </>
       )}
 
-      <h2 className="mt-16 font-sign text-4xl font-bold">Choosing the photos</h2>
+      <SectionHeading id="choosing-photos" />
       <p className="mt-4 text-chalk-dim">
         A good round needs an outdoor photo of a place, with no faces and no sign that simply names
         the town. To grow the game past hand-picked photos, CLIP screens each candidate first: it
@@ -484,7 +529,7 @@ export default function AtlasPage() {
         </ul>
       )}
 
-      <h2 className="mt-16 font-sign text-4xl font-bold">Read these numbers carefully</h2>
+      <SectionHeading id="caveats" />
       <ul className="mt-4 list-disc space-y-3 pl-5 text-chalk-dim">
         <li>The test set is small, so the ranges are wide.</li>
         <li>

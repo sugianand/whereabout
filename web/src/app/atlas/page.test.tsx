@@ -35,6 +35,16 @@ describe("How Atlas guesses", () => {
     expect(steps.slice(0, 3)).toEqual(["Read the photo", "Pick a country", "Pick a city"]);
   });
 
+  it("lists every section after the steps, in order, each linked to its heading", () => {
+    const { container } = render(<AtlasPage />);
+    const links = within(screen.getByRole("navigation", { name: "On this page" })).getAllByRole(
+      "link",
+    );
+    const headings = screen.getAllByRole("heading", { level: 2 }).slice(3);
+    expect(links.map((a) => a.textContent)).toEqual(headings.map((h) => h.textContent));
+    expect(links.map((a) => container.querySelector(a.getAttribute("href")!))).toEqual(headings);
+  });
+
   it("shows the results of the run that made the guesses, or says they are coming", () => {
     render(<AtlasPage />);
     const systems = atlas.evaluation?.systems ?? [];
