@@ -1727,8 +1727,9 @@ accounts.
 - [x] Web: the compass games (North or south?, East or west?, Four corners) on a phone held sideways
   do the same. Their runs end on a card with two or three ways on: the first stays in sight, the
   rest follow it in the scroll (`wb-aside-more`; e2e at three sizes)
-- [ ] Web: the same for Left or right? and Clue mix, whose photo is 59 to 132px tall over its buttons
-  on a 568×320 phone
+- [x] Web: Left or right? on a phone held sideways does the same, and its tilted photo can be swiped
+  across the buttons without scrolling them (e2e at three sizes)
+- [ ] Web: the same for Clue mix, whose photo is 59px tall over its buttons on a 568×320 phone
 
 ## Beyond
 

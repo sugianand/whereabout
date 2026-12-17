@@ -84,7 +84,6 @@ test("the other photo games' answer cards stay inside a phone held sideways, wit
     ["find-country", "1"],
     ["fooled-atlas", "1"],
     ["further-north", "1"],
-    ["left-right", "ArrowLeft"],
     ["next-door", "1"],
     ["same-country", "s"],
   ]) {

@@ -594,6 +594,8 @@ body {
     top: 0;
     height: 100dvh;
     padding: 0;
+    /* Left or right?'s photo tilts as it is swiped, whose corners would make the column scroll. */
+    overflow-y: clip;
   }
 
   .wb-aside > header {

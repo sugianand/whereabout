@@ -340,7 +340,7 @@ export default function LeftRight({
 
   return (
     <main
-      className="relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
+      className="wb-aside relative flex h-dvh w-full flex-col overflow-hidden bg-ocean-deep"
       data-phase={answered ? "revealed" : "picking"}
     >
       <h1 className="sr-only">{`Whereabout: Left or right?, streak ${streak}`}</h1>
@@ -394,7 +394,11 @@ export default function LeftRight({
       />
 
       {!answered && (
-        <div className="grid grid-cols-2 gap-2 px-2 pb-3 md:mx-auto md:w-full md:max-w-xl md:gap-3 md:pb-6">
+        <div
+          role="group"
+          aria-label="Which side of the road"
+          className="wb-aside-names grid grid-cols-2 gap-2 px-2 pb-3 md:mx-auto md:w-full md:max-w-xl md:gap-3 md:pb-6"
+        >
           <SideButton side="left" ready={ready} onPick={choose} />
           <SideButton side="right" ready={ready} onPick={choose} />
         </div>
@@ -413,7 +417,7 @@ export default function LeftRight({
       )}
 
       {answered && record && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center p-3 md:p-6">
+        <div className="wb-aside-card pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center p-3 md:p-6">
           <SideCard
             key={answered.index}
             headline={answered.verdict.correct ? "Correct" : "Wrong"}
@@ -570,7 +574,7 @@ function SwipePhoto({
   const ring = correct === null ? "border-graticule" : correct ? "border-sonar" : "border-flare";
 
   return (
-    <div className="relative min-h-0 flex-1 px-2 pb-2 md:px-6">
+    <div className="wb-aside-photo relative min-h-0 flex-1 px-2 pb-2 md:px-6">
       <div
         className={`wb-night relative h-full w-full touch-pan-y select-none overflow-hidden rounded-2xl border-2 bg-graticule/40 ${ring} ${dx === 0 ? "transition-transform duration-200" : ""} ${ready ? "cursor-grab active:cursor-grabbing" : ""}`}
         data-testid="side-photo"
@@ -695,16 +699,20 @@ function SideCard({
         <ShareDay shareText={share} freeHref="/left-right" focus />
       ) : (
         <div className="mt-3 flex flex-wrap items-start gap-x-3 gap-y-2">
-          <button
-            ref={nextRef}
-            type="button"
-            onClick={onNext}
-            className="shrink-0 rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
-          >
-            {nextLabel}
-          </button>
+          <div className="wb-aside-next">
+            <button
+              ref={nextRef}
+              type="button"
+              onClick={onNext}
+              className="shrink-0 rounded-full bg-gold px-6 py-3 font-semibold text-ocean-deep transition hover:brightness-110"
+            >
+              {nextLabel}
+            </button>
+          </div>
           {challengeRun && (
-            <ChallengeButton run={challengeRun.run} answering={challengeRun.answering} />
+            <div className="wb-aside-more contents">
+              <ChallengeButton run={challengeRun.run} answering={challengeRun.answering} />
+            </div>
           )}
         </div>
       )}

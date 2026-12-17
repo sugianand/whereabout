@@ -444,13 +444,15 @@ for (const size of [
   });
 }
 
-// The compass games are runs to the first miss, whose card is the tallest: it adds the run's tally
+// These games are runs to the first miss, whose card is the tallest: it adds the run's tally
 // and has two or three ways on, where every other card has only Next photo.
-const COMPASS_GAMES = [
+const RUN_GAMES = [
   ["north-or-south", "hemi-photo", "hemi-south", "Start a new run", "Challenge a friend"],
   ["east-or-west", "ew-photo", "ew-west", "Start a new run", "Challenge a friend"],
   ["four-corners", "fc-photo", "fc-sw", "Start a new run", "Challenge a friend"],
   ["four-corners/daily", "fc-photo", "fc-sw", "Share today's run", "Play a free run"],
+  ["left-right", "side-photo", "side-left", "Start a new run", "Challenge a friend"],
+  ["left-right/daily", "side-photo", "side-left", "Share today's run", "Play a free run"],
 ] as const;
 
 for (const size of [
@@ -458,12 +460,12 @@ for (const size of [
   { width: 740, height: 360 },
   { width: 844, height: 390 },
 ]) {
-  test(`at ${size.width}×${size.height} the compass games set their calls, then the answer and every way on, beside a full-height photo`, async ({
+  test(`at ${size.width}×${size.height} the games played to the first miss set their calls, then the answer and every way on, beside a full-height photo`, async ({
     page,
   }) => {
     test.setTimeout(120_000);
     await page.setViewportSize(size);
-    for (const [path, photoId, call, first, last] of COMPASS_GAMES) {
+    for (const [path, photoId, call, first, last] of RUN_GAMES) {
       await page.goto(`./${path}`);
       const mine = page.getByTestId(call);
       await expect(mine, path).toBeEnabled();
@@ -484,7 +486,7 @@ for (const size of [
       for (;;) {
         await expect(mine, path).toBeEnabled();
         await mine.click();
-        await expect(verdict, path).toHaveText(/^(Right|Wrong)$/);
+        await expect(verdict, path).toHaveText(/^(Right|Correct|Wrong)$/);
         const missed = (await verdict.textContent()) === "Wrong";
         const onward = page.getByRole("button", { name: missed ? first : "Next photo" });
         await expect(onward, path).toBeInViewport({ ratio: 1 });
@@ -513,3 +515,23 @@ for (const size of [
     }
   });
 }
+
+test("held sideways, Left or right?'s photo is swiped over its buttons without scrolling them", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto("./left-right");
+  await expect(page.getByTestId("side-right")).toBeEnabled();
+  const photo = (await page.getByTestId("side-photo").boundingBox())!;
+  const y = photo.y + photo.height / 2;
+  await page.mouse.move(photo.x + 40, y);
+  await page.mouse.down();
+  await page.mouse.move(photo.x + 240, y, { steps: 5 });
+  // Mid-swipe the photo is tilted: its corners are past the screen, and nothing scrolls to them.
+  const main = page.locator("main");
+  expect((await page.getByTestId("side-photo").boundingBox())!.height).toBeGreaterThan(320);
+  expect(await main.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+  expect(await main.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  await page.mouse.up();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(/^(Correct|Wrong)$/);
+});
