@@ -5,6 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 import { TODAY_GAMES } from "../src/lib/game/today";
+import { coloursSettled } from "./fixtures/colours";
 
 const PHOTO = readFileSync(resolve(process.cwd(), "e2e/fixtures/photo.png"));
 
@@ -598,6 +599,7 @@ test("the compass looks back over its last seven days, down to a 320px phone", a
   await expect(compass.getByTestId("compass-day-run")).toHaveCount(0);
   for (const colorScheme of ["dark", "light"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await coloursSettled(page);
     const { violations } = await new AxeBuilder({ page })
       .include('[data-testid="compass-day"]')
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])

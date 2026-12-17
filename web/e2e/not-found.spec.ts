@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+import { coloursSettled } from "./fixtures/colours";
+
 // An address with no page, as a mistyped or cut-off link opens it: the host answers with 404.html.
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 
@@ -16,6 +18,7 @@ for (const path of ["./north-or-sou", "./no/such/page/"]) {
 
     for (const colorScheme of ["dark", "light"] as const) {
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await coloursSettled(page);
       const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
       expect(violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
     }
