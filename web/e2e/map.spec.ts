@@ -79,9 +79,9 @@ test("every round played lands on your map, coloured and counted", async ({ page
     await expect(card).toContainText(/Atlas\s*([\d.,]+ k?m|No guess)/);
   }
   // A closest call opens a game on its photo's continent.
-  const play = calls.getByRole("link", { name: /^Play .+ →$/ }).first();
+  const play = calls.getByRole("link", { name: /^Play .+\s→$/ }).first();
   if ((await play.count()) > 0) {
-    const name = (await play.textContent())!.replace(/^Play | →$/g, "");
+    const name = (await play.textContent())!.replace(/^Play |\s→$/g, "");
     await play.click();
     // A client-side navigation away from a spinning, software-rendered globe; on the CI
     // runner's two cores it has taken longer than the default 5 s to commit the new URL.

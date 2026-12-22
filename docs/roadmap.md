@@ -1756,6 +1756,8 @@ accounts.
 - [x] Web: a continent's blank card in the album keeps its arrow on the line with its words: on a
   320px phone "Find them in North America" and "…South America" wrapped and left "→" alone on a last
   line (no-break space; component test; e2e at 320px)
+- [x] Web: a closest call's "Play North America →" on Your map keeps its arrow on the line with its
+  words on a 360px or 375px phone, where it fell alone onto a last line (component test)
 
 ## Beyond
 

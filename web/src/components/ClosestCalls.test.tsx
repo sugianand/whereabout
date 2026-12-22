@@ -111,7 +111,8 @@ describe("ClosestCalls", () => {
       "https://commons.wikimedia.org/wiki/File:mid.jpg",
     );
     // A continent game for Europe; Japan's continent can't fill one in this deck.
-    expect(within(mid).getByRole("link", { name: "Play Europe →" })).toHaveAttribute(
+    // A no-break space keeps the arrow on the line with "Europe" when the link wraps.
+    expect(within(mid).getByRole("link", { name: "Play Europe\u00a0→" })).toHaveAttribute(
       "href",
       "/?region=europe",
     );

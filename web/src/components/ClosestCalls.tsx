@@ -168,7 +168,9 @@ export default function ClosestCalls({ played, deck, loadRecord }: Props) {
                     href={href}
                     className="mt-auto pt-2 font-semibold text-sonar underline-offset-2 hover:underline"
                   >
-                    Play {continent} →
+                    {/* A no-break space ties the arrow to the continent's last word: on a 360px or
+                        375px phone "Play North America" wrapped and left "→" alone on a line. */}
+                    {`Play ${continent}\u00a0→`}
                   </Link>
                 )}
               </div>
