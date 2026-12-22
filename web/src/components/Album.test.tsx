@@ -71,7 +71,8 @@ describe("Album", () => {
     // Every continent still shows what it holds, with a game there when it can fill one.
     const asia = section("Asia");
     expect(within(asia).getByText("0 of 2 found")).toBeInTheDocument();
-    expect(within(asia).getByRole("link", { name: "Find them in Asia →" })).toHaveAttribute(
+    // A no-break space keeps the arrow on the line with "Asia" when the link wraps.
+    expect(within(asia).getByRole("link", { name: "Find them in Asia\u00a0→" })).toHaveAttribute(
       "href",
       "/?find=asia",
     );

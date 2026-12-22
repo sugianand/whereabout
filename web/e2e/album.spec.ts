@@ -101,15 +101,49 @@ test("a continent's blank card deals a game of the photos still missing there", 
     .filter({ has: page.getByRole("link") })
     .first();
   const left = (await card.locator("span").first().textContent())!.trim();
-  const find = card.getByRole("link", { name: /^Find them in .+ →$/ });
+  const find = card.getByRole("link", { name: /^Find them in .+\s→$/ });
   await expect(find).toHaveAttribute("href", /\?find=[a-z-]+$/);
-  const continent = (await find.textContent())!.match(/^Find them in (.+) →$/)![1];
+  const continent = (await find.textContent())!.match(/^Find them in (.+)\s→$/)![1];
   await find.click();
   await expect(page.getByRole("button", { name: "Zoom in on the photo" })).toBeVisible();
   await expect(page.getByText(`Find the rest of ${continent}`, { exact: true })).toBeVisible();
   await expect(page.getByTestId("find-left")).toHaveText(
     `${left} photos still missing from your album in ${continent}`,
   );
+});
+
+test("on a narrow phone, each blank card's link keeps its arrow on the line with its words", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("./album/");
+  const links = page.getByTestId("album-left").getByRole("link", { name: /^Find them in / });
+  await expect(links.first()).toBeVisible();
+  // The arrow's box and the box of the word before it share a line: a wrapped link used to
+  // leave "→" alone on its own last line.
+  const lines = await links.evaluateAll((els) =>
+    els.map((el) => {
+      const text = el.firstChild as Text;
+      const end = text.data.length;
+      const box = (from: number) => {
+        const r = document.createRange();
+        r.setStart(text, from);
+        r.setEnd(text, from + 1);
+        return r.getBoundingClientRect();
+      };
+      const arrow = box(end - 1);
+      const word = box(end - 3);
+      return {
+        name: text.data,
+        wrapped: el.getBoundingClientRect().height > arrow.height * 1.5,
+        sameLine: Math.abs(arrow.top - word.top) < 2,
+      };
+    }),
+  );
+  expect(lines.length).toBeGreaterThan(0);
+  // At 320px the links do wrap, so the check below means something.
+  expect(lines.some((l) => l.wrapped)).toBe(true);
+  for (const l of lines) expect(l, l.name ?? "").toMatchObject({ sameLine: true });
 });
 
 test("find the rest deals photos the album is missing, and the album fills from it", async ({

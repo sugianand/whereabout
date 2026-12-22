@@ -275,7 +275,9 @@ function ContinentPage({
                 href={`/?find=${regionSlug(row.continent)}`}
                 className="font-semibold text-sonar underline-offset-2 hover:underline"
               >
-                Find them in {row.continent} →
+                {/* A no-break space ties the arrow to the continent's last word: in a 2-column
+                    card on a phone the link wraps, and the arrow sat alone on its own line. */}
+                {`Find them in ${row.continent}\u00a0→`}
               </Link>
             )}
           </li>

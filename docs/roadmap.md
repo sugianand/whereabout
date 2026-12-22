@@ -1753,7 +1753,9 @@ accounts.
   e2e to 320px)
 - [x] Web: Stamps names the three stamps closest to being collected, not only the next one, each a tap
   from its card on the long page (`nextStamps`; unit and component tests; e2e to 320px)
-- [ ] Web: a continent's blank card in the album keeps its arrow on the line with its words
+- [x] Web: a continent's blank card in the album keeps its arrow on the line with its words: on a
+  320px phone "Find them in North America" and "…South America" wrapped and left "→" alone on a last
+  line (no-break space; component test; e2e at 320px)
 
 ## Beyond
 
