@@ -389,7 +389,7 @@ export default function MatchUp({
           </p>
           <Link
             href={daily ? "/match-up" : "/match-up/daily"}
-            className="text-sm text-gold underline underline-offset-2 hover:brightness-110"
+            className="tap-24 text-sm text-gold underline underline-offset-2 hover:brightness-110"
           >
             {daily ? "Free games" : "Today's game"}
           </Link>

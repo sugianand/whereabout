@@ -427,7 +427,7 @@ export default function NameCountry({
             <ControlsHelp screen="name-country" />
             <Link
               href={daily || practice ? "/name-country" : "/name-country/daily"}
-              className="whitespace-nowrap text-sm text-gold underline underline-offset-2 hover:brightness-110"
+              className="tap-24 whitespace-nowrap text-sm text-gold underline underline-offset-2 hover:brightness-110"
             >
               {daily || practice ? "Free runs" : "Today's run"}
             </Link>

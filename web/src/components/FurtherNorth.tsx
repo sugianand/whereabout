@@ -361,14 +361,14 @@ export default function FurtherNorth({
           {daily ? (
             <Link
               href="/further-north"
-              className="mt-0.5 inline-block text-sm text-gold underline underline-offset-2 hover:brightness-110"
+              className="tap-24 mt-0.5 inline-block text-sm text-gold underline underline-offset-2 hover:brightness-110"
             >
               Free runs
             </Link>
           ) : (
             <Link
               href="/further-north/daily"
-              className="mt-0.5 inline-block text-sm text-gold underline underline-offset-2 hover:brightness-110"
+              className="tap-24 mt-0.5 inline-block text-sm text-gold underline underline-offset-2 hover:brightness-110"
             >
               {"Today's run"}
             </Link>

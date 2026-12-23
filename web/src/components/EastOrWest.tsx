@@ -446,7 +446,7 @@ export default function EastOrWest({
                     ? `East or west? near Greenwich: every photo is within ${GREENWICH_NEAR_DEG}° of the meridian.`
                     : "East or west? Which side of Greenwich was it taken on?"}
           </p>
-          <span className="mt-0.5 flex flex-wrap gap-x-3 text-sm">
+          <span className="mt-0.5 flex flex-wrap gap-x-3 gap-y-1 text-sm">
             {(daily || nearGreenwich || practice
               ? [["/east-or-west", "Free runs"]]
               : [
@@ -457,7 +457,7 @@ export default function EastOrWest({
               <Link
                 key={href}
                 href={href}
-                className="text-gold underline underline-offset-2 hover:brightness-110"
+                className="tap-24 text-gold underline underline-offset-2 hover:brightness-110"
               >
                 {label}
               </Link>

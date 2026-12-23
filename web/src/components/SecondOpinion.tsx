@@ -346,7 +346,7 @@ export default function SecondOpinion({
             <ControlsHelp screen="second-opinion" />
             <Link
               href={daily ? "/second-opinion" : "/second-opinion/daily"}
-              className="whitespace-nowrap text-sm text-gold underline underline-offset-2 hover:brightness-110"
+              className="tap-24 whitespace-nowrap text-sm text-gold underline underline-offset-2 hover:brightness-110"
             >
               {daily ? "Free games" : "Today's game"}
             </Link>

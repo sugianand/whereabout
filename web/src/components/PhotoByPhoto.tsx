@@ -340,7 +340,7 @@ export default function PhotoByPhoto({
             <ControlsHelp screen="photo-by-photo" />
             <Link
               href={daily ? "/photo-by-photo" : "/photo-by-photo/daily"}
-              className="whitespace-nowrap text-sm text-gold underline underline-offset-2 hover:brightness-110"
+              className="tap-24 whitespace-nowrap text-sm text-gold underline underline-offset-2 hover:brightness-110"
             >
               {daily ? "Free games" : "Today's game"}
             </Link>

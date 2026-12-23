@@ -379,7 +379,7 @@ export default function CloseUp({
             <ControlsHelp screen="close-up" />
             <Link
               href={daily ? "/close-up" : "/close-up/daily"}
-              className="text-sm text-gold underline underline-offset-2 hover:brightness-110"
+              className="tap-24 text-sm text-gold underline underline-offset-2 hover:brightness-110"
             >
               {daily ? "Free games" : "Today's game"}
             </Link>

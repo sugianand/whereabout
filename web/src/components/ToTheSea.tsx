@@ -339,7 +339,7 @@ export default function ToTheSea({
           </p>
           <Link
             href={daily || practice ? "/to-the-sea" : "/to-the-sea/daily"}
-            className="text-sm text-gold underline underline-offset-2 hover:brightness-110"
+            className="tap-24 text-sm text-gold underline underline-offset-2 hover:brightness-110"
           >
             {daily || practice ? "Free games" : "Today's game"}
           </Link>

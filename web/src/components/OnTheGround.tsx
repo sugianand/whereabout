@@ -333,7 +333,7 @@ export default function OnTheGround({
           </p>
           <Link
             href={daily || practice ? "/on-the-ground" : "/on-the-ground/daily"}
-            className="mt-0.5 inline-block text-sm text-gold underline underline-offset-2 hover:brightness-110"
+            className="tap-24 mt-0.5 inline-block text-sm text-gold underline underline-offset-2 hover:brightness-110"
           >
             {daily || practice ? "Free games" : "Today's game"}
           </Link>

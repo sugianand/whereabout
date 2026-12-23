@@ -348,7 +348,7 @@ export default function SpotClue({
             <ControlsHelp screen="spot-the-clue" />
             <Link
               href={daily ? "/spot-the-clue" : "/spot-the-clue/daily"}
-              className="whitespace-nowrap text-sm text-gold underline underline-offset-2 hover:brightness-110"
+              className="tap-24 whitespace-nowrap text-sm text-gold underline underline-offset-2 hover:brightness-110"
             >
               {daily ? "Free games" : "Today's game"}
             </Link>

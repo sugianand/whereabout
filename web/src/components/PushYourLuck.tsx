@@ -395,7 +395,7 @@ export default function PushYourLuck({
           <ControlsHelp screen="push-your-luck" />
           <Link
             href={daily ? "/push-your-luck" : "/push-your-luck/daily"}
-            className="whitespace-nowrap text-sm text-gold underline underline-offset-2 hover:brightness-110"
+            className="tap-24 whitespace-nowrap text-sm text-gold underline underline-offset-2 hover:brightness-110"
           >
             {daily ? "Free games" : "Today's game"}
           </Link>

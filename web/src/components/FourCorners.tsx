@@ -472,7 +472,7 @@ export default function FourCorners({
                     ? `Four corners near the cross: every photo is within ${CROSS_NEAR_DEG}° of the equator or Greenwich.`
                     : "Four corners: which quarter of the globe was it taken in?"}
           </p>
-          <span className="mt-0.5 flex flex-wrap gap-x-3 text-sm">
+          <span className="mt-0.5 flex flex-wrap gap-x-3 gap-y-1 text-sm">
             {(daily || nearCross || practice
               ? [["/four-corners", "Free runs"]]
               : [
@@ -483,7 +483,7 @@ export default function FourCorners({
               <Link
                 key={href}
                 href={href}
-                className="text-gold underline underline-offset-2 hover:brightness-110"
+                className="tap-24 text-gold underline underline-offset-2 hover:brightness-110"
               >
                 {label}
               </Link>

@@ -337,7 +337,7 @@ export default function Equator({
           </p>
           <Link
             href={daily || practice ? "/equator" : "/equator/daily"}
-            className="text-sm text-gold underline underline-offset-2 hover:brightness-110"
+            className="tap-24 text-sm text-gold underline underline-offset-2 hover:brightness-110"
           >
             {daily || practice ? "Free games" : "Today's game"}
           </Link>

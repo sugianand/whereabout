@@ -410,7 +410,7 @@ export default function WhichWay({
           </p>
           <Link
             href={daily ? "/which-way" : "/which-way/daily"}
-            className="mt-0.5 inline-block text-sm text-gold underline underline-offset-2 hover:brightness-110"
+            className="tap-24 mt-0.5 inline-block text-sm text-gold underline underline-offset-2 hover:brightness-110"
           >
             {daily ? "Free runs" : "Today's run"}
           </Link>

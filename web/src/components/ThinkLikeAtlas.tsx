@@ -316,7 +316,7 @@ export default function ThinkLikeAtlas({
             <ControlsHelp screen="think-like-atlas" />
             <Link
               href={daily ? "/think-like-atlas" : "/think-like-atlas/daily"}
-              className="whitespace-nowrap text-sm text-gold underline underline-offset-2 hover:brightness-110"
+              className="tap-24 whitespace-nowrap text-sm text-gold underline underline-offset-2 hover:brightness-110"
             >
               {daily ? "Free games" : "Today's game"}
             </Link>

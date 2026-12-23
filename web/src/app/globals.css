@@ -5,6 +5,20 @@
 /* A phone held sideways: wide, with no height to stack photos over the controls. */
 @custom-variant sideways (@media (orientation: landscape) and (max-height: 480px));
 
+/* A text link's tap target at least 24px tall, centred on it, with no change to the layout: the
+   game headers' "Today's game" / "Free games" links were 18-20px, fiddly on a phone. */
+@utility tap-24 {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    height: max(100%, 24px);
+    transform: translateY(-50%);
+  }
+}
+
 /* Design tokens: see docs/design.md */
 @theme {
   --color-ocean: #0d3346;

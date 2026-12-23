@@ -437,7 +437,7 @@ export default function NorthOrSouth({
                     ? "North or south? near the line: every photo is inside the tropics."
                     : "North or south? Which side of the equator was it taken on?"}
           </p>
-          <span className="mt-0.5 flex flex-wrap gap-x-3 text-sm">
+          <span className="mt-0.5 flex flex-wrap gap-x-3 gap-y-1 text-sm">
             {(daily || nearTheLine || practice
               ? [["/north-or-south", "Free runs"]]
               : [
@@ -448,7 +448,7 @@ export default function NorthOrSouth({
               <Link
                 key={href}
                 href={href}
-                className="text-gold underline underline-offset-2 hover:brightness-110"
+                className="tap-24 text-gold underline underline-offset-2 hover:brightness-110"
               >
                 {label}
               </Link>

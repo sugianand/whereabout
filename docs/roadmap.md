@@ -1761,6 +1761,10 @@ accounts.
 - [x] Web: How far apart?'s slider is a 32px-tall target, the track centred in it: at Chrome's
   default 16px a phone tap a few pixels off the track missed. Its margins shrink by as much, so the
   bar takes no more room (e2e: a tap 12px below the track sets the estimate)
+- [x] Web: every game's free/today switch in its header ("Today's game", "Free runs", "Near
+  Greenwich"…) takes a tap up to 12px from its words: the one-line links were 18-20px tall and a
+  thumb missed them. A centred 24px tap area (`tap-24`) adds no height to the header (e2e over all
+  29 games and their dailies on a phone)
 
 ## Beyond
 

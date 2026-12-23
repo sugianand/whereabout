@@ -304,7 +304,7 @@ export default function HowFar({ deck, loadRecords, random, daily = false, now }
           {!challenge && (
             <Link
               href={daily ? "/how-far" : "/how-far/daily"}
-              className="mt-0.5 inline-block text-sm text-gold underline underline-offset-2 hover:brightness-110"
+              className="tap-24 mt-0.5 inline-block text-sm text-gold underline underline-offset-2 hover:brightness-110"
             >
               {daily ? "Free games" : "Today's game"}
             </Link>
