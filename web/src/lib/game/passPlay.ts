@@ -25,12 +25,21 @@ export function defaultName(index: number): string {
 
 /**
  * The names a game starts with: each trimmed and cut to `MAX_NAME`, an empty one replaced by
- * its default, and at most `MAX_PLAYERS` of them.
+ * its default, and at most `MAX_PLAYERS` of them. No two are the same, whatever their case: a
+ * later "Ana" becomes "Ana 2", so "Pass to Ana" and the final table always name one player.
  */
 export function cleanNames(names: readonly string[]): string[] {
-  return names
-    .slice(0, MAX_PLAYERS)
-    .map((n, i) => n.trim().replace(/\s+/g, " ").slice(0, MAX_NAME).trim() || defaultName(i));
+  const taken = new Set<string>();
+  return names.slice(0, MAX_PLAYERS).map((n, i) => {
+    const base = n.trim().replace(/\s+/g, " ").slice(0, MAX_NAME).trim() || defaultName(i);
+    let name = base;
+    for (let k = 2; taken.has(name.toLowerCase()); k++) {
+      const suffix = ` ${k}`;
+      name = `${base.slice(0, MAX_NAME - suffix.length).trimEnd()}${suffix}`;
+    }
+    taken.add(name.toLowerCase());
+    return name;
+  });
 }
 
 /** One player's pin on one photo, scored. */

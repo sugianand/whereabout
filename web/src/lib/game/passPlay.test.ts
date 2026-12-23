@@ -47,6 +47,16 @@ describe("cleanNames", () => {
       "Bo Li",
     ]);
   });
+
+  it("numbers a repeated name, whatever its case, so every seat is told apart", () => {
+    expect(cleanNames(["Ana", "ana ", "ANA"])).toEqual(["Ana", "ana 2", "ANA 3"]);
+    // A default can clash with a typed name, and a numbered name with one already typed.
+    expect(cleanNames(["Player 2", ""])).toEqual(["Player 2", "Player 2 2"]);
+    expect(cleanNames(["Ana 2", "Ana", "ana"])).toEqual(["Ana 2", "Ana", "ana 3"]);
+    // A long name is cut to make room for its number.
+    const long = "x".repeat(MAX_NAME);
+    expect(cleanNames([long, long])).toEqual([long, `${"x".repeat(MAX_NAME - 2)} 2`]);
+  });
 });
 
 describe("turns", () => {

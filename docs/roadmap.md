@@ -1765,6 +1765,10 @@ accounts.
   Greenwich"…) takes a tap up to 12px from its words: the one-line links were 18-20px tall and a
   thumb missed them. A centred 24px tap area (`tap-24`) adds no height to the header (e2e over all
   29 games and their dailies on a phone)
+- [x] Web: Pass and play tells two players apart when they give the same name (or one types
+  "Player 2" and the next leaves theirs empty): the later one becomes "Ana 2", where both read
+  "Pass to Ana" and the final table could crown "Ana" without saying which (`cleanNames`; unit
+  tests)
 
 ## Beyond
 
