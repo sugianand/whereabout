@@ -1770,6 +1770,20 @@ accounts.
   "Pass to Ana" and the final table could crown "Ana" without saying which (`cleanNames`; unit
   tests)
 
+## Milestone 51 — What next?
+
+Today lists over twenty games, and a player who has played a few should never have to wonder
+which to open next. Still the static site with no accounts.
+
+- [x] Web: Today's "Pick one for me" opens a game still to play today, one not started yet before
+  a run under way, chosen once per visit (`pickForMe`; unit and component tests; e2e to 320px)
+- [ ] Web: a daily game's result screen leads on to a game still to play today, as the compass
+  dailies already do for each other
+- [ ] Web: the Games menu's Today card offers the same pick, so it is one tap from any screen
+- [ ] Web: once every game is played, Today offers a free run of a quick game picked for the player
+- [ ] Web: Today names the game it picked and can roll again without leaving the page, never
+  naming the same game twice in a row
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

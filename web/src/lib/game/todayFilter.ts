@@ -41,3 +41,18 @@ export function saveTodayList(list: TodayList, store: ListStore | null = browser
 export function gamesLeft(games: readonly TodayGame[]): TodayGame[] {
   return games.filter((g) => g.status !== "done");
 }
+
+/**
+ * "Pick one for me": a game still to play today, chosen by `roll` (a number in [0, 1), drawn
+ * once per visit so the pick holds while the page rereads the clock). Games not started come
+ * first; a run under way is picked only once every game has been started. Null when the day is
+ * done.
+ */
+export function pickForMe(games: readonly TodayGame[], roll: number): TodayGame | null {
+  const left = gamesLeft(games);
+  const fresh = left.filter((g) => g.status === "new");
+  const from = fresh.length > 0 ? fresh : left;
+  if (from.length === 0) return null;
+  const i = Math.min(from.length - 1, Math.max(0, Math.floor(roll * from.length)));
+  return from[i];
+}

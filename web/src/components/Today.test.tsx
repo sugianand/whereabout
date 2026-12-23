@@ -127,6 +127,28 @@ describe("Today", () => {
     expect(listed()).toBe(7);
   });
 
+  it("picks a game not started yet for the player", async () => {
+    rememberNorthDay("2026-11-03", { streak: 4, atlasRight: 2, atlasPlayed: 3, ended: "miss" });
+    rememberOddDay("2026-11-03", { streak: 2, atlasRight: 2, atlasPlayed: 2, ended: null });
+    // Of the five games not started, a roll of 0 picks the first, 0.99 the last.
+    const first = render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} random={() => 0} />);
+    expect(await screen.findByRole("link", { name: "Pick one for me" })).toHaveAttribute(
+      "href",
+      "/?daily",
+    );
+    first.unmount();
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} random={() => 0.99} />);
+    const pick = await screen.findByRole("link", { name: "Pick one for me" });
+    const notStarted = within(screen.getByRole("list", { name: "Today's games" }))
+      .getAllByRole("link")
+      .filter((a) => a.getAttribute("data-status") === "new")
+      .map((a) => a.getAttribute("href"));
+    expect(notStarted).toHaveLength(5);
+    expect(pick).toHaveAttribute("href", notStarted[4]);
+    expect(notStarted).not.toContain("/further-north/daily");
+    expect(notStarted).not.toContain("/odd-one-out/daily");
+  });
+
   it("lists every game, with no switch, on a new day nothing has been played on", async () => {
     localStorage.setItem("whereabout:today-list", "left");
     render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);

@@ -171,6 +171,24 @@ test("the list narrows to the games still to play, and stays so after a visit to
   await expect(games).toHaveCount(total - 1);
 });
 
+test("Pick one for me opens a game not started yet, thumb-sized down to a 320px phone", async ({
+  page,
+}) => {
+  await page.goto("./today");
+  const pick = page.getByRole("link", { name: "Pick one for me" });
+  for (const width of [page.viewportSize()!.width, 320]) {
+    await page.setViewportSize({ width, height: 700 });
+    const box = (await pick.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  }
+  const href = await pick.getAttribute("href");
+  const card = page.getByRole("list", { name: "Today's games" }).locator(`a[href="${href}"]`);
+  await expect(card).toHaveAttribute("data-status", "new");
+  await pick.click();
+  await expect(page).not.toHaveURL(/\/today\/?$/);
+});
+
 test("full days count up on a calendar that fits the screen", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

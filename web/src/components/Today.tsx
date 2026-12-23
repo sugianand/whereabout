@@ -39,7 +39,13 @@ import {
   type TodayGameInfo,
   type TodayStatus,
 } from "@/lib/game/today";
-import { gamesLeft, loadTodayList, saveTodayList, type TodayList } from "@/lib/game/todayFilter";
+import {
+  gamesLeft,
+  loadTodayList,
+  pickForMe,
+  saveTodayList,
+  type TodayList,
+} from "@/lib/game/todayFilter";
 
 import { ShareDay } from "./DailyRunShare";
 import GamesMenu from "./GamesMenu";
@@ -414,9 +420,12 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
 export default function Today({
   deckIds,
   now = systemNow,
+  random = Math.random,
 }: {
   deckIds: readonly string[];
   now?: () => Date;
+  /** Draws "Pick one for me"'s roll, once per visit. */
+  random?: () => number;
 }) {
   const [view, setView] = useState<{
     day: string;
@@ -426,6 +435,9 @@ export default function Today({
   } | null>(null);
 
   const [list, setList] = useState<TodayList>("all");
+  // One roll per visit: the pick holds while the clock is reread, and moves on only when the
+  // game it named is played.
+  const [roll] = useState(random);
 
   const read = useCallback(() => {
     const at = now();
@@ -458,6 +470,7 @@ export default function Today({
   const narrows = done > 0 && done < total;
   const listed = view && narrows && list === "left" ? gamesLeft(view.games) : view?.games;
   const compass = view ? compassDay(view.games) : [];
+  const pick = view ? pickForMe(view.games, roll) : null;
 
   return (
     <main className="mx-auto w-full max-w-xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
@@ -478,6 +491,16 @@ export default function Today({
             : `${done} of ${total} played. The next deal is in ${view.until}.`
           : `${total} games, the same deal for everyone.`}
       </p>
+
+      {pick && (
+        <Link
+          href={pick.href}
+          data-testid="today-pick"
+          className="mt-4 inline-flex min-h-11 items-center rounded-full border border-gold/60 px-5 font-semibold text-gold transition hover:border-gold hover:bg-gold/5"
+        >
+          Pick one for me
+        </Link>
+      )}
 
       {view && compass.length > 0 && (
         <CompassDayCard day={view.day} set={compass} tallies={view.tallies} />
