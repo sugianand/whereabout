@@ -80,6 +80,14 @@ test("today's How far apart? deals the day's pairs once, resumes after a reload,
   await expect(page.getByText(/The next run is dealt in \d+/)).toBeVisible();
   await expect(slider).toHaveCount(0);
 
+  // It leads on to another of the day's games, never back to this one, and still fits the screen.
+  const next = page.getByTestId("day-next");
+  await expect(next).toHaveText(/^Next: /);
+  expect(await next.getAttribute("href")).not.toContain("how-far");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    width,
+  );
+
   await page.evaluate(() => {
     Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
     Object.defineProperty(navigator, "clipboard", {

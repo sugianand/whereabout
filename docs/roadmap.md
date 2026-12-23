@@ -1777,8 +1777,11 @@ which to open next. Still the static site with no accounts.
 
 - [x] Web: Today's "Pick one for me" opens a game still to play today, one not started yet before
   a run under way, chosen once per visit (`pickForMe`; unit and component tests; e2e to 320px)
-- [ ] Web: a daily game's result screen leads on to a game still to play today, as the compass
-  dailies already do for each other
+- [x] Web: a daily game's result screen leads on to a game still to play today, as the compass
+  dailies already do for each other: "Next: Daily Five" beside the share, the same pick as Today's,
+  never the game just ended (`DayNext` in `DailyRunResult`; component tests; e2e on a phone)
+- [ ] Web: a streak daily's screen at the miss that ends the run leads on the same way, without a
+  reload to its result screen first
 - [x] Web: the Games menu's Today card offers the same pick, so it is one tap from any screen
   (`TodayLink`; component test; e2e at 320px)
 - [ ] Web: once every game is played, Today offers a free run of a quick game picked for the player

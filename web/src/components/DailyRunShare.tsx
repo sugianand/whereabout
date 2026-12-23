@@ -7,6 +7,7 @@ import { dayWords } from "@/lib/dayWords";
 import { untilNextRun } from "@/lib/game/dailyRuns";
 import { sendShare, type ShareOutcome } from "@/lib/share";
 
+import DayNext from "./DayNext";
 import SquaresSwitch from "./SquaresSwitch";
 
 const SHARE_NOTE: Record<ShareOutcome, string> = {
@@ -114,7 +115,10 @@ export function DailyRunResult({
   now?: () => Date;
   /** What one play of the game is called: a "run", or a "game" of a set number of photos. */
   unit?: string;
-  /** The way on to another of the day's games, beside the share. */
+  /**
+   * The way on to another of the day's games, beside the share; omitted, one still to play today
+   * is picked (`DayNext`).
+   */
   onward?: ReactNode;
   /** The day's detail, under the share. */
   children?: ReactNode;
@@ -129,7 +133,13 @@ export function DailyRunResult({
         {`${summary} The next ${unit} is dealt in ${untilNextRun(now?.())}.`}
       </p>
       <div className="mt-4">
-        <ShareDay shareText={shareText} freeHref={freeHref} unit={unit} onward={onward} focus />
+        <ShareDay
+          shareText={shareText}
+          freeHref={freeHref}
+          unit={unit}
+          onward={onward ?? <DayNext day={day} now={now} />}
+          focus
+        />
       </div>
       {children}
     </main>
