@@ -1758,6 +1758,9 @@ accounts.
   line (no-break space; component test; e2e at 320px)
 - [x] Web: a closest call's "Play North America →" on Your map keeps its arrow on the line with its
   words on a 360px or 375px phone, where it fell alone onto a last line (component test)
+- [x] Web: How far apart?'s slider is a 32px-tall target, the track centred in it: at Chrome's
+  default 16px a phone tap a few pixels off the track missed. Its margins shrink by as much, so the
+  bar takes no more room (e2e: a tap 12px below the track sets the estimate)
 
 ## Beyond
 

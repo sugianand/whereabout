@@ -242,6 +242,23 @@ test("a challenge's reveal, with the friend's estimate, fits a 320px phone", asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("on a phone, a tap a little off the slider's track still sets the estimate", async ({
+  page,
+}) => {
+  await page.goto("./how-far");
+  const slider = page.getByRole("slider", { name: "How far apart were these taken?" });
+  const estimate = page.getByTestId("how-far-estimate");
+  await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
+  await slider.fill("0");
+  await expect(estimate).toHaveText("10 km");
+  const box = (await slider.boundingBox())!;
+  // A finger-sized target: Chrome's default range input is 16px tall.
+  expect(box.height).toBeGreaterThanOrEqual(32);
+  // A tap 12px below the track's centre, three-quarters of the way along, lands on the slider.
+  await page.mouse.click(box.x + box.width * 0.75, box.y + box.height / 2 + 12);
+  await expect(estimate).not.toHaveText("10 km");
+});
+
 test("a broken How far apart? challenge says so and deals a fresh game", async ({ page }) => {
   await page.goto("./how-far?challenge=wm001.wm002_1");
   await expect(page.getByText(/That challenge link was cut short/)).toBeVisible();

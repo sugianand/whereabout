@@ -506,9 +506,12 @@ function EstimatePanel({
             onLockIn();
           }
         }}
-        className="mt-3 w-full accent-gold"
+        // A 32px-tall box (the track stays centred in it) gives a thumb a finger can find: at
+        // Chrome's default 16px a phone tap a few pixels off the track missed. The margins
+        // around it shrink by as much, so the bar takes no more room than before.
+        className="mt-1 h-8 w-full cursor-pointer accent-gold"
       />
-      <ScaleLabels units={units} />
+      <ScaleLabels units={units} className="-mt-1" />
       <button
         type="button"
         onClick={onLockIn}
