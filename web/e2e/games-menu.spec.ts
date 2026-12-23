@@ -113,6 +113,26 @@ test("the compass games sit together under Compass, on screen and accessible", a
   await expect(page).toHaveURL(/\/north-or-south\/?$/);
 });
 
+test("the menu's Pick one for me opens a daily game, thumb-sized on a 320px phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("./four-corners");
+  const sheet = await openMenu(page);
+  const pick = sheet.getByRole("link", { name: "Pick one for me" });
+  await pick.scrollIntoViewIfNeeded();
+  const box = (await pick.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  const { violations } = await new AxeBuilder({ page })
+    .include('[role="dialog"]')
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+    .analyze();
+  expect(violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  await pick.click();
+  await expect(page).toHaveURL(/(\?daily|\/daily\/?)$/);
+});
+
 test("on a 360px phone the Games button fits every quick game's header", async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 1000) >= 768, "a phone layout check");
   await page.setViewportSize({ width: 360, height: 740 });

@@ -24,6 +24,25 @@ describe("GamesMenu", () => {
     expect(link).toHaveTextContent(`1 of ${todayGames(day, []).length} played`);
   });
 
+  it("picks a game still to play today, one tap from any screen but Today", () => {
+    const day = new Date().toISOString().slice(0, 10);
+    rememberNorthDay(day, { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" });
+    const roll = vi.spyOn(Math, "random").mockReturnValue(0.99);
+    try {
+      const away = render(<GamesMenu screen="round" streakHref="/streak" />);
+      const pick = within(openMenu()).getByRole("link", { name: "Pick one for me" });
+      const left = todayGames(day, []).filter((g) => g.status === "new");
+      expect(left.map((g) => g.href)).not.toContain("/further-north/daily");
+      expect(pick).toHaveAttribute("href", left[left.length - 1].href);
+      away.unmount();
+
+      render(<GamesMenu screen="today" streakHref="/streak" />);
+      expect(within(openMenu()).queryByRole("link", { name: "Pick one for me" })).toBeNull();
+    } finally {
+      roll.mockRestore();
+    }
+  });
+
   it("counts only the games dealt today, not one that joins Today on a later day", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {

@@ -5,29 +5,42 @@ import { useEffect, useState } from "react";
 
 import { runToday } from "@/lib/game/dailyRuns";
 import { gamesDone, todayGames } from "@/lib/game/today";
+import { pickForMe } from "@/lib/game/todayFilter";
 
 /**
  * The way to Today, on the results screen and in the Games menu, saying how many of the day's
  * games are finished. No photo ids here: a Daily Five in progress counts as not finished either
  * way, so the count needs none. Read after mount, so the static page never guesses at it.
+ *
+ * In the Games menu (`compact`, away from Today) it also offers Today's "Pick one for me": a game
+ * still to play today, one tap from any screen (`pickForMe`).
  */
 export default function TodayLink({
   compact = false,
   current = false,
+  random = Math.random,
 }: {
   compact?: boolean;
   /** On Today itself: the card says so and isn't a link. */
   current?: boolean;
+  /** Draws the pick's roll. */
+  random?: () => number;
 }) {
-  const [day, setDay] = useState<{ done: number; total: number } | null>(null);
+  const [day, setDay] = useState<{ done: number; total: number; pick: string | null } | null>(
+    null,
+  );
 
   useEffect(() => {
     // Storage and the day only exist in the browser, so both are read once the page is mounted:
     // a game that joins Today on a later day isn't counted before then.
     const games = todayGames(runToday(), []);
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setDay({ done: gamesDone(games), total: games.length });
-  }, []);
+    setDay({
+      done: gamesDone(games),
+      total: games.length,
+      pick: pickForMe(games, random())?.href ?? null,
+    });
+  }, [random]);
 
   const line =
     day === null
@@ -60,12 +73,25 @@ export default function TodayLink({
       </div>
     );
   }
-  return (
+  const card = (
     <Link
       href="/today"
       className={`${box} block border border-gold/40 transition hover:border-gold hover:bg-gold/5`}
     >
       {body}
     </Link>
+  );
+  if (!compact || !day?.pick) return card;
+  return (
+    <>
+      {card}
+      <Link
+        href={day.pick}
+        data-testid="menu-today-pick"
+        className="mt-2 inline-flex min-h-11 items-center rounded-full border border-gold/60 px-4 text-sm font-semibold text-gold transition hover:border-gold hover:bg-gold/5"
+      >
+        Pick one for me
+      </Link>
+    </>
   );
 }

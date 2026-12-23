@@ -1779,7 +1779,8 @@ which to open next. Still the static site with no accounts.
   a run under way, chosen once per visit (`pickForMe`; unit and component tests; e2e to 320px)
 - [ ] Web: a daily game's result screen leads on to a game still to play today, as the compass
   dailies already do for each other
-- [ ] Web: the Games menu's Today card offers the same pick, so it is one tap from any screen
+- [x] Web: the Games menu's Today card offers the same pick, so it is one tap from any screen
+  (`TodayLink`; component test; e2e at 320px)
 - [ ] Web: once every game is played, Today offers a free run of a quick game picked for the player
 - [ ] Web: Today names the game it picked and can roll again without leaving the page, never
   naming the same game twice in a row
