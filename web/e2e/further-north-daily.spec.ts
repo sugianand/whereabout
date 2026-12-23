@@ -57,6 +57,10 @@ test("today's Further North deals the day's pairs once, resumes after a reload, 
 
   const plural = streak === 1 ? "pair" : "pairs";
   await expect(card).toContainText(`Today's run is over: ${streak} ${plural} in a row.`);
+  // The miss leads straight on to another of the day's games, and the card still fits the screen.
+  const next = card.getByTestId("day-next");
+  await expect(next).toHaveText(/^Next: /);
+  expect(await next.getAttribute("href")).not.toContain("further-north");
   const box = (await card.boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
   expect(box.y + box.height).toBeLessThanOrEqual(height + 1);

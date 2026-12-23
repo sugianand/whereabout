@@ -663,6 +663,7 @@ function NorthCard({
             northDailyShare(daily, { streak, atlasRight, atlasPlayed, ended: "miss" }, href)
           }
           freeHref="/further-north"
+          day={daily}
           focus
         />
       ) : (

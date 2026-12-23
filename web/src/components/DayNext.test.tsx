@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { rememberNorthDay } from "@/lib/game/northDaily";
 import { rememberOddDay } from "@/lib/game/oddDaily";
 
-import { DailyRunResult } from "./DailyRunShare";
+import { DailyRunResult, ShareDay } from "./DailyRunShare";
 import DayNext from "./DayNext";
 
 // Seven games are dealt on this day (see Today.test.tsx).
@@ -57,5 +57,16 @@ describe("DayNext", () => {
       />,
     );
     expect(await screen.findByTestId("day-next")).toHaveTextContent(/^Next: /);
+  });
+
+  it("is on a daily run's screen at the miss, never on a free run's", async () => {
+    rememberNorthDay(DAY, ended);
+    const daily = render(
+      <ShareDay shareText={() => ""} freeHref="/further-north" day={DAY} now={now} />,
+    );
+    expect(await screen.findByTestId("day-next")).toHaveTextContent(/^Next: /);
+    daily.unmount();
+    render(<ShareDay shareText={() => ""} freeHref="/further-north" />);
+    expect(screen.queryByTestId("day-next")).toBeNull();
   });
 });

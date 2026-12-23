@@ -686,6 +686,7 @@ function NameCard({
               nameDailyShare(daily, { streak, atlasRight, atlasPlayed, ended: "miss" }, href)
             }
             freeHref="/name-country"
+            day={daily}
             focus
           />
           {photoCredit}

@@ -611,6 +611,7 @@ function OddCard({
             oddDailyShare(daily, { streak, atlasRight, atlasPlayed, ended: "miss" }, href)
           }
           freeHref="/odd-one-out"
+          day={daily}
           focus
         />
       ) : (

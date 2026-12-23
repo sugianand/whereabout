@@ -774,6 +774,7 @@ function WayCard({
             wayDailyShare(daily, { streak, atlasRight, atlasPlayed, ended: "miss" }, href)
           }
           freeHref="/which-way"
+          day={daily}
           focus
         />
       )}

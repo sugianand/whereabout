@@ -540,6 +540,7 @@ export default function ClueMix({
                   }
                 : null
             }
+            day={over ? day : null}
             share={
               over && day
                 ? (href: string) =>
@@ -653,6 +654,7 @@ function ClueCard({
   onNext,
   nextLabel,
   share,
+  day,
 }: {
   correct: boolean;
   truth: string;
@@ -671,6 +673,8 @@ function ClueCard({
   nextLabel: string;
   /** Today's run's share line, once it is over: shown in place of the next button. */
   share: ((href: string) => string) | null;
+  /** The day today's run was dealt for, once it is over, so it can lead on to another game. */
+  day: string | null;
 }) {
   const nextRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -702,7 +706,7 @@ function ClueCard({
       )}
       {end && <p className="mt-2 text-chalk">{end}</p>}
       {share ? (
-        <ShareDay shareText={share} freeHref="/clue-mix" focus />
+        <ShareDay shareText={share} freeHref="/clue-mix" day={day ?? undefined} focus />
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
           <div className="wb-aside-next flex flex-wrap items-center gap-x-3 gap-y-2">

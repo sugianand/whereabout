@@ -676,6 +676,7 @@ function FooledCard({
             fooledDailyShare(daily, { streak, atlasRight, atlasPlayed, ended: "miss" }, href)
           }
           freeHref="/fooled-atlas"
+          day={daily}
           focus
         />
       ) : (

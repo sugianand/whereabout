@@ -30,6 +30,8 @@ export function ShareDay({
   label = `Share today's ${unit}`,
   squares = true,
   onward,
+  day,
+  now,
 }: {
   shareText: (href: string) => string;
   /** Where the way on to a free run goes; omitted, there is no such link. */
@@ -40,8 +42,14 @@ export function ShareDay({
   label?: string;
   /** Whether the line has squares, so the classic or colour-blind safe switch belongs beside it. */
   squares?: boolean;
-  /** The way on to another of the day's games, between the share and the free run. */
+  /**
+   * The way on to another of the day's games, between the share and the free run; omitted, a
+   * daily run (`day` given) gets one still to play today (`DayNext`).
+   */
   onward?: ReactNode;
+  /** The day a daily run was dealt for; a free run has none. */
+  day?: string;
+  now?: () => Date;
 }) {
   const [note, setNote] = useState("");
   const shareRef = useRef<HTMLButtonElement>(null);
@@ -49,6 +57,7 @@ export function ShareDay({
   useLayoutEffect(() => {
     if (focus) shareRef.current?.focus({ preventScroll: true });
   }, [focus]);
+  const way = onward ?? (day ? <DayNext day={day} now={now} /> : null);
   async function share() {
     setNote(SHARE_NOTE[await sendShare(shareText(window.location.href), navigator)]);
   }
@@ -65,9 +74,9 @@ export function ShareDay({
             {label}
           </button>
         </div>
-        {(onward || freeHref) && (
+        {(way || freeHref) && (
           <div className="wb-aside-more contents">
-            {onward}
+            {way}
             {freeHref && (
               <Link
                 href={freeHref}
@@ -137,7 +146,9 @@ export function DailyRunResult({
           shareText={shareText}
           freeHref={freeHref}
           unit={unit}
-          onward={onward ?? <DayNext day={day} now={now} />}
+          onward={onward}
+          day={day}
+          now={now}
           focus
         />
       </div>
