@@ -42,8 +42,11 @@ import {
 import {
   gamesLeft,
   loadTodayList,
+  QUICK_RUNS,
   pickForMe,
   pickFreeRun,
+  pickPool,
+  rollAgain,
   saveTodayList,
   type TodayList,
 } from "@/lib/game/todayFilter";
@@ -425,7 +428,7 @@ export default function Today({
 }: {
   deckIds: readonly string[];
   now?: () => Date;
-  /** Draws "Pick one for me"'s roll, once per visit. */
+  /** Draws the pick's roll, once per visit and again for each "Pick another". */
   random?: () => number;
 }) {
   const [view, setView] = useState<{
@@ -437,8 +440,8 @@ export default function Today({
 
   const [list, setList] = useState<TodayList>("all");
   // One roll per visit: the pick holds while the clock is reread, and moves on only when the
-  // game it named is played.
-  const [roll] = useState(random);
+  // game it named is played or the player asks for another.
+  const [roll, setRoll] = useState(random);
 
   const read = useCallback(() => {
     const at = now();
@@ -473,6 +476,18 @@ export default function Today({
   const compass = view ? compassDay(view.games) : [];
   const pick = view ? pickForMe(view.games, roll) : null;
   const freeRun = view ? pickFreeRun(view.games, roll) : null;
+  // How many games the pick on show is drawn from, so "Pick another" can land on a different one.
+  const pool = pick ? pickPool(view!.games).length : freeRun ? QUICK_RUNS.length : 0;
+  const again = pool > 1 && (
+    <button
+      type="button"
+      data-testid="today-pick-again"
+      onClick={() => setRoll((r) => rollAgain(r, pool, random()))}
+      className="min-h-11 rounded-full border border-chalk/30 px-4 text-sm font-semibold text-chalk transition hover:border-chalk/60"
+    >
+      Pick another
+    </button>
+  );
 
   return (
     <main className="mx-auto w-full max-w-xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
@@ -495,24 +510,35 @@ export default function Today({
       </p>
 
       {pick && (
-        <Link
-          href={pick.href}
-          data-testid="today-pick"
-          className="mt-4 inline-flex min-h-11 items-center rounded-full border border-gold/60 px-5 font-semibold text-gold transition hover:border-gold hover:bg-gold/5"
-        >
-          Pick one for me
-        </Link>
+        <div className="mt-4">
+          <p className="text-sm text-chalk-dim">Picked for you</p>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span aria-live="polite">
+              <Link
+                href={pick.href}
+                data-testid="today-pick"
+                className="inline-flex min-h-11 items-center rounded-full border border-gold/60 px-5 font-semibold text-gold transition hover:border-gold hover:bg-gold/5"
+              >
+                {`${pick.status === "going" ? "Carry on" : "Play"}: ${pick.name}`}
+              </Link>
+            </span>
+            {again}
+          </div>
+        </div>
       )}
 
       {freeRun && (
         <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="today-free">
-          <Link
-            href={freeRun.free}
-            data-testid="today-free-run"
-            className="inline-flex min-h-11 items-center rounded-full border border-gold/60 px-5 font-semibold text-gold transition hover:border-gold hover:bg-gold/5"
-          >
-            {`Free run: ${freeRun.name}`}
-          </Link>
+          <span aria-live="polite">
+            <Link
+              href={freeRun.free}
+              data-testid="today-free-run"
+              className="inline-flex min-h-11 items-center rounded-full border border-gold/60 px-5 font-semibold text-gold transition hover:border-gold hover:bg-gold/5"
+            >
+              {`Free run: ${freeRun.name}`}
+            </Link>
+          </span>
+          {again}
           <span className="text-sm text-chalk-dim">
             Just for fun: today&apos;s results stay as they are.
           </span>

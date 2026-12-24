@@ -171,16 +171,23 @@ test("the list narrows to the games still to play, and stays so after a visit to
   await expect(games).toHaveCount(total - 1);
 });
 
-test("Pick one for me opens a game not started yet, thumb-sized down to a 320px phone", async ({
+test("Today picks a game not started yet, picks another on a tap, thumb-sized down to a 320px phone", async ({
   page,
 }) => {
   await page.goto("./today");
-  const pick = page.getByRole("link", { name: "Pick one for me" });
+  const pick = page.getByTestId("today-pick");
+  const again = page.getByRole("button", { name: "Pick another" });
+  const named = await pick.textContent();
+  await again.click();
+  await expect(pick).not.toHaveText(named!);
+  await expect(page).toHaveURL(/\/today\/?$/);
   for (const width of [page.viewportSize()!.width, 320]) {
     await page.setViewportSize({ width, height: 700 });
-    const box = (await pick.boundingBox())!;
-    expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    for (const control of [pick, again]) {
+      const box = (await control.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+    }
   }
   const href = await pick.getAttribute("href");
   const card = page.getByRole("list", { name: "Today's games" }).locator(`a[href="${href}"]`);
@@ -196,7 +203,7 @@ test("once every game is played, Today offers a quick game's free run instead", 
   await page.evaluate(keepDays, { full: [utcDay()], partly: utcDay(3 * 86_400_000) });
   await page.reload();
   await expect(page.getByTestId("today-standing")).toHaveText(/^All \d+ played/);
-  await expect(page.getByRole("link", { name: "Pick one for me" })).toHaveCount(0);
+  await expect(page.getByTestId("today-pick")).toHaveCount(0);
   const run = page.getByRole("link", { name: /^Free run: / });
   for (const width of [page.viewportSize()!.width, 320]) {
     await page.setViewportSize({ width, height: 700 });

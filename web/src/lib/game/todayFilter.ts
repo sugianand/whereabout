@@ -42,6 +42,20 @@ export function gamesLeft(games: readonly TodayGame[]): TodayGame[] {
   return games.filter((g) => g.status !== "done");
 }
 
+/** Where a roll (a number in [0, 1)) lands among `n` choices. */
+const landsOn = (n: number, roll: number): number =>
+  Math.min(n - 1, Math.max(0, Math.floor(roll * n)));
+
+/**
+ * The games "Pick one for me" draws from: those not started yet, or once every game has been
+ * started, the runs still under way. Empty when the day is done.
+ */
+export function pickPool(games: readonly TodayGame[]): TodayGame[] {
+  const left = gamesLeft(games);
+  const fresh = left.filter((g) => g.status === "new");
+  return fresh.length > 0 ? fresh : left;
+}
+
 /**
  * "Pick one for me": a game still to play today, chosen by `roll` (a number in [0, 1), drawn
  * once per visit so the pick holds while the page rereads the clock). Games not started come
@@ -49,12 +63,20 @@ export function gamesLeft(games: readonly TodayGame[]): TodayGame[] {
  * done.
  */
 export function pickForMe(games: readonly TodayGame[], roll: number): TodayGame | null {
-  const left = gamesLeft(games);
-  const fresh = left.filter((g) => g.status === "new");
-  const from = fresh.length > 0 ? fresh : left;
-  if (from.length === 0) return null;
-  const i = Math.min(from.length - 1, Math.max(0, Math.floor(roll * from.length)));
-  return from[i];
+  const from = pickPool(games);
+  return from.length === 0 ? null : from[landsOn(from.length, roll)];
+}
+
+/**
+ * "Pick another": a new roll that lands on any of `n` choices but the one `roll` lands on, chosen
+ * by `r` (a number in [0, 1)), so the same game is never named twice in a row. With fewer than
+ * two choices there is nothing else to land on, and the roll stays.
+ */
+export function rollAgain(roll: number, n: number, r: number): number {
+  if (n < 2) return roll;
+  const was = landsOn(n, roll);
+  const next = landsOn(n - 1, r);
+  return ((next >= was ? next + 1 : next) + 0.5) / n;
 }
 
 /**
@@ -73,6 +95,11 @@ export const QUICK_GAMES: readonly TodayGameId[] = [
   "four-corners",
 ];
 
+/** The quick games as Today lists them, in `QUICK_GAMES`' order. */
+export const QUICK_RUNS: readonly TodayGameInfo[] = QUICK_GAMES.flatMap((id) =>
+  TODAY_GAMES.filter((g) => g.id === id),
+);
+
 /** A game's free play, which deals a new run every time: its daily address without the daily. */
 export function freeHref(info: Pick<TodayGameInfo, "href">): string {
   return info.href.replace(/[/?]daily$/, "") || "/";
@@ -87,8 +114,6 @@ export function pickFreeRun(
   roll: number,
 ): (TodayGameInfo & { free: string }) | null {
   if (games.length === 0 || gamesLeft(games).length > 0) return null;
-  const quick = QUICK_GAMES.flatMap((id) => TODAY_GAMES.filter((g) => g.id === id));
-  if (quick.length === 0) return null;
-  const pick = quick[Math.min(quick.length - 1, Math.max(0, Math.floor(roll * quick.length)))];
+  const pick = QUICK_RUNS[landsOn(QUICK_RUNS.length, roll)];
   return { ...pick, free: freeHref(pick) };
 }

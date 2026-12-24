@@ -132,13 +132,12 @@ describe("Today", () => {
     rememberOddDay("2026-11-03", { streak: 2, atlasRight: 2, atlasPlayed: 2, ended: null });
     // Of the five games not started, a roll of 0 picks the first, 0.99 the last.
     const first = render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} random={() => 0} />);
-    expect(await screen.findByRole("link", { name: "Pick one for me" })).toHaveAttribute(
-      "href",
-      "/?daily",
-    );
+    const named = await screen.findByTestId("today-pick");
+    expect(named).toHaveAttribute("href", "/?daily");
+    expect(named).toHaveTextContent("Play: Daily Five");
     first.unmount();
     render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} random={() => 0.99} />);
-    const pick = await screen.findByRole("link", { name: "Pick one for me" });
+    const pick = await screen.findByTestId("today-pick");
     const notStarted = within(screen.getByRole("list", { name: "Today's games" }))
       .getAllByRole("link")
       .filter((a) => a.getAttribute("data-status") === "new")
@@ -147,6 +146,19 @@ describe("Today", () => {
     expect(pick).toHaveAttribute("href", notStarted[4]);
     expect(notStarted).not.toContain("/further-north/daily");
     expect(notStarted).not.toContain("/odd-one-out/daily");
+  });
+
+  it("picks another game without leaving the page, never the same one twice in a row", async () => {
+    // Every roll drawn is 0: without rolling away from the game on show it would stay put.
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} random={() => 0} />);
+    const pick = await screen.findByTestId("today-pick");
+    const seen = [pick.getAttribute("href")];
+    for (let i = 0; i < 6; i++) {
+      fireEvent.click(screen.getByRole("button", { name: "Pick another" }));
+      seen.push(screen.getByTestId("today-pick").getAttribute("href"));
+    }
+    for (let i = 1; i < seen.length; i++) expect(seen[i]).not.toBe(seen[i - 1]);
+    expect(seen[0]).toBe("/?daily");
   });
 
   it("lists every game, with no switch, on a new day nothing has been played on", async () => {

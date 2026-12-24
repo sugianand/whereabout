@@ -1787,8 +1787,9 @@ which to open next. Still the static site with no accounts.
 - [x] Web: once every game is played, Today offers a free run of a quick game picked for the player
   in place of "Pick one for me": one of the eight run-until-the-first-miss games, its free play
   (`pickFreeRun`; unit and component tests; e2e to 320px)
-- [ ] Web: Today names the game it picked and can roll again without leaving the page, never
-  naming the same game twice in a row
+- [x] Web: Today names the game it picked and can roll again without leaving the page, never
+  naming the same game twice in a row ("Picked for you: Play: …" and "Pick another", the free
+  run too; `rollAgain`; unit and component tests; e2e to 320px)
 
 ## Beyond
 

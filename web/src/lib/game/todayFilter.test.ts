@@ -8,6 +8,8 @@ import {
   freeHref,
   pickForMe,
   pickFreeRun,
+  pickPool,
+  rollAgain,
   QUICK_GAMES,
   saveTodayList,
 } from "./todayFilter";
@@ -103,5 +105,37 @@ describe("freeHref", () => {
   it("drops the daily from a game's address", () => {
     expect(freeHref({ href: "/odd-one-out/daily" })).toBe("/odd-one-out");
     expect(freeHref({ href: "/?daily" })).toBe("/");
+  });
+});
+
+describe("rollAgain", () => {
+  it("lands on every other choice, never the one already picked", () => {
+    for (const n of [2, 3, 8]) {
+      for (let was = 0; was < n; was++) {
+        const roll = (was + 0.5) / n;
+        const landed = new Set<number>();
+        for (let k = 0; k < 100; k++) {
+          const next = rollAgain(roll, n, k / 100);
+          expect(next).toBeGreaterThanOrEqual(0);
+          expect(next).toBeLessThan(1);
+          landed.add(Math.floor(next * n));
+        }
+        expect(landed.has(was)).toBe(false);
+        expect(landed.size).toBe(n - 1);
+      }
+    }
+  });
+
+  it("keeps the roll when there is nothing else to pick", () => {
+    expect(rollAgain(0.3, 1, 0.9)).toBe(0.3);
+    expect(rollAgain(0.3, 0, 0.9)).toBe(0.3);
+  });
+
+  it("moves pickForMe to a different game", () => {
+    const game = (name: string) => ({ name, status: "new" }) as TodayGame;
+    const games = [game("a"), game("b"), game("c")];
+    expect(pickPool(games)).toHaveLength(3);
+    const first = pickForMe(games, 0.1)?.name;
+    expect(pickForMe(games, rollAgain(0.1, 3, 0))?.name).not.toBe(first);
   });
 });
