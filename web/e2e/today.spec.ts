@@ -90,6 +90,7 @@ test("Today lists every daily game from the Games menu, follows a real run, and 
   // The bar under the count fills with the two finished, and spans the page's column on a phone.
   const bar = page.getByRole("meter", { name: "Today's games finished" });
   await expect(bar).toHaveAttribute("aria-valuenow", "2");
+  await expect(page).toHaveTitle(`Today · 2 of ${dealtOn(today)} played — Whereabout`);
   const track = (await bar.boundingBox())!;
   const fill = (await bar.locator("div").boundingBox())!;
   expect(track.x + track.width).toBeLessThanOrEqual(page.viewportSize()!.width);
@@ -202,6 +203,8 @@ test("Today picks a game not started yet, picks another on a tap, thumb-sized do
   await expect(card).toHaveAttribute("data-status", "new");
   await pick.click();
   await expect(page).not.toHaveURL(/\/today\/?$/);
+  // The game's page has its own title, not Today's count.
+  await expect(page).not.toHaveTitle(/played/);
 });
 
 test("once every game is played, Today offers a quick game's free run instead", async ({

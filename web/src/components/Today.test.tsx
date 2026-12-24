@@ -58,6 +58,16 @@ describe("Today", () => {
     expect((bar.firstElementChild as HTMLElement).style.width).toMatch(/^14\.28/);
   });
 
+  it("says in the tab how far through the day the player is, and gives the tab back on leaving", async () => {
+    document.title = "Today — Whereabout";
+    rememberNorthDay("2026-11-03", { streak: 4, atlasRight: 2, atlasPlayed: 3, ended: "miss" });
+    const { unmount } = render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    await screen.findByTestId("today-progress");
+    expect(document.title).toBe("Today · 1 of 7 played — Whereabout");
+    unmount();
+    expect(document.title).toBe("Today — Whereabout");
+  });
+
   it("lists a game that has joined the day, and counts it", async () => {
     render(<Today deckIds={IDS} now={at("2026-11-06T21:48:00Z")} />);
     expect(await screen.findByTestId("today-line-up")).toHaveAttribute("href", "/line-up/daily");

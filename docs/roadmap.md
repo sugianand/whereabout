@@ -1800,7 +1800,7 @@ accounts.
 - [x] Web: a bar under Today's "N of M played" fills with the games finished, gold once all are
   played, so the day's progress shows without reading the count (a labelled meter; component test;
   e2e on a phone)
-- [ ] Web: Today's browser tab says how far through the day the player is ("Today · 7 of 23 played"),
+- [x] Web: Today's browser tab says how far through the day the player is ("Today · 7 of 23 played"),
   so a pinned or background tab tells it without opening (component test; e2e)
 - [ ] Web: "Still to play" lists the games under way before the ones not started, so a run left
   half-played is the first thing on the list (`gamesLeft`; unit test; e2e on a phone)

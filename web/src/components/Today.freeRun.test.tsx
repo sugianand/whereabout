@@ -33,6 +33,7 @@ describe("Today, once every game is played", () => {
     const bar = screen.getByRole("meter", { name: "Today's games finished" });
     expect(bar.firstElementChild).toHaveClass("bg-gold");
     expect(bar.firstElementChild).toHaveStyle({ width: "100%" });
+    expect(document.title).toMatch(/^Today · all \d+ played — Whereabout$/);
   });
 
   it("offers no free run while a game is still to play", async () => {

@@ -473,6 +473,26 @@ export default function Today({
   // With nothing finished, or everything, the two lists would be the same or one of them empty.
   const narrows = done > 0 && done < total;
   const listed = view && narrows && list === "left" ? gamesLeft(view.games) : view?.games;
+  // The tab tells how far through the day the player is, for a pinned or background tab. The
+  // page's own <title> is React's to render, and hydrating it can write its words back after this
+  // has run, so the count is put back whenever the title changes while Today is open.
+  useEffect(() => {
+    if (!view) return;
+    const before = document.title;
+    const mine = `Today · ${done === total ? `all ${total}` : `${done} of ${total}`} played — Whereabout`;
+    const keep = () => {
+      if (document.title !== mine) document.title = mine;
+    };
+    keep();
+    const watch = new MutationObserver(keep);
+    watch.observe(document.head, { subtree: true, childList: true, characterData: true });
+    return () => {
+      watch.disconnect();
+      // Leaving for another page, whose own title may already be set: only take back our own.
+      if (document.title === mine) document.title = before;
+    };
+  }, [view, done, total]);
+
   const compass = view ? compassDay(view.games) : [];
   const pick = view ? pickForMe(view.games, roll) : null;
   const freeRun = view ? pickFreeRun(view.games, roll) : null;
