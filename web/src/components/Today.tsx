@@ -19,7 +19,7 @@ import {
   compassWeekWords,
   type CompassWeekDay,
 } from "@/lib/game/compassDay";
-import { runToday, untilNextRun } from "@/lib/game/dailyRuns";
+import { nextRunClock, runToday, untilNextRun } from "@/lib/game/dailyRuns";
 import {
   CALENDAR_WEEKS,
   TODAY_GAMES,
@@ -436,6 +436,8 @@ export default function Today({
     games: TodayGame[];
     tallies: DayTally[];
     until: string;
+    /** The next deal on the player's own clock. */
+    at: string;
   } | null>(null);
 
   const [list, setList] = useState<TodayList>("all");
@@ -447,7 +449,13 @@ export default function Today({
     const at = now();
     const day = runToday(at);
     const tallies = dayTallies(day, deckIds, at);
-    setView({ day, games: todayGames(day, deckIds, at), tallies, until: untilNextRun(at) });
+    setView({
+      day,
+      games: todayGames(day, deckIds, at),
+      tallies,
+      until: untilNextRun(at),
+      at: nextRunClock(at),
+    });
   }, [deckIds, now]);
 
   useEffect(() => {
@@ -524,8 +532,8 @@ export default function Today({
       <p className="mt-1 text-lg text-chalk-dim" role="status" data-testid="today-standing">
         {view
           ? done === total
-            ? `All ${total} played. The next deal is in ${view.until}.`
-            : `${done} of ${total} played. The next deal is in ${view.until}.`
+            ? `All ${total} played. The next deal is in ${view.until}, at ${view.at}.`
+            : `${done} of ${total} played. The next deal is in ${view.until}, at ${view.at}.`
           : `${total} games, the same deal for everyone.`}
       </p>
       {view && (

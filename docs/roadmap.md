@@ -1804,7 +1804,7 @@ accounts.
   so a pinned or background tab tells it without opening (component test; e2e)
 - [x] Web: "Still to play" lists the games under way before the ones not started, so a run left
   half-played is the first thing on the list (`gamesLeft`; unit test; e2e on a phone)
-- [ ] Web: the time to the next deal also names it in the player's own clock ("in 2h 12m, at 7:00
+- [x] Web: the time to the next deal also names it in the player's own clock ("in 2h 12m, at 7:00
   PM"), since midnight UTC means little to most players (unit and component tests)
 - [ ] Web: finishing the last of the day's games is marked on Today the next time it opens: a "Full
   day" note with the run of full days, shown once for the day (component test; e2e on a phone)

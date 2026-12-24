@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { nextRunClock } from "@/lib/game/dailyRuns";
 import { rememberEwDay } from "@/lib/game/ewDaily";
 import { rememberFcDay } from "@/lib/game/fcDaily";
 import { rememberHemiDay } from "@/lib/game/hemiDaily";
@@ -33,8 +34,10 @@ describe("Today", () => {
       "/name-country/daily",
       "/hot-cold/daily",
     ]);
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "0 of 7 played. The next deal is in 2h 12m.",
+    // Midnight UTC, told on the player's own clock as well.
+    const clock = nextRunClock(new Date("2026-11-04T00:00:00Z"));
+    expect(screen.getByRole("status").textContent).toBe(
+      `0 of 7 played. The next deal is in 2h 12m, at ${clock}.`,
     );
     expect(screen.queryByRole("button", { name: "Share your day" })).toBeNull();
   });

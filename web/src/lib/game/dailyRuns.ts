@@ -141,3 +141,19 @@ export function untilNextRun(now: Date = new Date()): string {
   const m = minutes % 60;
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
+
+/**
+ * The next UTC day's run on the player's own clock ("7:00 PM" in Detroit, "01:00" in Paris), since
+ * midnight UTC means little to most players. `locale` and `timeZone` default to the browser's.
+ */
+export function nextRunClock(now: Date = new Date(), locale?: string, timeZone?: string): string {
+  const next = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+  const hours = new Intl.DateTimeFormat(locale, { hour: "numeric", timeZone }).resolvedOptions();
+  // A 24-hour clock reads "01:00", a 12-hour one "1:00 AM".
+  const h24 = hours.hourCycle === "h23" || hours.hourCycle === "h24";
+  return new Intl.DateTimeFormat(locale, {
+    hour: h24 ? "2-digit" : "numeric",
+    minute: "2-digit",
+    timeZone,
+  }).format(next);
+}
