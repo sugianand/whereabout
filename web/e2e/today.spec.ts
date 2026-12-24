@@ -147,8 +147,11 @@ test("the list narrows to the games still to play, and stays so after a visit to
   await expect(page.getByTestId("today-standing")).toContainText(`0 of ${total} played`);
   await expect(page.getByRole("group", { name: "Games to list" })).toHaveCount(0);
 
+  // The Daily Five played, and Left or right? left part way.
   await page.evaluate((day) => {
     localStorage.setItem("whereabout:daily-scores", JSON.stringify({ [day]: 18240 }));
+    const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: null };
+    localStorage.setItem("whereabout:left-right-daily", JSON.stringify({ [day]: run }));
   }, day);
   await page.reload();
   const games = page.getByRole("list", { name: "Today's games" }).getByRole("listitem");
@@ -157,6 +160,9 @@ test("the list narrows to the games still to play, and stays so after a visit to
   await left.click();
   await expect(games).toHaveCount(total - 1);
   await expect(page.getByTestId("today-daily-five")).toHaveCount(0);
+  // The run under way heads the list, ahead of the games not started.
+  await expect(games.first().getByTestId("today-left-right")).toBeVisible();
+  await expect(games.nth(1).getByTestId("today-further-north")).toBeVisible();
 
   // Both buttons stay thumb-sized and inside the page, down to a 320px phone.
   for (const width of [page.viewportSize()!.width, 320]) {

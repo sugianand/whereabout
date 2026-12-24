@@ -1802,7 +1802,7 @@ accounts.
   e2e on a phone)
 - [x] Web: Today's browser tab says how far through the day the player is ("Today · 7 of 23 played"),
   so a pinned or background tab tells it without opening (component test; e2e)
-- [ ] Web: "Still to play" lists the games under way before the ones not started, so a run left
+- [x] Web: "Still to play" lists the games under way before the ones not started, so a run left
   half-played is the first thing on the list (`gamesLeft`; unit test; e2e on a phone)
 - [ ] Web: the time to the next deal also names it in the player's own clock ("in 2h 12m, at 7:00
   PM"), since midnight UTC means little to most players (unit and component tests)

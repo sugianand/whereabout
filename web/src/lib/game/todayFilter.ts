@@ -37,9 +37,15 @@ export function saveTodayList(list: TodayList, store: ListStore | null = browser
   }
 }
 
-/** The day's games not finished yet, a run still under way included, in the day's order. */
+/**
+ * The day's games not finished yet: runs still under way first, so a game left half-played heads
+ * the list, then those not started. Each group keeps the day's order.
+ */
 export function gamesLeft(games: readonly TodayGame[]): TodayGame[] {
-  return games.filter((g) => g.status !== "done");
+  return [
+    ...games.filter((g) => g.status === "going"),
+    ...games.filter((g) => g.status === "new"),
+  ];
 }
 
 /** Where a roll (a number in [0, 1)) lands among `n` choices. */

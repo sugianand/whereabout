@@ -41,10 +41,29 @@ describe("the choice of list", () => {
   });
 });
 
-it("gamesLeft keeps new games and runs under way, in order", () => {
+describe("gamesLeft", () => {
   const game = (name: string, status: TodayGame["status"]) => ({ name, status }) as TodayGame;
-  const games = [game("a", "new"), game("b", "done"), game("c", "going"), game("d", "done")];
-  expect(gamesLeft(games).map((g) => g.name)).toEqual(["a", "c"]);
+
+  it("keeps new games and runs under way, dropping those played", () => {
+    const games = [game("a", "new"), game("b", "done"), game("c", "new"), game("d", "done")];
+    expect(gamesLeft(games).map((g) => g.name)).toEqual(["a", "c"]);
+  });
+
+  it("lists runs under way first, each group in the day's order", () => {
+    const games = [
+      game("a", "new"),
+      game("b", "going"),
+      game("c", "done"),
+      game("d", "new"),
+      game("e", "going"),
+    ];
+    expect(gamesLeft(games).map((g) => g.name)).toEqual(["b", "e", "a", "d"]);
+  });
+
+  it("is empty for a day fully played or with no games", () => {
+    expect(gamesLeft([game("a", "done")])).toEqual([]);
+    expect(gamesLeft([])).toEqual([]);
+  });
 });
 
 describe("pickForMe", () => {
