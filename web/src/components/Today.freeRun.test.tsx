@@ -30,6 +30,9 @@ describe("Today, once every game is played", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pick another" }));
     expect(screen.getByTestId("today-free-run")).not.toHaveAttribute("href", "/further-north");
     expect(screen.getByTestId("today-standing")).toHaveTextContent(/^All \d+ played/);
+    const bar = screen.getByRole("meter", { name: "Today's games finished" });
+    expect(bar.firstElementChild).toHaveClass("bg-gold");
+    expect(bar.firstElementChild).toHaveStyle({ width: "100%" });
   });
 
   it("offers no free run while a game is still to play", async () => {

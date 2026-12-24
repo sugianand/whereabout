@@ -87,6 +87,14 @@ test("Today lists every daily game from the Games menu, follows a real run, and 
   }, today);
   await page.reload();
   await expect(page.getByTestId("today-standing")).toContainText(`2 of ${dealtOn(today)} played`);
+  // The bar under the count fills with the two finished, and spans the page's column on a phone.
+  const bar = page.getByRole("meter", { name: "Today's games finished" });
+  await expect(bar).toHaveAttribute("aria-valuenow", "2");
+  const track = (await bar.boundingBox())!;
+  const fill = (await bar.locator("div").boundingBox())!;
+  expect(track.x + track.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  expect(fill.width).toBeGreaterThan(0);
+  expect(fill.width).toBeLessThan(track.width / 2);
   await expect(page.getByTestId("today-daily-five")).toContainText("18,240 of 25,000");
   await expect(page.getByTestId("today-further-north")).toContainText("Atlas: 3 of 7");
   await expect(page.getByTestId("today-odd-one-out")).toHaveAttribute("data-status", "going");
@@ -203,6 +211,10 @@ test("once every game is played, Today offers a quick game's free run instead", 
   await page.evaluate(keepDays, { full: [utcDay()], partly: utcDay(3 * 86_400_000) });
   await page.reload();
   await expect(page.getByTestId("today-standing")).toHaveText(/^All \d+ played/);
+  await expect(page.getByRole("meter", { name: "Today's games finished" })).toHaveAttribute(
+    "aria-valuetext",
+    /^(\d+) of \1 played$/,
+  );
   await expect(page.getByTestId("today-pick")).toHaveCount(0);
   const run = page.getByRole("link", { name: /^Free run: / });
   for (const width of [page.viewportSize()!.width, 320]) {

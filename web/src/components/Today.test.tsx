@@ -39,6 +39,25 @@ describe("Today", () => {
     expect(screen.queryByRole("button", { name: "Share your day" })).toBeNull();
   });
 
+  it("starts the bar under the count empty on a day nothing is played yet", async () => {
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    const empty = await screen.findByRole("meter", { name: "Today's games finished" });
+    expect(empty).toHaveAttribute("aria-valuenow", "0");
+    expect(empty).toHaveAttribute("aria-valuemax", "7");
+    expect(empty).toHaveAttribute("aria-valuetext", "0 of 7 played");
+    expect(empty.firstElementChild).toHaveStyle({ width: "0%" });
+  });
+
+  it("moves the bar on as a game is finished", async () => {
+    rememberNorthDay("2026-11-03", { streak: 4, atlasRight: 2, atlasPlayed: 3, ended: "miss" });
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    const bar = await screen.findByRole("meter", { name: "Today's games finished" });
+    expect(bar).toHaveAttribute("aria-valuenow", "1");
+    expect(bar).toHaveAttribute("aria-valuetext", "1 of 7 played");
+    expect(bar.firstElementChild).toHaveClass("bg-flare");
+    expect((bar.firstElementChild as HTMLElement).style.width).toMatch(/^14\.28/);
+  });
+
   it("lists a game that has joined the day, and counts it", async () => {
     render(<Today deckIds={IDS} now={at("2026-11-06T21:48:00Z")} />);
     expect(await screen.findByTestId("today-line-up")).toHaveAttribute("href", "/line-up/daily");

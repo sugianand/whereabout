@@ -1791,6 +1791,24 @@ which to open next. Still the static site with no accounts.
   naming the same game twice in a row ("Picked for you: Play: …" and "Pick another", the free
   run too; `rollAgain`; unit and component tests; e2e to 320px)
 
+## Milestone 52 — Today at a glance
+
+Today is the page a returning player opens first, and with over twenty games it should say at a
+glance how far through the day they are and what comes next. Still the static site with no
+accounts.
+
+- [x] Web: a bar under Today's "N of M played" fills with the games finished, gold once all are
+  played, so the day's progress shows without reading the count (a labelled meter; component test;
+  e2e on a phone)
+- [ ] Web: Today's browser tab says how far through the day the player is ("Today · 7 of 23 played"),
+  so a pinned or background tab tells it without opening (component test; e2e)
+- [ ] Web: "Still to play" lists the games under way before the ones not started, so a run left
+  half-played is the first thing on the list (`gamesLeft`; unit test; e2e on a phone)
+- [ ] Web: the time to the next deal also names it in the player's own clock ("in 2h 12m, at 7:00
+  PM"), since midnight UTC means little to most players (unit and component tests)
+- [ ] Web: finishing the last of the day's games is marked on Today the next time it opens: a "Full
+  day" note with the run of full days, shown once for the day (component test; e2e on a phone)
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

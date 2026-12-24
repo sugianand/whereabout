@@ -508,6 +508,23 @@ export default function Today({
             : `${done} of ${total} played. The next deal is in ${view.until}.`
           : `${total} games, the same deal for everyone.`}
       </p>
+      {view && (
+        <div
+          className="mt-2 h-2.5 overflow-hidden rounded-full bg-ocean-deep"
+          role="meter"
+          aria-label="Today's games finished"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={done}
+          aria-valuetext={`${done} of ${total} played`}
+          data-testid="today-progress"
+        >
+          <div
+            className={`h-full rounded-full transition-[width] ${done === total ? "bg-gold" : "bg-flare"}`}
+            style={{ width: `${total > 0 ? (done / total) * 100 : 0}%` }}
+          />
+        </div>
+      )}
 
       {pick && (
         <div className="mt-4">
