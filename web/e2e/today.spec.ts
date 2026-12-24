@@ -189,6 +189,218 @@ test("Pick one for me opens a game not started yet, thumb-sized down to a 320px 
   await expect(page).not.toHaveURL(/\/today\/?$/);
 });
 
+test("once every game is played, Today offers a quick game's free run instead", async ({
+  page,
+}) => {
+  await page.goto("./today");
+  await page.evaluate(keepDays, { full: [utcDay()], partly: utcDay(3 * 86_400_000) });
+  await page.reload();
+  await expect(page.getByTestId("today-standing")).toHaveText(/^All \d+ played/);
+  await expect(page.getByRole("link", { name: "Pick one for me" })).toHaveCount(0);
+  const run = page.getByRole("link", { name: /^Free run: / });
+  for (const width of [page.viewportSize()!.width, 320]) {
+    await page.setViewportSize({ width, height: 700 });
+    const box = (await run.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  }
+  const href = (await run.getAttribute("href"))!;
+  expect(href).not.toMatch(/daily/);
+  await run.click();
+  await expect(page).toHaveURL(new RegExp(`${href}/?$`));
+});
+
+/**
+ * Keeps every daily game finished on each of `full`'s days, as each game keeps it, and two of
+ * them on `partly`. Run in the page.
+ */
+const keepDays = ({ full, partly }: { full: string[]; partly: string }) => {
+  const run = { streak: 3, atlasRight: 1, atlasPlayed: 2, ended: "miss" };
+  const estimate = { km: 100, ratio: 1.5, points: 700, tooFar: false };
+  const pair = { actualKm: 100, you: estimate, atlas: null };
+  const pin = { at: { lng: 0, lat: 0 }, km: 10, bearing: 0, found: true };
+  const hot = { id: "a", pins: [pin], atlas: null };
+  const row = {
+    order: ["a", "b", "c", "d"],
+    east: ["a", "b", "c", "d"],
+    right: [true, true, true, true],
+    atlas: null,
+  };
+  const keep = (key: string, entry: unknown, also: string[] = []) =>
+    localStorage.setItem(
+      key,
+      JSON.stringify(Object.fromEntries([...full, ...also].map((d) => [d, entry]))),
+    );
+  keep("whereabout:daily-scores", 18240);
+  keep("whereabout:further-north-daily", run, [partly]);
+  keep("whereabout:odd-one-out-daily", run, [partly]);
+  keep("whereabout:which-way-daily", run);
+  keep("whereabout:name-country-daily", run);
+  keep("whereabout:left-right-daily", run);
+  keep("whereabout:clue-mix-daily", run);
+  keep("whereabout:how-far-daily", { results: Array(5).fill(pair) });
+  keep("whereabout:hot-cold-daily", { results: Array(5).fill(hot), pins: [] });
+  keep("whereabout:line-up-daily", { results: Array(5).fill(row) });
+  const close = (id: string) => ({ id, wrong: [], atlas: null });
+  keep("whereabout:close-up-daily", {
+    results: ["a", "b", "c", "d", "e"].map(close),
+    wrong: [],
+  });
+  const call = (id: string) => ({ id, picked: "Arid", truth: "Arid", atlas: null });
+  keep("whereabout:which-climate-daily", { results: ["a", "b", "c", "d", "e"].map(call) });
+  const ground = (id: string) => ({ id, picked: "Grassland", truth: "Grassland", atlas: null });
+  keep("whereabout:on-the-ground-daily", { results: ["a", "b", "c", "d", "e"].map(ground) });
+  const ring = { at: { lng: 0, lat: 0 }, ring: 3, km: 100 };
+  const bet = (id: string) => ({ id, you: ring, atlas: null });
+  keep("whereabout:bullseye-daily", { results: ["a", "b", "c", "d", "e"].map(bet) });
+  // So is Spot the clue from 2026-11-23 on.
+  const square = (id: string) => ({ id, cell: 0, points: 0, hottest: false });
+  keep("whereabout:spot-the-clue-daily", { results: ["a", "b", "c", "d", "e"].map(square) });
+  // And Trust Atlas? from 2026-11-25 on.
+  const trusted = (id: string) => ({
+    id,
+    call: "trust",
+    atlasRight: true,
+    correct: true,
+    atlasCall: "trust",
+    atlasCorrect: true,
+  });
+  const tenIds = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
+  keep("whereabout:trust-atlas-daily", { results: tenIds.map(trusted) });
+  // And Which fooled Atlas? from 2026-11-26 on.
+  keep("whereabout:fooled-atlas-daily", run);
+  // And Hedge your bets from 2026-11-28 on: all in on the right country, level with Atlas.
+  const hedged = (id: string) => ({
+    id,
+    options: ["FR", "BE", "CH", "LU"],
+    chips: [10, 0, 0, 0],
+    atlasChips: [10, 0, 0, 0],
+    right: 0,
+    score: 1000,
+    atlasScore: 1000,
+  });
+  keep("whereabout:hedge-daily", { results: ["a", "b", "c", "d", "e"].map(hedged) });
+  // And Match up from 2026-11-30 on: photos 1 and 2 swapped on every board, level with Atlas.
+  const board = (p: string) => {
+    const ids = [1, 2, 3, 4, 5].map((n) => `${p}${n}`);
+    const pairs = {
+      ...Object.fromEntries(ids.map((id) => [id, id])),
+      [ids[0]]: ids[1],
+      [ids[1]]: ids[0],
+    };
+    return { ids, pairs, atlas: pairs };
+  };
+  keep("whereabout:match-up-daily", { boards: ["m", "n", "o"].map(board) });
+  // And Think like Atlas from 2026-12-01 on: every pin as far from Atlas's as the real place.
+  const pinned = (id: string) => ({
+    id,
+    at: { lng: 0, lat: 9 },
+    atlas: { lng: 0, lat: 0 },
+    km: 1000,
+    missKm: 1000,
+  });
+  keep("whereabout:think-like-atlas-daily", { results: ["a", "b", "c", "d", "e"].map(pinned) });
+  // And Photo by photo from 2026-12-02 on: every country named right on its first photo.
+  const named = (country: string) => ({ country, picked: country, shown: 1, atlas: null });
+  keep("whereabout:photo-by-photo-daily", {
+    results: ["FR", "DE", "IT", "ES", "PT"].map(named),
+  });
+  // And Push your luck from 2026-12-03 on: every photo's continent banked.
+  const continentBanked = (id: string) => ({
+    id,
+    play: { went: 1, right: true, km: null },
+    at: null,
+    atlas: null,
+  });
+  keep("whereabout:push-your-luck-daily", {
+    results: ["a", "b", "c", "d", "e"].map(continentBanked),
+  });
+  // And Second opinion from 2026-12-04 on: every one of Atlas's pins kept.
+  const keptPin = (id: string) => ({
+    id,
+    at: { lng: 0, lat: 0 },
+    atlas: { lng: 0, lat: 0 },
+    kept: true,
+    km: 100,
+    atlasKm: 100,
+  });
+  keep("whereabout:second-opinion-daily", {
+    results: ["a", "b", "c", "d", "e"].map(keptPin),
+  });
+  // And Same country? from 2026-12-05 on: eight pairs, each called "same".
+  keep("whereabout:same-country-daily", {
+    calls: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({
+      ids: [`s${i}a`, `s${i}b`],
+      countries: ["FR", "FR"],
+      call: true,
+      atlas: ["FR", "FR"],
+    })),
+  });
+  // And Find the country from 2026-12-06 on: eight rounds, France found in each.
+  keep("whereabout:find-country-daily", {
+    taps: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({
+      country: "FR",
+      ids: [0, 1, 2, 3].map((j) => `f${i}-${j}`),
+      countries: ["FR", "ES", "PT", "IT"],
+      pick: 0,
+      atlas: [0.6, 0, 0, 0],
+    })),
+  });
+  // And Next door from 2026-12-08 on: eight rounds, Seville found next to Lisbon in each.
+  keep("whereabout:next-door-daily", {
+    taps: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({
+      anchor: `n${i}`,
+      ids: [0, 1, 2].map((j) => `n${i}-${j}`),
+      at: { lng: -9.14, lat: 38.72 },
+      places: [
+        { lng: -5.98, lat: 37.39 },
+        { lng: 18.07, lat: 59.33 },
+        { lng: 19.94, lat: 50.06 },
+      ],
+      pick: 0,
+      atlas: [
+        { lng: -9.14, lat: 38.72 },
+        { lng: -5.98, lat: 37.39 },
+        { lng: 18.07, lat: 59.33 },
+        { lng: 19.94, lat: 50.06 },
+      ],
+    })),
+  });
+  // And How far to the sea? from 2026-12-10 on: six coastal photos called right, level with
+  // Atlas's pins.
+  keep("whereabout:to-the-sea-daily", {
+    calls: [0, 1, 2, 3, 4, 5].map((i) => ({ id: `s${i}`, picked: "coast", km: 3, atlasKm: 4 })),
+  });
+  // And How far from the equator? from 2026-12-11 on: six tropical photos called right, level
+  // with Atlas's pins.
+  keep("whereabout:equator-daily", {
+    calls: [0, 1, 2, 3, 4, 5].map((i) => ({
+      id: `e${i}`,
+      picked: "tropics",
+      lat: 8,
+      atlasLat: 5,
+    })),
+  });
+  // And North or south? from 2026-12-12 on: a run ended at its first photo, a southern one
+  // called north.
+  keep("whereabout:hemisphere-daily", {
+    calls: [{ id: "h0", picked: "north", lat: -33, atlasLat: -30 }],
+    dealt: 40,
+  });
+  // And East or west? from 2026-12-13 on: a run ended at its first photo, a western one
+  // called east.
+  keep("whereabout:east-west-daily", {
+    calls: [{ id: "w0", picked: "east", lng: -74, atlasLng: -70 }],
+    dealt: 40,
+  });
+  // And Four corners from 2026-12-14 on: a run ended at its first photo, a north-western one
+  // called north-east.
+  keep("whereabout:four-corners-daily", {
+    calls: [{ id: "c0", picked: "ne", lat: 40.7, lng: -74, atlas: { lat: 41, lng: -70 } }],
+    dealt: 40,
+  });
+};
+
 test("full days count up on a calendar that fits the screen", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -199,195 +411,7 @@ test("full days count up on a calendar that fits the screen", async ({ page }) =
   );
 
   // The last two days finished, as each game keeps them, and the day before that partly.
-  await page.evaluate(
-    ({ full, partly }) => {
-      const run = { streak: 3, atlasRight: 1, atlasPlayed: 2, ended: "miss" };
-      const estimate = { km: 100, ratio: 1.5, points: 700, tooFar: false };
-      const pair = { actualKm: 100, you: estimate, atlas: null };
-      const pin = { at: { lng: 0, lat: 0 }, km: 10, bearing: 0, found: true };
-      const hot = { id: "a", pins: [pin], atlas: null };
-      const row = {
-        order: ["a", "b", "c", "d"],
-        east: ["a", "b", "c", "d"],
-        right: [true, true, true, true],
-        atlas: null,
-      };
-      const keep = (key: string, entry: unknown, also: string[] = []) =>
-        localStorage.setItem(
-          key,
-          JSON.stringify(Object.fromEntries([...full, ...also].map((d) => [d, entry]))),
-        );
-      keep("whereabout:daily-scores", 18240);
-      keep("whereabout:further-north-daily", run, [partly]);
-      keep("whereabout:odd-one-out-daily", run, [partly]);
-      keep("whereabout:which-way-daily", run);
-      keep("whereabout:name-country-daily", run);
-      keep("whereabout:left-right-daily", run);
-      keep("whereabout:clue-mix-daily", run);
-      keep("whereabout:how-far-daily", { results: Array(5).fill(pair) });
-      keep("whereabout:hot-cold-daily", { results: Array(5).fill(hot), pins: [] });
-      keep("whereabout:line-up-daily", { results: Array(5).fill(row) });
-      const close = (id: string) => ({ id, wrong: [], atlas: null });
-      keep("whereabout:close-up-daily", {
-        results: ["a", "b", "c", "d", "e"].map(close),
-        wrong: [],
-      });
-      const call = (id: string) => ({ id, picked: "Arid", truth: "Arid", atlas: null });
-      keep("whereabout:which-climate-daily", { results: ["a", "b", "c", "d", "e"].map(call) });
-      const ground = (id: string) => ({ id, picked: "Grassland", truth: "Grassland", atlas: null });
-      keep("whereabout:on-the-ground-daily", { results: ["a", "b", "c", "d", "e"].map(ground) });
-      const ring = { at: { lng: 0, lat: 0 }, ring: 3, km: 100 };
-      const bet = (id: string) => ({ id, you: ring, atlas: null });
-      keep("whereabout:bullseye-daily", { results: ["a", "b", "c", "d", "e"].map(bet) });
-      // So is Spot the clue from 2026-11-23 on.
-      const square = (id: string) => ({ id, cell: 0, points: 0, hottest: false });
-      keep("whereabout:spot-the-clue-daily", { results: ["a", "b", "c", "d", "e"].map(square) });
-      // And Trust Atlas? from 2026-11-25 on.
-      const trusted = (id: string) => ({
-        id,
-        call: "trust",
-        atlasRight: true,
-        correct: true,
-        atlasCall: "trust",
-        atlasCorrect: true,
-      });
-      const tenIds = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
-      keep("whereabout:trust-atlas-daily", { results: tenIds.map(trusted) });
-      // And Which fooled Atlas? from 2026-11-26 on.
-      keep("whereabout:fooled-atlas-daily", run);
-      // And Hedge your bets from 2026-11-28 on: all in on the right country, level with Atlas.
-      const hedged = (id: string) => ({
-        id,
-        options: ["FR", "BE", "CH", "LU"],
-        chips: [10, 0, 0, 0],
-        atlasChips: [10, 0, 0, 0],
-        right: 0,
-        score: 1000,
-        atlasScore: 1000,
-      });
-      keep("whereabout:hedge-daily", { results: ["a", "b", "c", "d", "e"].map(hedged) });
-      // And Match up from 2026-11-30 on: photos 1 and 2 swapped on every board, level with Atlas.
-      const board = (p: string) => {
-        const ids = [1, 2, 3, 4, 5].map((n) => `${p}${n}`);
-        const pairs = {
-          ...Object.fromEntries(ids.map((id) => [id, id])),
-          [ids[0]]: ids[1],
-          [ids[1]]: ids[0],
-        };
-        return { ids, pairs, atlas: pairs };
-      };
-      keep("whereabout:match-up-daily", { boards: ["m", "n", "o"].map(board) });
-      // And Think like Atlas from 2026-12-01 on: every pin as far from Atlas's as the real place.
-      const pinned = (id: string) => ({
-        id,
-        at: { lng: 0, lat: 9 },
-        atlas: { lng: 0, lat: 0 },
-        km: 1000,
-        missKm: 1000,
-      });
-      keep("whereabout:think-like-atlas-daily", { results: ["a", "b", "c", "d", "e"].map(pinned) });
-      // And Photo by photo from 2026-12-02 on: every country named right on its first photo.
-      const named = (country: string) => ({ country, picked: country, shown: 1, atlas: null });
-      keep("whereabout:photo-by-photo-daily", {
-        results: ["FR", "DE", "IT", "ES", "PT"].map(named),
-      });
-      // And Push your luck from 2026-12-03 on: every photo's continent banked.
-      const continentBanked = (id: string) => ({
-        id,
-        play: { went: 1, right: true, km: null },
-        at: null,
-        atlas: null,
-      });
-      keep("whereabout:push-your-luck-daily", {
-        results: ["a", "b", "c", "d", "e"].map(continentBanked),
-      });
-      // And Second opinion from 2026-12-04 on: every one of Atlas's pins kept.
-      const keptPin = (id: string) => ({
-        id,
-        at: { lng: 0, lat: 0 },
-        atlas: { lng: 0, lat: 0 },
-        kept: true,
-        km: 100,
-        atlasKm: 100,
-      });
-      keep("whereabout:second-opinion-daily", {
-        results: ["a", "b", "c", "d", "e"].map(keptPin),
-      });
-      // And Same country? from 2026-12-05 on: eight pairs, each called "same".
-      keep("whereabout:same-country-daily", {
-        calls: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({
-          ids: [`s${i}a`, `s${i}b`],
-          countries: ["FR", "FR"],
-          call: true,
-          atlas: ["FR", "FR"],
-        })),
-      });
-      // And Find the country from 2026-12-06 on: eight rounds, France found in each.
-      keep("whereabout:find-country-daily", {
-        taps: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({
-          country: "FR",
-          ids: [0, 1, 2, 3].map((j) => `f${i}-${j}`),
-          countries: ["FR", "ES", "PT", "IT"],
-          pick: 0,
-          atlas: [0.6, 0, 0, 0],
-        })),
-      });
-      // And Next door from 2026-12-08 on: eight rounds, Seville found next to Lisbon in each.
-      keep("whereabout:next-door-daily", {
-        taps: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({
-          anchor: `n${i}`,
-          ids: [0, 1, 2].map((j) => `n${i}-${j}`),
-          at: { lng: -9.14, lat: 38.72 },
-          places: [
-            { lng: -5.98, lat: 37.39 },
-            { lng: 18.07, lat: 59.33 },
-            { lng: 19.94, lat: 50.06 },
-          ],
-          pick: 0,
-          atlas: [
-            { lng: -9.14, lat: 38.72 },
-            { lng: -5.98, lat: 37.39 },
-            { lng: 18.07, lat: 59.33 },
-            { lng: 19.94, lat: 50.06 },
-          ],
-        })),
-      });
-      // And How far to the sea? from 2026-12-10 on: six coastal photos called right, level with
-      // Atlas's pins.
-      keep("whereabout:to-the-sea-daily", {
-        calls: [0, 1, 2, 3, 4, 5].map((i) => ({ id: `s${i}`, picked: "coast", km: 3, atlasKm: 4 })),
-      });
-      // And How far from the equator? from 2026-12-11 on: six tropical photos called right, level
-      // with Atlas's pins.
-      keep("whereabout:equator-daily", {
-        calls: [0, 1, 2, 3, 4, 5].map((i) => ({
-          id: `e${i}`,
-          picked: "tropics",
-          lat: 8,
-          atlasLat: 5,
-        })),
-      });
-      // And North or south? from 2026-12-12 on: a run ended at its first photo, a southern one
-      // called north.
-      keep("whereabout:hemisphere-daily", {
-        calls: [{ id: "h0", picked: "north", lat: -33, atlasLat: -30 }],
-        dealt: 40,
-      });
-      // And East or west? from 2026-12-13 on: a run ended at its first photo, a western one
-      // called east.
-      keep("whereabout:east-west-daily", {
-        calls: [{ id: "w0", picked: "east", lng: -74, atlasLng: -70 }],
-        dealt: 40,
-      });
-      // And Four corners from 2026-12-14 on: a run ended at its first photo, a north-western one
-      // called north-east.
-      keep("whereabout:four-corners-daily", {
-        calls: [{ id: "c0", picked: "ne", lat: 40.7, lng: -74, atlas: { lat: 41, lng: -70 } }],
-        dealt: 40,
-      });
-    },
-    { full: [before(1), before(2)], partly: before(3) },
-  );
+  await page.evaluate(keepDays, { full: [before(1), before(2)], partly: before(3) });
   await page.reload();
   await expect(page.getByTestId("full-day-streak")).toHaveText(
     `2 full days in a row. Finish today's ${dealtOn(before(0))} to make it 3.`,

@@ -43,6 +43,7 @@ import {
   gamesLeft,
   loadTodayList,
   pickForMe,
+  pickFreeRun,
   saveTodayList,
   type TodayList,
 } from "@/lib/game/todayFilter";
@@ -471,6 +472,7 @@ export default function Today({
   const listed = view && narrows && list === "left" ? gamesLeft(view.games) : view?.games;
   const compass = view ? compassDay(view.games) : [];
   const pick = view ? pickForMe(view.games, roll) : null;
+  const freeRun = view ? pickFreeRun(view.games, roll) : null;
 
   return (
     <main className="mx-auto w-full max-w-xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
@@ -500,6 +502,21 @@ export default function Today({
         >
           Pick one for me
         </Link>
+      )}
+
+      {freeRun && (
+        <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="today-free">
+          <Link
+            href={freeRun.free}
+            data-testid="today-free-run"
+            className="inline-flex min-h-11 items-center rounded-full border border-gold/60 px-5 font-semibold text-gold transition hover:border-gold hover:bg-gold/5"
+          >
+            {`Free run: ${freeRun.name}`}
+          </Link>
+          <span className="text-sm text-chalk-dim">
+            Just for fun: today&apos;s results stay as they are.
+          </span>
+        </p>
       )}
 
       {view && compass.length > 0 && (

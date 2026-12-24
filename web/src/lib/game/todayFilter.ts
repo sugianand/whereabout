@@ -3,7 +3,7 @@
  * remembered in this browser under `whereabout:today-list`, so it holds when a game is finished
  * and the player comes back for the next one.
  */
-import type { TodayGame } from "./today";
+import { TODAY_GAMES, type TodayGame, type TodayGameId, type TodayGameInfo } from "./today";
 
 export type TodayList = "all" | "left";
 
@@ -55,4 +55,40 @@ export function pickForMe(games: readonly TodayGame[], roll: number): TodayGame 
   if (from.length === 0) return null;
   const i = Math.min(from.length - 1, Math.max(0, Math.floor(roll * from.length)));
   return from[i];
+}
+
+/**
+ * The quick games: each a run until the first miss, so a free run takes a minute or two. Once the
+ * day is played, Today offers one of these to play on with, as practice that leaves the day as
+ * it is.
+ */
+export const QUICK_GAMES: readonly TodayGameId[] = [
+  "further-north",
+  "odd-one-out",
+  "name-country",
+  "left-right",
+  "fooled-atlas",
+  "north-or-south",
+  "east-or-west",
+  "four-corners",
+];
+
+/** A game's free play, which deals a new run every time: its daily address without the daily. */
+export function freeHref(info: Pick<TodayGameInfo, "href">): string {
+  return info.href.replace(/[/?]daily$/, "") || "/";
+}
+
+/**
+ * After the whole day is played: a quick game's free run, chosen by `roll` (a number in [0, 1)).
+ * Null while any of the day's games is still to play, when "Pick one for me" has the day to offer.
+ */
+export function pickFreeRun(
+  games: readonly TodayGame[],
+  roll: number,
+): (TodayGameInfo & { free: string }) | null {
+  if (games.length === 0 || gamesLeft(games).length > 0) return null;
+  const quick = QUICK_GAMES.flatMap((id) => TODAY_GAMES.filter((g) => g.id === id));
+  if (quick.length === 0) return null;
+  const pick = quick[Math.min(quick.length - 1, Math.max(0, Math.floor(roll * quick.length)))];
+  return { ...pick, free: freeHref(pick) };
 }

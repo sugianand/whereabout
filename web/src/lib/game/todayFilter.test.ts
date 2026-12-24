@@ -5,7 +5,10 @@ import {
   TODAY_LIST_KEY,
   gamesLeft,
   loadTodayList,
+  freeHref,
   pickForMe,
+  pickFreeRun,
+  QUICK_GAMES,
   saveTodayList,
 } from "./todayFilter";
 
@@ -68,5 +71,37 @@ describe("pickForMe", () => {
   it("has nothing to pick when every game is played", () => {
     expect(pickForMe([game("a", "done")], 0.3)).toBeNull();
     expect(pickForMe([], 0.3)).toBeNull();
+  });
+});
+
+describe("pickFreeRun", () => {
+  const game = (name: string, status: TodayGame["status"]) => ({ name, status }) as TodayGame;
+
+  it("offers nothing while any of the day's games is still to play", () => {
+    expect(pickFreeRun([game("a", "done"), game("b", "going")], 0)).toBeNull();
+    expect(pickFreeRun([game("a", "done"), game("b", "new")], 0)).toBeNull();
+    expect(pickFreeRun([], 0)).toBeNull();
+  });
+
+  it("picks a quick game's free run, spread over the whole roll, once the day is played", () => {
+    const day = [game("a", "done"), game("b", "done")];
+    expect(pickFreeRun(day, 0)).toMatchObject({ id: QUICK_GAMES[0], free: "/further-north" });
+    const last = pickFreeRun(day, 0.999);
+    expect(last?.id).toBe(QUICK_GAMES[QUICK_GAMES.length - 1]);
+    expect(last?.free).toBe("/four-corners");
+    const picked = new Set(
+      Array.from(
+        { length: QUICK_GAMES.length },
+        (_, i) => pickFreeRun(day, i / QUICK_GAMES.length)?.id,
+      ),
+    );
+    expect(picked.size).toBe(QUICK_GAMES.length);
+  });
+});
+
+describe("freeHref", () => {
+  it("drops the daily from a game's address", () => {
+    expect(freeHref({ href: "/odd-one-out/daily" })).toBe("/odd-one-out");
+    expect(freeHref({ href: "/?daily" })).toBe("/");
   });
 });

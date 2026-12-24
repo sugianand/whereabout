@@ -1784,7 +1784,9 @@ which to open next. Still the static site with no accounts.
   reload to its result screen first (`ShareDay` given the run's day; component test; e2e on a phone)
 - [x] Web: the Games menu's Today card offers the same pick, so it is one tap from any screen
   (`TodayLink`; component test; e2e at 320px)
-- [ ] Web: once every game is played, Today offers a free run of a quick game picked for the player
+- [x] Web: once every game is played, Today offers a free run of a quick game picked for the player
+  in place of "Pick one for me": one of the eight run-until-the-first-miss games, its free play
+  (`pickFreeRun`; unit and component tests; e2e to 320px)
 - [ ] Web: Today names the game it picked and can roll again without leaving the page, never
   naming the same game twice in a row
 
