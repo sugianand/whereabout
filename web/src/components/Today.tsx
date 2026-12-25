@@ -350,29 +350,62 @@ function streakLine(streak: FullDayStreak, left: number, total: number): string 
   return `${run} Finish today's ${left} to make it ${streak.days + 1}.`;
 }
 
-/** One day on the calendar: gold when every game was finished, else how many were. */
-function DayCell({ tally, today, first }: { tally: DayTally; today: boolean; first: boolean }) {
+/** What a day on the calendar says, aloud and on a tap: "November 2: 2 of 7 finished". */
+function dayCellWords(tally: DayTally, today: boolean): string {
+  const name = today ? "Today" : dayWords(tally.day);
+  const full = tally.done >= tally.of;
+  return `${name}: ${full ? "every game finished" : `${tally.done} of ${tally.of} finished`}`;
+}
+
+/**
+ * One day on the calendar: gold when every game was finished, else how many were. A button, so a
+ * tap says the day in words under the calendar where a hover only shows its title.
+ */
+function DayCell({
+  tally,
+  today,
+  first,
+  picked,
+  onPick,
+}: {
+  tally: DayTally;
+  today: boolean;
+  first: boolean;
+  picked: boolean;
+  onPick: (day: string) => void;
+}) {
   const { done, of: total } = tally;
   const full = done >= total;
-  const name = today ? "Today" : dayWords(tally.day);
   const month = first || tally.day.endsWith("-01");
+  const words = dayCellWords(tally, today);
   const style = full
     ? "border-gold bg-gold font-semibold text-ocean-deep"
     : done > 0
       ? "border-gold/40 text-chalk"
       : "border-chalk/15 text-chalk-dim";
   return (
-    <li
-      data-testid={`day-${tally.day}`}
-      data-done={done}
-      aria-current={today ? "date" : undefined}
-      aria-label={`${name}: ${full ? "every game finished" : `${done} of ${total} finished`}`}
-      className={`flex h-12 flex-col items-center justify-center rounded-lg border text-xs leading-tight ${style} ${
-        today ? "ring-2 ring-flare" : ""
-      }`}
-    >
-      <span>{month ? shortDay(tally.day) : dayWords(tally.day, { day: "numeric" })}</span>
-      <span className="tabular mt-0.5">{full ? "All" : done > 0 ? done : ""}</span>
+    <li>
+      <button
+        type="button"
+        data-testid={`day-${tally.day}`}
+        data-done={done}
+        aria-current={today ? "date" : undefined}
+        aria-pressed={picked}
+        title={words}
+        onClick={() => onPick(tally.day)}
+        className={`flex h-12 w-full flex-col items-center justify-center rounded-lg border text-xs leading-tight ${style} ${
+          today ? "ring-2 ring-flare" : ""
+        } ${picked ? "outline-2 outline-offset-2 outline-chalk" : ""}`}
+      >
+        {/* Named by its words rather than an aria-label, so the name holds what the cell shows. */}
+        <span className="sr-only">{words}</span>
+        <span aria-hidden="true">
+          {month ? shortDay(tally.day) : dayWords(tally.day, { day: "numeric" })}
+        </span>
+        <span aria-hidden="true" className="tabular mt-0.5">
+          {full ? "All" : done > 0 ? done : ""}
+        </span>
+      </button>
     </li>
   );
 }
@@ -387,6 +420,10 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
   const total = tallies[0]?.of ?? TODAY_GAMES.length;
   const left = total - (tallies[0]?.done ?? 0);
   const cells = calendarWeeks(tallies).flat();
+  // The day last tapped, said in words under the calendar; a second tap puts it away.
+  const [picked, setPicked] = useState<string | null>(null);
+  const pickedTally = tallies.find((t) => t.day === picked);
+  const pick = (day: string) => setPicked((p) => (p === day ? null : day));
   return (
     <section aria-labelledby="full-days" className="mt-10">
       <h2 id="full-days" className="font-sign text-2xl font-bold">
@@ -419,12 +456,26 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
       >
         {cells.map((tally, i) =>
           tally ? (
-            <DayCell key={tally.day} tally={tally} today={tally.day === today} first={i === 0} />
+            <DayCell
+              key={tally.day}
+              tally={tally}
+              today={tally.day === today}
+              first={i === 0}
+              picked={tally.day === picked}
+              onPick={pick}
+            />
           ) : (
             <li key={`to-come-${i}`} aria-hidden="true" />
           ),
         )}
       </ol>
+      <p
+        aria-live="polite"
+        className="mt-2 min-h-5 text-sm text-chalk"
+        data-testid="full-day-picked"
+      >
+        {pickedTally ? dayCellWords(pickedTally, pickedTally.day === today) : ""}
+      </p>
     </section>
   );
 }

@@ -503,6 +503,15 @@ test("full days count up on a calendar that fits the screen", async ({ page }) =
     const cell = await page.getByTestId(`day-${before(1)}`).boundingBox();
     expect(cell!.width).toBeGreaterThanOrEqual(30);
   }
+
+  // On a 320px phone a tap on a past day says its count under the calendar, inside the page.
+  await page.getByTestId(`day-${before(3)}`).click();
+  const said = page.getByTestId("full-day-picked");
+  await expect(said).toContainText(`: 2 of ${dealtOn(before(3))} finished`);
+  const line = await said.boundingBox();
+  expect(line!.x + line!.width).toBeLessThanOrEqual(320);
+  await page.getByTestId(`day-${before(1)}`).click();
+  await expect(said).toContainText(": every game finished");
   expect(errors).toEqual([]);
 });
 

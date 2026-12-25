@@ -1826,8 +1826,11 @@ the static site with no accounts.
   component test; e2e on a phone)
 - [x] Web: the Games menu's Today card is marked gold once the day is full, as Today's own bar is
   (component test; e2e)
-- [ ] Web: a past day on the calendar tells its count on a tap as well as a hover, so a phone player
-  can read it (component test; e2e on a 320px phone)
+- [x] Web: a past day on the calendar tells its count on a tap as well as a hover, so a phone player
+  can read it (each day is a button with its words as a hover title; a tap says "November 2: 2 of 7
+  finished" in a line under the calendar and a second tap puts it away; the button is named by
+  screen-reader-only words, not an aria-label, so axe's name-matches-text rule holds; component
+  test; e2e on a 320px phone)
 
 ## Beyond
 

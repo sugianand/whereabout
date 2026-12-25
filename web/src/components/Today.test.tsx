@@ -75,16 +75,16 @@ describe("Today", () => {
     render(<Today deckIds={IDS} now={at("2026-11-06T21:48:00Z")} />);
     expect(await screen.findByTestId("today-line-up")).toHaveAttribute("href", "/line-up/daily");
     expect(screen.getByRole("status")).toHaveTextContent(/^0 of 8 played/);
-    expect(screen.getByLabelText("Today: 0 of 8 finished")).toBeInTheDocument();
-    expect(screen.getByLabelText("November 5: 0 of 7 finished")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Today: 0 of 8 finished" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "November 5: 0 of 7 finished" })).toBeInTheDocument();
   });
 
   it("lists Close-up from its first day, after Line them up", async () => {
     render(<Today deckIds={IDS} now={at("2026-11-07T09:00:00Z")} />);
     expect(await screen.findByTestId("today-close-up")).toHaveAttribute("href", "/close-up/daily");
     expect(screen.getByRole("status")).toHaveTextContent(/^0 of 9 played/);
-    expect(screen.getByLabelText("Today: 0 of 9 finished")).toBeInTheDocument();
-    expect(screen.getByLabelText("November 6: 0 of 8 finished")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Today: 0 of 9 finished" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "November 6: 0 of 8 finished" })).toBeInTheDocument();
   });
 
   it("lists Left or right? from its first day, after Close-up", async () => {
@@ -94,8 +94,10 @@ describe("Today", () => {
       "/left-right/daily",
     );
     expect(screen.getByRole("status")).toHaveTextContent(/^0 of 10 played/);
-    expect(screen.getByLabelText("Today: 0 of 10 finished")).toBeInTheDocument();
-    expect(screen.getByLabelText("November 12: 0 of 9 finished")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Today: 0 of 10 finished" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "November 12: 0 of 9 finished" }),
+    ).toBeInTheDocument();
   });
 
   it("lists Which climate? from its first day, after Left or right?", async () => {
@@ -104,8 +106,10 @@ describe("Today", () => {
     expect(card).toHaveAttribute("href", "/which-climate/daily");
     expect(card).toHaveTextContent("Which climate?");
     expect(screen.getByRole("status")).toHaveTextContent(/^0 of 11 played/);
-    expect(screen.getByLabelText("Today: 0 of 11 finished")).toBeInTheDocument();
-    expect(screen.getByLabelText("November 13: 0 of 10 finished")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Today: 0 of 11 finished" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "November 13: 0 of 10 finished" }),
+    ).toBeInTheDocument();
   });
 
   it("shows a finished run's result and shares the day", async () => {
@@ -247,7 +251,7 @@ describe("Today", () => {
     );
     const calendar = screen.getByRole("list", { name: "The last 4 weeks" });
     expect(within(calendar).getAllByRole("listitem")).toHaveLength(23);
-    const today = screen.getByLabelText("Today: 0 of 7 finished");
+    const today = screen.getByRole("button", { name: "Today: 0 of 7 finished" });
     expect(today).toHaveAttribute("aria-current", "date");
   });
 
@@ -256,9 +260,32 @@ describe("Today", () => {
     rememberNorthDay("2026-11-02", run);
     rememberOddDay("2026-11-02", run);
     render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
-    const cell = await screen.findByLabelText("November 2: 2 of 7 finished");
+    const cell = await screen.findByRole("button", { name: "November 2: 2 of 7 finished" });
     expect(cell).toHaveTextContent("2");
     expect(screen.getByTestId("full-day-streak")).toHaveTextContent(/^Finish all 7/);
+  });
+
+  it("says a day's count under the calendar on a tap, and puts it away on a second", async () => {
+    const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" as const };
+    rememberNorthDay("2026-11-02", run);
+    rememberOddDay("2026-11-02", run);
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    const day = await screen.findByRole("button", { name: "November 2: 2 of 7 finished" });
+    expect(day).toHaveAttribute("title", "November 2: 2 of 7 finished");
+    const said = screen.getByTestId("full-day-picked");
+    expect(said).toHaveTextContent(/^$/);
+
+    fireEvent.click(day);
+    expect(day).toHaveAttribute("aria-pressed", "true");
+    expect(said).toHaveTextContent("November 2: 2 of 7 finished");
+
+    // Another day takes its place; a second tap on it clears the line.
+    const today = screen.getByRole("button", { name: "Today: 0 of 7 finished" });
+    fireEvent.click(today);
+    expect(day).toHaveAttribute("aria-pressed", "false");
+    expect(said).toHaveTextContent("Today: 0 of 7 finished");
+    fireEvent.click(today);
+    expect(said).toHaveTextContent(/^$/);
   });
 
   it("moves on to the new day's deal when the clock passes midnight UTC", async () => {
