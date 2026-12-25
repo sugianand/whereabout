@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { TodayGame } from "@/lib/game/today";
@@ -46,6 +46,24 @@ describe("Today, once every game is played", () => {
     render(<Today deckIds={["a", "b"]} now={at} random={() => 0} />);
     await screen.findByTestId("today-free-run");
     expect(screen.queryByTestId("today-full-day")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Share your day" })).toHaveLength(1);
+  });
+
+  it("carries the day's one share in the full day's note", async () => {
+    status = "done";
+    const writeText = vi.fn<(text: string) => Promise<void>>(async () => undefined);
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<Today deckIds={["a", "b"]} now={at} random={() => 0} />);
+    const note = await screen.findByTestId("today-full-day");
+    const shares = screen.getAllByRole("button", { name: "Share your day" });
+    expect(shares).toHaveLength(1);
+    expect(within(note).getByRole("button", { name: "Share your day" })).toBe(shares[0]);
+    await act(async () => {
+      fireEvent.click(shares[0]);
+    });
+    expect(writeText).toHaveBeenCalledOnce();
+    expect(writeText.mock.calls[0][0]).toMatch(/daily games/);
   });
 
   it("offers no free run while a game is still to play", async () => {

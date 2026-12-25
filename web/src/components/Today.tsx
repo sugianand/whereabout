@@ -525,6 +525,16 @@ export default function Today({
     if (fullDay && claimFullDayNote(fullDay)) setFullNote(fullDay);
   }, [fullDay]);
   const streakNow = view ? fullDayStreak(view.tallies) : null;
+  const noteShown = view !== null && fullNote === view.day;
+  // The day's one share: in the "Full day" note while it shows, since the moment the day is made
+  // full is the moment to share it, and below the list otherwise.
+  const shareDay = view && done > 0 && (
+    <ShareDay
+      label="Share your day"
+      squares={false}
+      shareText={(href) => todayShare(view.day, view.games, href, fullDayStreak(view.tallies))}
+    />
+  );
 
   const compass = view ? compassDay(view.games) : [];
   const pick = view ? pickForMe(view.games, roll) : null;
@@ -579,8 +589,8 @@ export default function Today({
         </div>
       )}
 
-      {view && fullNote === view.day && (
-        <p
+      {noteShown && (
+        <div
           className="mt-4 rounded-2xl border border-gold bg-gold/10 p-4 text-chalk"
           data-testid="today-full-day"
         >
@@ -592,7 +602,8 @@ export default function Today({
                 : ""
             }`}
           </span>
-        </p>
+          {shareDay}
+        </div>
       )}
 
       {pick && (
@@ -658,17 +669,7 @@ export default function Today({
 
       {view && done > 0 && <AtlasDayCard games={view.games} />}
 
-      {view && done > 0 && (
-        <div className="mt-6">
-          <ShareDay
-            label="Share your day"
-            squares={false}
-            shareText={(href) =>
-              todayShare(view.day, view.games, href, fullDayStreak(view.tallies))
-            }
-          />
-        </div>
-      )}
+      {shareDay && !noteShown && <div className="mt-6">{shareDay}</div>}
 
       {view && <FullDays tallies={view.tallies} today={view.day} />}
 

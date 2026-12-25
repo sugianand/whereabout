@@ -1821,8 +1821,9 @@ the static site with no accounts.
 - [x] Web: Today says how yesterday went under "Full days" ("Yesterday: 12 of 23 played", or a full
   day), so a player opening a new day sees what they left (`yesterdayWords`; unit and component
   tests)
-- [ ] Web: the "Full day" note carries its own "Share your day" button, so the moment the day is
-  made full is the moment to share it (component test; e2e on a phone)
+- [x] Web: the "Full day" note carries its own "Share your day" button, so the moment the day is
+  made full is the moment to share it (the day's one share moves into the note while it shows;
+  component test; e2e on a phone)
 - [ ] Web: the Games menu's Today card is marked gold once the day is full, as Today's own bar is
   (component test; e2e)
 - [ ] Web: a past day on the calendar tells its count on a tap as well as a hover, so a phone player

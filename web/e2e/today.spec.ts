@@ -251,13 +251,20 @@ test("a day made full is marked on Today once, with the run of full days, on a p
   });
   await page.reload();
   const note = page.getByTestId("today-full-day");
-  await expect(note).toHaveText("Full dayEvery game played today. 2 full days in a row.");
+  await expect(note).toContainText("Full dayEvery game played today. 2 full days in a row.");
   const box = (await note.boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual(320);
+  // The day's share is in the note, the only one on the page, and fits the phone.
+  const share = note.getByRole("button", { name: "Share your day" });
+  await expect(page.getByRole("button", { name: "Share your day" })).toHaveCount(1);
+  const shareBox = (await share.boundingBox())!;
+  expect(shareBox.height).toBeGreaterThanOrEqual(44);
+  expect(shareBox.x + shareBox.width).toBeLessThanOrEqual(box.x + box.width);
   // The next visit the same day doesn't mark it again.
   await page.reload();
   await expect(page.getByTestId("today-standing")).toHaveText(/^All \d+ played/);
   await expect(note).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Share your day" })).toHaveCount(1);
 });
 
 /**
