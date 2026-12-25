@@ -1057,6 +1057,29 @@ export function yesterdayWords(tallies: readonly DayTally[]): string | null {
   return `Yesterday: ${y.done > 0 ? y.done : "none"} of ${y.of} played.`;
 }
 
+/** "A", "A and B", "A, B and C". */
+function listWords(names: readonly string[]): string {
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+/**
+ * Which games a part-played day on the calendar came to, naming whichever side is shorter:
+ * "Played: Further North and Odd one out." or "Missed: Which way?.". Null for a day with none or
+ * every game finished, which its count already says.
+ */
+export function dayPlayedWords(tally: DayTally): string | null {
+  if (tally.done === 0 || tally.done >= tally.of) return null;
+  const finished = new Set(tally.finished ?? []);
+  const dealt = TODAY_GAMES.filter((info) => !info.since || tally.day >= info.since);
+  const played = dealt.filter((info) => finished.has(info.id)).map((info) => info.name);
+  const missed = dealt.filter((info) => !finished.has(info.id)).map((info) => info.name);
+  if (played.length === 0) return null;
+  return missed.length < played.length
+    ? `Missed: ${listWords(missed)}.`
+    : `Played: ${listWords(played)}.`;
+}
+
 /** "3 full days", "1 full day" or "30+ full days". */
 export function fullDaysWords({ days, orMore }: Pick<FullDayStreak, "days" | "orMore">): string {
   return `${days}${orMore ? "+" : ""} full ${days === 1 && !orMore ? "day" : "days"}`;

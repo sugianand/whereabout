@@ -1832,6 +1832,23 @@ the static site with no accounts.
   screen-reader-only words, not an aria-label, so axe's name-matches-text rule holds; component
   test; e2e on a 320px phone)
 
+## Milestone 54 — A day on the calendar, opened
+
+Today's calendar now answers a tap, so each day can open onto what it came to: which games were
+played, how it went against Atlas, and a way around the calendar by keyboard. Still the static site
+with no accounts.
+
+- [x] Web: a tapped part-played day names the games it came to, or the ones it missed once most were
+  played ("Played: Further North and Odd one out.", "Missed: Which way?."), counting only the games
+  dealt that day (`dayPlayedWords`; unit and component tests; e2e)
+- [ ] Web: a tapped day says how it went against Atlas, from the games finished that day that can
+  be called ("You beat Atlas at 3 of 5"; unit and component tests)
+- [ ] Web: the arrow keys move between days on the calendar and say each one, as a tap does, so the
+  calendar reads without a pointer (component test; e2e)
+- [ ] Web: the best run of full days is marked on the calendar with a gold line under its days, so
+  the run to win back shows where it was (unit and component tests; e2e on a 320px phone)
+- [ ] Web: Escape, or a tap outside the calendar, puts a tapped day's words away (component test)
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

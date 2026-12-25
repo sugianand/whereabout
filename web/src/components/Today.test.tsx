@@ -278,12 +278,17 @@ describe("Today", () => {
     fireEvent.click(day);
     expect(day).toHaveAttribute("aria-pressed", "true");
     expect(said).toHaveTextContent("November 2: 2 of 7 finished");
+    // The two it came to, named since fewer were played than missed.
+    expect(screen.getByTestId("full-day-played")).toHaveTextContent(
+      "Played: Further North and Odd one out.",
+    );
 
     // Another day takes its place; a second tap on it clears the line.
     const today = screen.getByRole("button", { name: "Today: 0 of 7 finished" });
     fireEvent.click(today);
     expect(day).toHaveAttribute("aria-pressed", "false");
     expect(said).toHaveTextContent("Today: 0 of 7 finished");
+    expect(screen.queryByTestId("full-day-played")).toBeNull();
     fireEvent.click(today);
     expect(said).toHaveTextContent(/^$/);
   });

@@ -28,6 +28,7 @@ import {
   bestFullDays,
   yesterdayWords,
   calendarWeeks,
+  dayPlayedWords,
   dayTallies,
   fullDayStreak,
   fullDaysWords,
@@ -423,6 +424,7 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
   // The day last tapped, said in words under the calendar; a second tap puts it away.
   const [picked, setPicked] = useState<string | null>(null);
   const pickedTally = tallies.find((t) => t.day === picked);
+  const pickedPlayed = pickedTally ? dayPlayedWords(pickedTally) : null;
   const pick = (day: string) => setPicked((p) => (p === day ? null : day));
   return (
     <section aria-labelledby="full-days" className="mt-10">
@@ -475,6 +477,11 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
         data-testid="full-day-picked"
       >
         {pickedTally ? dayCellWords(pickedTally, pickedTally.day === today) : ""}
+        {pickedPlayed && (
+          <span className="block text-chalk-dim" data-testid="full-day-played">
+            {pickedPlayed}
+          </span>
+        )}
       </p>
     </section>
   );

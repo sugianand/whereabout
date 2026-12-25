@@ -508,10 +508,14 @@ test("full days count up on a calendar that fits the screen", async ({ page }) =
   await page.getByTestId(`day-${before(3)}`).click();
   const said = page.getByTestId("full-day-picked");
   await expect(said).toContainText(`: 2 of ${dealtOn(before(3))} finished`);
+  await expect(page.getByTestId("full-day-played")).toHaveText(
+    "Played: Further North and Odd one out.",
+  );
   const line = await said.boundingBox();
   expect(line!.x + line!.width).toBeLessThanOrEqual(320);
   await page.getByTestId(`day-${before(1)}`).click();
   await expect(said).toContainText(": every game finished");
+  await expect(page.getByTestId("full-day-played")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

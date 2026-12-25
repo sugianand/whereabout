@@ -55,6 +55,7 @@ import {
   fullDayStreak,
   bestFullDays,
   yesterdayWords,
+  dayPlayedWords,
   fullDaysWords,
   gamesDone,
   todayGames,
@@ -1513,6 +1514,39 @@ describe("yesterdayWords", () => {
 
   it("says nothing when yesterday isn't kept", () => {
     expect(yesterdayWords([])).toBeNull();
+  });
+});
+
+describe("dayPlayedWords", () => {
+  const day = (done: readonly TodayGameId[], on = DAY): DayTally => ({
+    day: on,
+    done: done.length,
+    of: todayGames(on, IDS, NOW).length,
+    finished: done,
+  });
+
+  it("names the games played on a day where fewer were played than missed", () => {
+    expect(dayPlayedWords(day(["further-north"]))).toBe("Played: Further North.");
+    expect(dayPlayedWords(day(["further-north", "odd-one-out", "which-way"]))).toBe(
+      "Played: Further North, Odd one out and Which way?.",
+    );
+  });
+
+  it("names the games missed once most were played, among those dealt that day", () => {
+    const dealt = todayGames(DAY, IDS, NOW).map((g) => g.id);
+    expect(dayPlayedWords(day(dealt.filter((id) => id !== "which-way")))).toBe(
+      "Missed: Which way?.",
+    );
+    // A game that joined Today later was never missed on a day before it.
+    const later = TODAY_GAMES.find((g) => g.since && g.since > DAY);
+    expect(later).toBeDefined();
+    expect(dayPlayedWords(day(dealt.slice(1)))).not.toContain(later!.name);
+  });
+
+  it("says nothing of a day with none or every game played", () => {
+    const dealt = todayGames(DAY, IDS, NOW).map((g) => g.id);
+    expect(dayPlayedWords(day([]))).toBeNull();
+    expect(dayPlayedWords(day(dealt))).toBeNull();
   });
 });
 
