@@ -53,6 +53,7 @@ import {
   calendarWeeks,
   dayTallies,
   fullDayStreak,
+  bestFullDays,
   fullDaysWords,
   gamesDone,
   todayGames,
@@ -1480,6 +1481,25 @@ describe("fullDayStreak", () => {
   it("words the count", () => {
     expect(fullDaysWords({ days: 1, orMore: false })).toBe("1 full day");
     expect(fullDaysWords({ days: 2, orMore: false })).toBe("2 full days");
+  });
+});
+
+describe("bestFullDays", () => {
+  it("is the longest run of full days kept, whether or not it is the run now", () => {
+    expect(bestFullDays(tallies())).toEqual({ days: 0, orMore: false });
+    expect(bestFullDays(tallies(ALL, 0, ALL, ALL, ALL, ALL - 1, ALL))).toEqual({
+      days: 3,
+      orMore: false,
+    });
+    expect(bestFullDays(tallies(0, ALL, ALL))).toEqual({ days: 2, orMore: false });
+  });
+
+  it("says when the run reaches the oldest day kept", () => {
+    const older = Array.from({ length: ARCHIVE_DAYS - 3 }, () => ALL);
+    expect(bestFullDays(tallies(ALL, 0, 0, ...older))).toEqual({
+      days: ARCHIVE_DAYS - 3,
+      orMore: true,
+    });
   });
 });
 

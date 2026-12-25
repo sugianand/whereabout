@@ -1032,6 +1032,20 @@ export function fullDayStreak(tallies: readonly DayTally[]): FullDayStreak {
   return dayRun(tallies, (t) => t.done >= t.of);
 }
 
+/**
+ * The longest run of full days among those kept, today's included. `orMore` when the run reaches
+ * the oldest day kept, as it may have begun before it.
+ */
+export function bestFullDays(tallies: readonly DayTally[]): Pick<FullDayStreak, "days" | "orMore"> {
+  let best = { days: 0, orMore: false };
+  let run = 0;
+  tallies.forEach((t, i) => {
+    run = t.done >= t.of ? run + 1 : 0;
+    if (run > best.days) best = { days: run, orMore: i === ARCHIVE_DAYS - 1 };
+  });
+  return best;
+}
+
 /** "3 full days", "1 full day" or "30+ full days". */
 export function fullDaysWords({ days, orMore }: Pick<FullDayStreak, "days" | "orMore">): string {
   return `${days}${orMore ? "+" : ""} full ${days === 1 && !orMore ? "day" : "days"}`;

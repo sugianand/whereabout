@@ -25,6 +25,7 @@ import {
   TODAY_GAMES,
   atlasDay,
   atlasDayWords,
+  bestFullDays,
   calendarWeeks,
   dayTallies,
   fullDayStreak,
@@ -380,6 +381,8 @@ function DayCell({ tally, today, first }: { tally: DayTally; today: boolean; fir
 /** The run of full days, and the last weeks with how much of each day was finished. */
 function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: string }) {
   const streak = fullDayStreak(tallies);
+  // The longest run kept, when it is longer than the one now: something to win back.
+  const best = bestFullDays(tallies);
   const total = tallies[0]?.of ?? TODAY_GAMES.length;
   const left = total - (tallies[0]?.done ?? 0);
   const cells = calendarWeeks(tallies).flat();
@@ -391,6 +394,11 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
       <p className="mt-1 text-chalk-dim" data-testid="full-day-streak">
         {streakLine(streak, left, total)}
       </p>
+      {best.days > streak.days && (
+        <p className="mt-1 text-sm text-gold" data-testid="full-day-best">
+          {`Best run: ${fullDaysWords(best)}.`}
+        </p>
+      )}
       <div
         aria-hidden="true"
         className="mt-4 grid grid-cols-7 gap-1.5 text-center text-xs text-chalk-dim"
