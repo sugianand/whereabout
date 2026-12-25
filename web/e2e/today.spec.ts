@@ -267,6 +267,20 @@ test("a day made full is marked on Today once, with the run of full days, on a p
   await expect(page.getByRole("button", { name: "Share your day" })).toHaveCount(1);
 });
 
+test("once the day is full, the Games menu's Today card is gold, away from Today too", async ({
+  page,
+}) => {
+  await page.goto("./today");
+  await expect(page.getByTestId("today-standing")).toHaveText(/^0 of \d+ played/);
+  await page.evaluate(keepDays, { full: [utcDay()], partly: utcDay(86_400_000) });
+  await page.goto("./streak");
+  await page.getByRole("button", { name: "Games" }).click();
+  const card = page.getByRole("link", { name: /^Today/ });
+  await expect(card).toHaveAttribute("data-full", "true");
+  await expect(card).toContainText(/All \d+ played, a full day/);
+  await expect(page.getByTestId("menu-today-pick")).toHaveCount(0);
+});
+
 /**
  * Keeps every daily game finished on each of `full`'s days, as each game keeps it, and two of
  * them on `partly`. Run in the page.

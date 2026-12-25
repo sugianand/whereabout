@@ -1824,7 +1824,7 @@ the static site with no accounts.
 - [x] Web: the "Full day" note carries its own "Share your day" button, so the moment the day is
   made full is the moment to share it (the day's one share moves into the note while it shows;
   component test; e2e on a phone)
-- [ ] Web: the Games menu's Today card is marked gold once the day is full, as Today's own bar is
+- [x] Web: the Games menu's Today card is marked gold once the day is full, as Today's own bar is
   (component test; e2e)
 - [ ] Web: a past day on the calendar tells its count on a tap as well as a hover, so a phone player
   can read it (component test; e2e on a 320px phone)

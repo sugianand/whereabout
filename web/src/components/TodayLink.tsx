@@ -26,9 +26,7 @@ export default function TodayLink({
   /** Draws the pick's roll. */
   random?: () => number;
 }) {
-  const [day, setDay] = useState<{ done: number; total: number; pick: string | null } | null>(
-    null,
-  );
+  const [day, setDay] = useState<{ done: number; total: number; pick: string | null } | null>(null);
 
   useEffect(() => {
     // Storage and the day only exist in the browser, so both are read once the page is mounted:
@@ -42,12 +40,16 @@ export default function TodayLink({
     });
   }, [random]);
 
+  // Every game finished: the card turns gold, as Today's own bar does.
+  const full = day !== null && day.total > 0 && day.done === day.total;
   const line =
     day === null
       ? "Every daily game"
-      : day.done === 0
-        ? `${day.total} daily games`
-        : `${day.done} of ${day.total} played`;
+      : full
+        ? `All ${day.total} played, a full day`
+        : day.done === 0
+          ? `${day.total} daily games`
+          : `${day.done} of ${day.total} played`;
   const box = compact ? "mt-4 rounded-xl px-4 py-3" : "mt-4 rounded-2xl p-5";
   const title = `block font-sign font-bold ${compact ? "text-xl" : "text-2xl"}`;
   const body = (
@@ -68,7 +70,11 @@ export default function TodayLink({
 
   if (current) {
     return (
-      <div aria-current="page" className={`${box} block border border-chalk/30 bg-chalk/5`}>
+      <div
+        aria-current="page"
+        data-full={full}
+        className={`${box} block border ${full ? "border-gold bg-gold/10" : "border-chalk/30 bg-chalk/5"}`}
+      >
         {body}
       </div>
     );
@@ -76,7 +82,8 @@ export default function TodayLink({
   const card = (
     <Link
       href="/today"
-      className={`${box} block border border-gold/40 transition hover:border-gold hover:bg-gold/5`}
+      data-full={full}
+      className={`${box} block border transition hover:border-gold ${full ? "border-gold bg-gold/10" : "border-gold/40 hover:bg-gold/5"}`}
     >
       {body}
     </Link>
