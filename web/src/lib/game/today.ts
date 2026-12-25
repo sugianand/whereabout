@@ -1046,6 +1046,17 @@ export function bestFullDays(tallies: readonly DayTally[]): Pick<FullDayStreak, 
   return best;
 }
 
+/**
+ * How yesterday went, for a player opening a new day: "Yesterday: a full day.", "Yesterday: 12 of
+ * 23 played." or "Yesterday: none of 23 played.". Null when yesterday isn't kept.
+ */
+export function yesterdayWords(tallies: readonly DayTally[]): string | null {
+  const y = tallies[1];
+  if (!y) return null;
+  if (y.done >= y.of) return "Yesterday: a full day.";
+  return `Yesterday: ${y.done > 0 ? y.done : "none"} of ${y.of} played.`;
+}
+
 /** "3 full days", "1 full day" or "30+ full days". */
 export function fullDaysWords({ days, orMore }: Pick<FullDayStreak, "days" | "orMore">): string {
   return `${days}${orMore ? "+" : ""} full ${days === 1 && !orMore ? "day" : "days"}`;

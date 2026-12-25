@@ -26,6 +26,7 @@ import {
   atlasDay,
   atlasDayWords,
   bestFullDays,
+  yesterdayWords,
   calendarWeeks,
   dayTallies,
   fullDayStreak,
@@ -370,9 +371,7 @@ function DayCell({ tally, today, first }: { tally: DayTally; today: boolean; fir
         today ? "ring-2 ring-flare" : ""
       }`}
     >
-      <span>
-        {month ? shortDay(tally.day) : dayWords(tally.day, { day: "numeric" })}
-      </span>
+      <span>{month ? shortDay(tally.day) : dayWords(tally.day, { day: "numeric" })}</span>
       <span className="tabular mt-0.5">{full ? "All" : done > 0 ? done : ""}</span>
     </li>
   );
@@ -383,6 +382,8 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
   const streak = fullDayStreak(tallies);
   // The longest run kept, when it is longer than the one now: something to win back.
   const best = bestFullDays(tallies);
+  // What the player left yesterday, so a new day opens on how the last one went.
+  const yesterday = yesterdayWords(tallies);
   const total = tallies[0]?.of ?? TODAY_GAMES.length;
   const left = total - (tallies[0]?.done ?? 0);
   const cells = calendarWeeks(tallies).flat();
@@ -394,6 +395,11 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
       <p className="mt-1 text-chalk-dim" data-testid="full-day-streak">
         {streakLine(streak, left, total)}
       </p>
+      {yesterday && (
+        <p className="mt-1 text-sm text-chalk-dim" data-testid="full-day-yesterday">
+          {yesterday}
+        </p>
+      )}
       {best.days > streak.days && (
         <p className="mt-1 text-sm text-gold" data-testid="full-day-best">
           {`Best run: ${fullDaysWords(best)}.`}

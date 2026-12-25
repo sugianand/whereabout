@@ -42,4 +42,20 @@ describe("Today's full days", () => {
     await screen.findByTestId("full-day-streak");
     expect(screen.queryByTestId("full-day-best")).toBeNull();
   });
+
+  it("says how yesterday went under the run", async () => {
+    done = [0, 4];
+    render(<Today deckIds={["a"]} now={at} />);
+    expect(await screen.findByTestId("full-day-yesterday")).toHaveTextContent(
+      "Yesterday: 4 of 7 played.",
+    );
+  });
+
+  it("calls a finished yesterday a full day", async () => {
+    done = [0, 7];
+    render(<Today deckIds={["a"]} now={at} />);
+    expect(await screen.findByTestId("full-day-yesterday")).toHaveTextContent(
+      "Yesterday: a full day.",
+    );
+  });
 });

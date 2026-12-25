@@ -1818,8 +1818,9 @@ the static site with no accounts.
 - [x] Web: Today's "Full days" names the best run kept while the run now is shorter ("Best run: 6
   full days."), so a broken run leaves something to win back (`bestFullDays`; unit and component
   tests)
-- [ ] Web: Today says how yesterday went under "Full days" ("Yesterday: 12 of 23 played", or a full
-  day), so a player opening a new day sees what they left (unit and component tests)
+- [x] Web: Today says how yesterday went under "Full days" ("Yesterday: 12 of 23 played", or a full
+  day), so a player opening a new day sees what they left (`yesterdayWords`; unit and component
+  tests)
 - [ ] Web: the "Full day" note carries its own "Share your day" button, so the moment the day is
   made full is the moment to share it (component test; e2e on a phone)
 - [ ] Web: the Games menu's Today card is marked gold once the day is full, as Today's own bar is

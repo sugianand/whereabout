@@ -54,6 +54,7 @@ import {
   dayTallies,
   fullDayStreak,
   bestFullDays,
+  yesterdayWords,
   fullDaysWords,
   gamesDone,
   todayGames,
@@ -1500,6 +1501,18 @@ describe("bestFullDays", () => {
       days: ARCHIVE_DAYS - 3,
       orMore: true,
     });
+  });
+});
+
+describe("yesterdayWords", () => {
+  it("says how much of yesterday was played, or that it was a full day", () => {
+    expect(yesterdayWords(tallies(0, ALL))).toBe("Yesterday: a full day.");
+    expect(yesterdayWords(tallies(ALL, 2))).toBe(`Yesterday: 2 of ${ALL} played.`);
+    expect(yesterdayWords(tallies(ALL, 0))).toBe(`Yesterday: none of ${ALL} played.`);
+  });
+
+  it("says nothing when yesterday isn't kept", () => {
+    expect(yesterdayWords([])).toBeNull();
   });
 });
 
