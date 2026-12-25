@@ -36,10 +36,23 @@ describe("Today, once every game is played", () => {
     expect(document.title).toMatch(/^Today · all \d+ played — Whereabout$/);
   });
 
+  it("marks the full day once, on the first visit that finds it so", async () => {
+    status = "done";
+    const first = render(<Today deckIds={["a", "b"]} now={at} random={() => 0} />);
+    const note = await screen.findByTestId("today-full-day");
+    expect(note).toHaveTextContent("Full day");
+    expect(note).toHaveTextContent("Every game played today.");
+    first.unmount();
+    render(<Today deckIds={["a", "b"]} now={at} random={() => 0} />);
+    await screen.findByTestId("today-free-run");
+    expect(screen.queryByTestId("today-full-day")).toBeNull();
+  });
+
   it("offers no free run while a game is still to play", async () => {
     status = "new";
     render(<Today deckIds={["a", "b"]} now={at} random={() => 0} />);
     expect(await screen.findByTestId("today-pick")).toBeInTheDocument();
     expect(screen.queryByTestId("today-free-run")).toBeNull();
+    expect(screen.queryByTestId("today-full-day")).toBeNull();
   });
 });

@@ -37,6 +37,23 @@ export function saveTodayList(list: TodayList, store: ListStore | null = browser
   }
 }
 
+export const FULL_DAY_NOTE_KEY = "whereabout:today-full-day-note";
+
+/**
+ * Whether Today should mark `day` as a full day now: true the first time it is asked for a day,
+ * and false from then on, so the "Full day" note shows once rather than on every visit. Where
+ * storage is missing or refuses there is nothing to remember it by, so the note shows each time.
+ */
+export function claimFullDayNote(day: string, store: ListStore | null = browserStore()): boolean {
+  try {
+    if (store?.getItem(FULL_DAY_NOTE_KEY) === day) return false;
+    store?.setItem(FULL_DAY_NOTE_KEY, day);
+  } catch {
+    // Quota or privacy mode.
+  }
+  return true;
+}
+
 /**
  * The day's games not finished yet: runs still under way first, so a game left half-played heads
  * the list, then those not started. Each group keeps the day's order.

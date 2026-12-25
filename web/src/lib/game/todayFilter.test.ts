@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import type { TodayGame } from "./today";
 import {
+  FULL_DAY_NOTE_KEY,
   TODAY_LIST_KEY,
+  claimFullDayNote,
   gamesLeft,
   loadTodayList,
   freeHref,
@@ -38,6 +40,26 @@ describe("the choice of list", () => {
     expect(loadTodayList(blocked)).toBe("all");
     expect(loadTodayList(null)).toBe("all");
     expect(() => saveTodayList("left", blocked)).not.toThrow();
+  });
+});
+
+describe("claimFullDayNote", () => {
+  it("is claimed once for a day, and again on the next full day", () => {
+    expect(claimFullDayNote("2026-12-24")).toBe(true);
+    expect(claimFullDayNote("2026-12-24")).toBe(false);
+    expect(localStorage.getItem(FULL_DAY_NOTE_KEY)).toBe("2026-12-24");
+    expect(claimFullDayNote("2026-12-25")).toBe(true);
+    expect(claimFullDayNote("2026-12-25")).toBe(false);
+  });
+
+  it("shows each time where storage is missing or refuses", () => {
+    const refuse = () => {
+      throw new Error("blocked");
+    };
+    const blocked = { getItem: refuse, setItem: refuse };
+    expect(claimFullDayNote("2026-12-24", blocked)).toBe(true);
+    expect(claimFullDayNote("2026-12-24", blocked)).toBe(true);
+    expect(claimFullDayNote("2026-12-24", null)).toBe(true);
   });
 });
 

@@ -40,6 +40,7 @@ import {
   type TodayStatus,
 } from "@/lib/game/today";
 import {
+  claimFullDayNote,
   gamesLeft,
   loadTodayList,
   QUICK_RUNS,
@@ -501,6 +502,16 @@ export default function Today({
     };
   }, [view, done, total]);
 
+  // The day just made full is marked once, on the first visit that finds it so; the note then
+  // stays for that visit and isn't shown again on the next.
+  const [fullNote, setFullNote] = useState<string | null>(null);
+  const fullDay = view && total > 0 && done === total ? view.day : null;
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (fullDay && claimFullDayNote(fullDay)) setFullNote(fullDay);
+  }, [fullDay]);
+  const streakNow = view ? fullDayStreak(view.tallies) : null;
+
   const compass = view ? compassDay(view.games) : [];
   const pick = view ? pickForMe(view.games, roll) : null;
   const freeRun = view ? pickFreeRun(view.games, roll) : null;
@@ -552,6 +563,22 @@ export default function Today({
             style={{ width: `${total > 0 ? (done / total) * 100 : 0}%` }}
           />
         </div>
+      )}
+
+      {view && fullNote === view.day && (
+        <p
+          className="mt-4 rounded-2xl border border-gold bg-gold/10 p-4 text-chalk"
+          data-testid="today-full-day"
+        >
+          <span className="block font-sign text-2xl font-bold text-gold">Full day</span>
+          <span className="mt-1 block">
+            {`Every game played today.${
+              streakNow?.today && (streakNow.days > 1 || streakNow.orMore)
+                ? ` ${fullDaysWords(streakNow)} in a row.`
+                : ""
+            }`}
+          </span>
+        </p>
       )}
 
       {pick && (

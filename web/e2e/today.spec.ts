@@ -238,6 +238,28 @@ test("once every game is played, Today offers a quick game's free run instead", 
   await expect(page).toHaveURL(new RegExp(`${href}/?$`));
 });
 
+test("a day made full is marked on Today once, with the run of full days, on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("./today");
+  // Today has read the empty day before the games are kept, so the visit that marks it is the next.
+  await expect(page.getByTestId("today-standing")).toHaveText(/^0 of \d+ played/);
+  await page.evaluate(keepDays, {
+    full: [utcDay(), utcDay(86_400_000)],
+    partly: utcDay(3 * 86_400_000),
+  });
+  await page.reload();
+  const note = page.getByTestId("today-full-day");
+  await expect(note).toHaveText("Full dayEvery game played today. 2 full days in a row.");
+  const box = (await note.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  // The next visit the same day doesn't mark it again.
+  await page.reload();
+  await expect(page.getByTestId("today-standing")).toHaveText(/^All \d+ played/);
+  await expect(note).toHaveCount(0);
+});
+
 /**
  * Keeps every daily game finished on each of `full`'s days, as each game keeps it, and two of
  * them on `partly`. Run in the page.
