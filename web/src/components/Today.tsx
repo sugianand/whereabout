@@ -29,6 +29,7 @@ import {
   yesterdayWords,
   calendarWeeks,
   dayPlayedWords,
+  dayVersusWords,
   dayTallies,
   fullDayStreak,
   fullDaysWords,
@@ -425,6 +426,7 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
   const [picked, setPicked] = useState<string | null>(null);
   const pickedTally = tallies.find((t) => t.day === picked);
   const pickedPlayed = pickedTally ? dayPlayedWords(pickedTally) : null;
+  const pickedVersus = pickedTally ? dayVersusWords(pickedTally) : null;
   const pick = (day: string) => setPicked((p) => (p === day ? null : day));
   return (
     <section aria-labelledby="full-days" className="mt-10">
@@ -480,6 +482,11 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
         {pickedPlayed && (
           <span className="block text-chalk-dim" data-testid="full-day-played">
             {pickedPlayed}
+          </span>
+        )}
+        {pickedVersus && (
+          <span className="block text-chalk-dim" data-testid="full-day-versus">
+            {pickedVersus}
           </span>
         )}
       </p>

@@ -267,7 +267,8 @@ describe("Today", () => {
 
   it("says a day's count under the calendar on a tap, and puts it away on a second", async () => {
     const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" as const };
-    rememberNorthDay("2026-11-02", run);
+    // Atlas saw all three of Further North's photos, so that game can be called; Odd one out can't.
+    rememberNorthDay("2026-11-02", { ...run, atlasRight: 1, atlasPlayed: 3 });
     rememberOddDay("2026-11-02", run);
     render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
     const day = await screen.findByRole("button", { name: "November 2: 2 of 7 finished" });
@@ -282,6 +283,7 @@ describe("Today", () => {
     expect(screen.getByTestId("full-day-played")).toHaveTextContent(
       "Played: Further North and Odd one out.",
     );
+    expect(screen.getByTestId("full-day-versus")).toHaveTextContent("You beat Atlas at 1 of 1.");
 
     // Another day takes its place; a second tap on it clears the line.
     const today = screen.getByRole("button", { name: "Today: 0 of 7 finished" });
@@ -289,6 +291,7 @@ describe("Today", () => {
     expect(day).toHaveAttribute("aria-pressed", "false");
     expect(said).toHaveTextContent("Today: 0 of 7 finished");
     expect(screen.queryByTestId("full-day-played")).toBeNull();
+    expect(screen.queryByTestId("full-day-versus")).toBeNull();
     fireEvent.click(today);
     expect(said).toHaveTextContent(/^$/);
   });

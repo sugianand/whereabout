@@ -1841,8 +1841,9 @@ with no accounts.
 - [x] Web: a tapped part-played day names the games it came to, or the ones it missed once most were
   played ("Played: Further North and Odd one out.", "Missed: Which way?."), counting only the games
   dealt that day (`dayPlayedWords`; unit and component tests; e2e)
-- [ ] Web: a tapped day says how it went against Atlas, from the games finished that day that can
-  be called ("You beat Atlas at 3 of 5"; unit and component tests)
+- [x] Web: a tapped day says how it went against Atlas, from the games finished that day that can
+  be called ("You beat Atlas at 3 of 5.", with ", level at 1" when any were level; `dayVersusWords`;
+  unit and component tests)
 - [ ] Web: the arrow keys move between days on the calendar and say each one, as a tap does, so the
   calendar reads without a pointer (component test; e2e)
 - [ ] Web: the best run of full days is marked on the calendar with a gold line under its days, so

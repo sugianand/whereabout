@@ -56,6 +56,7 @@ import {
   bestFullDays,
   yesterdayWords,
   dayPlayedWords,
+  dayVersusWords,
   fullDaysWords,
   gamesDone,
   todayGames,
@@ -1547,6 +1548,37 @@ describe("dayPlayedWords", () => {
     const dealt = todayGames(DAY, IDS, NOW).map((g) => g.id);
     expect(dayPlayedWords(day([]))).toBeNull();
     expect(dayPlayedWords(day(dealt))).toBeNull();
+  });
+});
+
+describe("dayVersusWords", () => {
+  const v = (call: "you" | "atlas" | "level") => ({ you: 1, atlas: 1, unit: "right", call });
+  const day = (versus: DayTally["versus"]): DayTally => ({ day: DAY, done: 5, of: 23, versus });
+
+  it("counts the games beaten among those that can be called", () => {
+    expect(
+      dayVersusWords(
+        day({
+          "further-north": v("you"),
+          "which-way": v("you"),
+          "odd-one-out": v("atlas"),
+          "same-country": v("you"),
+          "find-country": v("atlas"),
+        }),
+      ),
+    ).toBe("You beat Atlas at 3 of 5.");
+    expect(dayVersusWords(day({ "which-way": v("atlas") }))).toBe("You beat Atlas at 0 of 1.");
+  });
+
+  it("names the games left level", () => {
+    expect(dayVersusWords(day({ "which-way": v("level"), "odd-one-out": v("you") }))).toBe(
+      "You beat Atlas at 1 of 2, level at 1.",
+    );
+  });
+
+  it("says nothing of a day with no game that can be called", () => {
+    expect(dayVersusWords(day({}))).toBeNull();
+    expect(dayVersusWords(day(undefined))).toBeNull();
   });
 });
 
