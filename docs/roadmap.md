@@ -1862,7 +1862,7 @@ day is something to play rather than only a gap. Still the static site with no a
   component test; e2e on a 320px phone)
 - [x] Web: a tapped day whose Daily Five was played later from the archive says its score
   ("Daily Five, played later: 18,240"; component test)
-- [ ] Web: Home and End on the calendar jump to the first day shown and to today, saying the day as
+- [x] Web: Home and End on the calendar jump to the first day shown and to today, saying the day as
   the arrow keys do (component test)
 - [ ] Web: an archived Daily Five's results screen leads back to Today's calendar (component test;
   e2e)

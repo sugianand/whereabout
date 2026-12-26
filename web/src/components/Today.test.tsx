@@ -324,6 +324,24 @@ describe("Today", () => {
     expect(said).toHaveTextContent("Today: 0 of 7 finished");
   });
 
+  it("jumps to the first day shown with Home and back to today with End", async () => {
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    const today = await screen.findByRole("button", { name: "Today: 0 of 7 finished" });
+    const said = screen.getByTestId("full-day-picked");
+    // Four weeks from Monday, so the first day shown is Monday, October 12.
+    const first = screen.getByTestId("day-2026-10-12");
+    today.focus();
+
+    fireEvent.keyDown(today, { key: "Home" });
+    expect(first).toHaveFocus();
+    expect(first).toHaveAttribute("aria-pressed", "true");
+    expect(said).toHaveTextContent("October 12: 0 of 7 finished");
+
+    fireEvent.keyDown(first, { key: "End" });
+    expect(today).toHaveFocus();
+    expect(said).toHaveTextContent("Today: 0 of 7 finished");
+  });
+
   it("moves on to the new day's deal when the clock passes midnight UTC", async () => {
     vi.useFakeTimers();
     rememberNorthDay("2026-11-03", { streak: 4, atlasRight: 0, atlasPlayed: 0, ended: "miss" });

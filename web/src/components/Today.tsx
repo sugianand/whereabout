@@ -484,14 +484,21 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
       document.removeEventListener("pointerdown", onPointer);
     };
   }, [picked]);
-  // The arrow keys step a day, or a week up and down, and say the day reached as a tap does.
+  // The arrow keys step a day, or a week up and down; Home and End jump to the first day shown
+  // and to today. Each says the day reached as a tap does.
   const step = (event: KeyboardEvent<HTMLOListElement>) => {
     const by = ARROW_STEPS[event.key];
+    const jump = event.key === "Home" || event.key === "End";
     const from = (event.target as HTMLElement).closest("button");
     const at = cells.findIndex((t) => t && from?.dataset.testid === `day-${t.day}`);
-    if (by === undefined || at < 0) return;
+    if ((by === undefined && !jump) || at < 0) return;
     event.preventDefault();
-    const to = cells[at + by];
+    const to =
+      event.key === "Home"
+        ? cells.find((t) => t)
+        : event.key === "End"
+          ? cells.find((t) => t?.day === today)
+          : cells[at + by];
     if (!to) return;
     event.currentTarget.querySelector<HTMLButtonElement>(`[data-testid="day-${to.day}"]`)?.focus();
     setPicked(to.day);
