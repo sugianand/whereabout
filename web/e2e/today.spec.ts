@@ -516,6 +516,16 @@ test("full days count up on a calendar that fits the screen", async ({ page }) =
   await page.getByTestId(`day-${before(1)}`).click();
   await expect(said).toContainText(": every game finished");
   await expect(page.getByTestId("full-day-played")).toHaveCount(0);
+
+  // The arrow keys walk the calendar from the day in focus, saying each day as a tap does.
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByTestId(`day-${before(2)}`)).toBeFocused();
+  await expect(said).toContainText(": every game finished");
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByTestId(`day-${before(3)}`)).toBeFocused();
+  await expect(said).toContainText(`: 2 of ${dealtOn(before(3))} finished`);
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByTestId(`day-${before(10)}`)).toBeFocused();
   expect(errors).toEqual([]);
 });
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { type KeyboardEvent, useCallback, useEffect, useState } from "react";
 
 import { dayWords, shortDay } from "@/lib/dayWords";
 import { formatPoints } from "@/lib/geo";
@@ -345,6 +345,14 @@ function AtlasDayCard({ games }: { games: readonly TodayGame[] }) {
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
+/** How far each arrow key moves on the calendar: a day across, a week up or down. */
+const ARROW_STEPS: Record<string, number> = {
+  ArrowLeft: -1,
+  ArrowRight: 1,
+  ArrowUp: -7,
+  ArrowDown: 7,
+};
+
 function streakLine(streak: FullDayStreak, left: number, total: number): string {
   if (streak.days === 0) return `Finish all ${total} in one day to start a run of full days.`;
   const run = `${fullDaysWords(streak)} in a row.`;
@@ -428,6 +436,18 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
   const pickedPlayed = pickedTally ? dayPlayedWords(pickedTally) : null;
   const pickedVersus = pickedTally ? dayVersusWords(pickedTally) : null;
   const pick = (day: string) => setPicked((p) => (p === day ? null : day));
+  // The arrow keys step a day, or a week up and down, and say the day reached as a tap does.
+  const step = (event: KeyboardEvent<HTMLOListElement>) => {
+    const by = ARROW_STEPS[event.key];
+    const from = (event.target as HTMLElement).closest("button");
+    const at = cells.findIndex((t) => t && from?.dataset.testid === `day-${t.day}`);
+    if (by === undefined || at < 0) return;
+    event.preventDefault();
+    const to = cells[at + by];
+    if (!to) return;
+    event.currentTarget.querySelector<HTMLButtonElement>(`[data-testid="day-${to.day}"]`)?.focus();
+    setPicked(to.day);
+  };
   return (
     <section aria-labelledby="full-days" className="mt-10">
       <h2 id="full-days" className="font-sign text-2xl font-bold">
@@ -457,6 +477,7 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
       <ol
         aria-label={`The last ${CALENDAR_WEEKS} weeks`}
         className="mt-1.5 grid grid-cols-7 gap-1.5"
+        onKeyDown={step}
       >
         {cells.map((tally, i) =>
           tally ? (

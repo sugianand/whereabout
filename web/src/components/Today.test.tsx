@@ -296,6 +296,34 @@ describe("Today", () => {
     expect(said).toHaveTextContent(/^$/);
   });
 
+  it("steps between days with the arrow keys, saying each one as a tap does", async () => {
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    const today = await screen.findByRole("button", { name: "Today: 0 of 7 finished" });
+    const said = screen.getByTestId("full-day-picked");
+    today.focus();
+
+    fireEvent.keyDown(today, { key: "ArrowLeft" });
+    const monday = screen.getByTestId("day-2026-11-02");
+    expect(monday).toHaveFocus();
+    expect(monday).toHaveAttribute("aria-pressed", "true");
+    expect(said).toHaveTextContent("November 2: 0 of 7 finished");
+
+    // A week up, then back down to the same weekday.
+    fireEvent.keyDown(monday, { key: "ArrowUp" });
+    expect(screen.getByTestId("day-2026-10-26")).toHaveFocus();
+    expect(said).toHaveTextContent(/^October 26:/);
+    fireEvent.keyDown(screen.getByTestId("day-2026-10-26"), { key: "ArrowDown" });
+    expect(monday).toHaveFocus();
+
+    // Today is the last day: there is nothing to its right, or below it.
+    fireEvent.keyDown(monday, { key: "ArrowRight" });
+    expect(today).toHaveFocus();
+    fireEvent.keyDown(today, { key: "ArrowRight" });
+    fireEvent.keyDown(today, { key: "ArrowDown" });
+    expect(today).toHaveFocus();
+    expect(said).toHaveTextContent("Today: 0 of 7 finished");
+  });
+
   it("moves on to the new day's deal when the clock passes midnight UTC", async () => {
     vi.useFakeTimers();
     rememberNorthDay("2026-11-03", { streak: 4, atlasRight: 0, atlasPlayed: 0, ended: "miss" });

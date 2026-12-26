@@ -1844,8 +1844,8 @@ with no accounts.
 - [x] Web: a tapped day says how it went against Atlas, from the games finished that day that can
   be called ("You beat Atlas at 3 of 5.", with ", level at 1" when any were level; `dayVersusWords`;
   unit and component tests)
-- [ ] Web: the arrow keys move between days on the calendar and say each one, as a tap does, so the
-  calendar reads without a pointer (component test; e2e)
+- [x] Web: the arrow keys move between days on the calendar and say each one, as a tap does, so the
+  calendar reads without a pointer (left and right a day, up and down a week; component test; e2e)
 - [ ] Web: the best run of full days is marked on the calendar with a gold line under its days, so
   the run to win back shows where it was (unit and component tests; e2e on a 320px phone)
 - [ ] Web: Escape, or a tap outside the calendar, puts a tapped day's words away (component test)
