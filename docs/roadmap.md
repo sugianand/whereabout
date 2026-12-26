@@ -1852,6 +1852,23 @@ with no accounts.
 - [x] Web: Escape, or a tap outside the calendar, puts a tapped day's words away (a tap on the
   words themselves leaves them; component test)
 
+## Milestone 55 — A missed day, made up
+
+The calendar shows what each day came to; now it leads back into the days it shows, so a missed
+day is something to play rather than only a gap. Still the static site with no accounts.
+
+- [x] Web: a tapped past day whose Daily Five wasn't played offers "Play November 2's Daily Five",
+  opening that day from the archive (not today's, and not one already played from the archive;
+  component test; e2e on a 320px phone)
+- [ ] Web: a tapped day whose Daily Five was played later from the archive says its score
+  ("Daily Five, played later: 18,240"; component test)
+- [ ] Web: Home and End on the calendar jump to the first day shown and to today, saying the day as
+  the arrow keys do (component test)
+- [ ] Web: an archived Daily Five's results screen leads back to Today's calendar (component test;
+  e2e)
+- [ ] Web: on a phone, a tapped day's words and its button scroll into view when they fall below the
+  screen (e2e on a 320px phone)
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

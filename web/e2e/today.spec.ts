@@ -853,3 +853,24 @@ test("a compass daily that ends leads straight on to the next one still to play"
   await expect(compass.getByTestId("compass-day-run")).toHaveText(run);
   expect(errors).toEqual([]);
 });
+
+test("a missed day on the calendar opens that day's Daily Five, on a 320px phone", async ({
+  page,
+}) => {
+  const day = utcDay(2 * 86_400_000);
+  const name = new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("./today");
+  await page.getByTestId(`day-${day}`).click();
+  const makeUp = page.getByTestId("full-day-make-up");
+  await expect(makeUp).toHaveText(`Play ${name}'s Daily Five`);
+  const box = (await makeUp.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  await makeUp.click();
+  await expect(page).toHaveURL(new RegExp(`\\?daily=${day}$`));
+  await expect(page.getByText(`Daily Five, ${name}`).first()).toBeVisible();
+});

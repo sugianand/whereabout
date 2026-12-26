@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { dayWords, shortDay } from "@/lib/dayWords";
+import { inArchive, loadDailyScores } from "@/lib/game/dailyArchive";
 import { formatPoints } from "@/lib/geo";
 import {
   compassBrokeWords,
@@ -453,6 +454,16 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
   const pickedTally = tallies.find((t) => t.day === picked);
   const pickedPlayed = pickedTally ? dayPlayedWords(pickedTally) : null;
   const pickedVersus = pickedTally ? dayVersusWords(pickedTally) : null;
+  // A past day whose Daily Five was missed can still be played from the archive, unless it
+  // already was; read on the tap, since storage only exists in the browser.
+  const makeUp =
+    pickedTally &&
+    pickedTally.day !== today &&
+    inArchive(pickedTally.day, today) &&
+    !pickedTally.finished?.includes("daily-five") &&
+    loadDailyScores(today)[pickedTally.day] === undefined
+      ? pickedTally.day
+      : null;
   const pick = (day: string) => setPicked((p) => (p === day ? null : day));
   // Escape, or a tap anywhere outside the calendar and its words, puts a tapped day away.
   const calendar = useRef<HTMLDivElement>(null);
@@ -550,6 +561,16 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
             </span>
           )}
         </p>
+        {/* Inside the calendar's box, so the tap that follows it isn't taken as a tap outside. */}
+        {makeUp && (
+          <Link
+            href={`/?daily=${makeUp}`}
+            data-testid="full-day-make-up"
+            className="mt-2 inline-flex min-h-11 items-center rounded-full border border-gold/60 px-4 text-sm font-semibold text-gold transition hover:border-gold"
+          >
+            {`Play ${dayWords(makeUp)}'s Daily Five`}
+          </Link>
+        )}
       </div>
     </section>
   );
