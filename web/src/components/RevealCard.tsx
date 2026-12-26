@@ -558,7 +558,7 @@ export default function RevealCard({
           )}
         </>
       ) : (
-        <div className="mt-4 flex items-center gap-4 md:mt-5">
+        <div className="wb-reveal-next mt-4 flex items-center gap-4 md:mt-5">
           <button ref={nextRef} type="button" onClick={onNext} className={primary}>
             {isLast ? "See your results" : "Next photo"}
           </button>

@@ -954,6 +954,20 @@ body {
   }
 }
 
+/* Held sideways the answer card is too short for all it says, and a long photo caption pushed Next
+   photo below its fold, out of sight until the card was scrolled. The button row holds to the
+   card's foot instead, over whatever is still to read above it. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .wb-reveal-card .wb-reveal-next {
+    position: sticky;
+    bottom: -1rem;
+    margin-inline: -1rem;
+    margin-bottom: -1rem;
+    padding: 0.5rem 1rem 1rem;
+    background: var(--color-ocean-deep);
+  }
+}
+
 /* ── Loading and the result card ── */
 
 /* Holds the photo's place while it loads: a still, soft blur (the photo's own 60px thumbnail when
