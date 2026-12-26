@@ -1860,7 +1860,7 @@ day is something to play rather than only a gap. Still the static site with no a
 - [x] Web: a tapped past day whose Daily Five wasn't played offers "Play November 2's Daily Five",
   opening that day from the archive (not today's, and not one already played from the archive;
   component test; e2e on a 320px phone)
-- [ ] Web: a tapped day whose Daily Five was played later from the archive says its score
+- [x] Web: a tapped day whose Daily Five was played later from the archive says its score
   ("Daily Five, played later: 18,240"; component test)
 - [ ] Web: Home and End on the calendar jump to the first day shown and to today, saying the day as
   the arrow keys do (component test)

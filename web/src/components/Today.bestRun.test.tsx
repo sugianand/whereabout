@@ -80,7 +80,7 @@ describe("Today's full days", () => {
     expect(words).toBeEmptyDOMElement();
   });
 
-  it("offers a missed past day's Daily Five from the archive, and not today's or a played one", async () => {
+  it("offers a missed past day's Daily Five from the archive, and says the score of one played later", async () => {
     done = [0, 3, 2];
     localStorage.setItem("whereabout:daily-scores", JSON.stringify({ "2026-11-01": 18240 }));
     render(<Today deckIds={["a"]} now={at} />);
@@ -92,12 +92,17 @@ describe("Today's full days", () => {
     // Tapping the link is a tap inside the calendar, so it isn't put away first.
     fireEvent.pointerDown(link);
     expect(screen.getByTestId("full-day-make-up")).toBeInTheDocument();
-    // Already played from the archive.
+    expect(screen.queryByTestId("full-day-played-later")).toBeNull();
+    // Already played from the archive: its score instead of the button.
     fireEvent.click(screen.getByTestId("day-2026-11-01"));
     expect(screen.queryByTestId("full-day-make-up")).toBeNull();
+    expect(screen.getByTestId("full-day-played-later")).toHaveTextContent(
+      "Daily Five, played later: 18,240",
+    );
     // Today's is played from its own card.
     fireEvent.click(screen.getByTestId("day-2026-11-03"));
     expect(screen.queryByTestId("full-day-make-up")).toBeNull();
+    expect(screen.queryByTestId("full-day-played-later")).toBeNull();
   });
 
   it("says nothing more while the run now is the best", async () => {

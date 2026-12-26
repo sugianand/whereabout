@@ -454,16 +454,18 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
   const pickedTally = tallies.find((t) => t.day === picked);
   const pickedPlayed = pickedTally ? dayPlayedWords(pickedTally) : null;
   const pickedVersus = pickedTally ? dayVersusWords(pickedTally) : null;
-  // A past day whose Daily Five was missed can still be played from the archive, unless it
-  // already was; read on the tap, since storage only exists in the browser.
-  const makeUp =
+  // A past day whose Daily Five was missed on the day: played since from the archive, it says the
+  // score; otherwise it can still be played. Read on the tap, since storage only exists in the
+  // browser.
+  const missed =
     pickedTally &&
     pickedTally.day !== today &&
     inArchive(pickedTally.day, today) &&
-    !pickedTally.finished?.includes("daily-five") &&
-    loadDailyScores(today)[pickedTally.day] === undefined
+    !pickedTally.finished?.includes("daily-five")
       ? pickedTally.day
       : null;
+  const playedLater = missed ? loadDailyScores(today)[missed] : undefined;
+  const makeUp = missed && playedLater === undefined ? missed : null;
   const pick = (day: string) => setPicked((p) => (p === day ? null : day));
   // Escape, or a tap anywhere outside the calendar and its words, puts a tapped day away.
   const calendar = useRef<HTMLDivElement>(null);
@@ -558,6 +560,11 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
           {pickedVersus && (
             <span className="block text-chalk-dim" data-testid="full-day-versus">
               {pickedVersus}
+            </span>
+          )}
+          {playedLater !== undefined && (
+            <span className="block text-chalk-dim" data-testid="full-day-played-later">
+              {`Daily Five, played later: ${formatPoints(playedLater)}`}
             </span>
           )}
         </p>
