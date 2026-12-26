@@ -25,6 +25,7 @@ import {
   TODAY_GAMES,
   atlasDay,
   atlasDayWords,
+  bestFullDayDates,
   bestFullDays,
   yesterdayWords,
   calendarWeeks,
@@ -360,34 +361,41 @@ function streakLine(streak: FullDayStreak, left: number, total: number): string 
   return `${run} Finish today's ${left} to make it ${streak.days + 1}.`;
 }
 
-/** What a day on the calendar says, aloud and on a tap: "November 2: 2 of 7 finished". */
-function dayCellWords(tally: DayTally, today: boolean): string {
+/**
+ * What a day on the calendar says, aloud and on a tap: "November 2: 2 of 7 finished", or "November
+ * 2: every game finished, in your best run" for a day of the best run to win back.
+ */
+function dayCellWords(tally: DayTally, today: boolean, best = false): string {
   const name = today ? "Today" : dayWords(tally.day);
   const full = tally.done >= tally.of;
-  return `${name}: ${full ? "every game finished" : `${tally.done} of ${tally.of} finished`}`;
+  const count = full ? "every game finished" : `${tally.done} of ${tally.of} finished`;
+  return `${name}: ${count}${best ? ", in your best run" : ""}`;
 }
 
 /**
  * One day on the calendar: gold when every game was finished, else how many were. A button, so a
- * tap says the day in words under the calendar where a hover only shows its title.
+ * tap says the day in words under the calendar where a hover only shows its title. A day of the
+ * best run, while the run now is shorter, has a gold line under it.
  */
 function DayCell({
   tally,
   today,
   first,
   picked,
+  best,
   onPick,
 }: {
   tally: DayTally;
   today: boolean;
   first: boolean;
   picked: boolean;
+  best: boolean;
   onPick: (day: string) => void;
 }) {
   const { done, of: total } = tally;
   const full = done >= total;
   const month = first || tally.day.endsWith("-01");
-  const words = dayCellWords(tally, today);
+  const words = dayCellWords(tally, today, best);
   const style = full
     ? "border-gold bg-gold font-semibold text-ocean-deep"
     : done > 0
@@ -399,11 +407,12 @@ function DayCell({
         type="button"
         data-testid={`day-${tally.day}`}
         data-done={done}
+        data-best={best || undefined}
         aria-current={today ? "date" : undefined}
         aria-pressed={picked}
         title={words}
         onClick={() => onPick(tally.day)}
-        className={`flex h-12 w-full flex-col items-center justify-center rounded-lg border text-xs leading-tight ${style} ${
+        className={`relative flex h-12 w-full flex-col items-center justify-center rounded-lg border text-xs leading-tight ${style} ${
           today ? "ring-2 ring-flare" : ""
         } ${picked ? "outline-2 outline-offset-2 outline-chalk" : ""}`}
       >
@@ -415,6 +424,13 @@ function DayCell({
         <span aria-hidden="true" className="tabular mt-0.5">
           {full ? "All" : done > 0 ? done : ""}
         </span>
+        {best && (
+          <span
+            aria-hidden="true"
+            data-testid="best-run-line"
+            className="absolute inset-x-1 -bottom-1 h-0.5 rounded-full bg-gold"
+          />
+        )}
       </button>
     </li>
   );
@@ -425,6 +441,8 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
   const streak = fullDayStreak(tallies);
   // The longest run kept, when it is longer than the one now: something to win back.
   const best = bestFullDays(tallies);
+  // Its days, marked on the calendar only while there is a longer run to win back.
+  const bestDays = new Set(best.days > streak.days ? bestFullDayDates(tallies) : []);
   // What the player left yesterday, so a new day opens on how the last one went.
   const yesterday = yesterdayWords(tallies);
   const total = tallies[0]?.of ?? TODAY_GAMES.length;
@@ -487,6 +505,7 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
               today={tally.day === today}
               first={i === 0}
               picked={tally.day === picked}
+              best={bestDays.has(tally.day)}
               onPick={pick}
             />
           ) : (
@@ -499,7 +518,9 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
         className="mt-2 min-h-5 text-sm text-chalk"
         data-testid="full-day-picked"
       >
-        {pickedTally ? dayCellWords(pickedTally, pickedTally.day === today) : ""}
+        {pickedTally
+          ? dayCellWords(pickedTally, pickedTally.day === today, bestDays.has(pickedTally.day))
+          : ""}
         {pickedPlayed && (
           <span className="block text-chalk-dim" data-testid="full-day-played">
             {pickedPlayed}

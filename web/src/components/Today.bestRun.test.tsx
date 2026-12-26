@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ARCHIVE_DAYS, daysBefore } from "@/lib/game/dailyArchive";
@@ -36,11 +36,36 @@ describe("Today's full days", () => {
     expect(screen.getByTestId("full-day-best")).toHaveTextContent("Best run: 3 full days.");
   });
 
+  it("draws a gold line under each day of the best run, and a tap says the day is in it", async () => {
+    done = [3, 7, 0, 7, 7, 7];
+    render(<Today deckIds={["a"]} now={at} />);
+    await screen.findByTestId("full-day-best");
+    const marked = ["2026-10-31", "2026-10-30", "2026-10-29"];
+    for (const day of marked) {
+      expect(screen.getByTestId(`day-${day}`)).toHaveAttribute("data-best", "true");
+      expect(
+        within(screen.getByTestId(`day-${day}`)).getByTestId("best-run-line"),
+      ).toBeInTheDocument();
+    }
+    // Yesterday's run of one isn't the best, so it has no line.
+    expect(screen.getByTestId("day-2026-11-02")).not.toHaveAttribute("data-best");
+    expect(screen.getAllByTestId("best-run-line")).toHaveLength(3);
+    fireEvent.click(screen.getByTestId("day-2026-10-30"));
+    expect(screen.getByTestId("full-day-picked")).toHaveTextContent(
+      "October 30: every game finished, in your best run",
+    );
+    fireEvent.click(screen.getByTestId("day-2026-11-02"));
+    expect(screen.getByTestId("full-day-picked")).toHaveTextContent(
+      /^November 2: every game finished$/,
+    );
+  });
+
   it("says nothing more while the run now is the best", async () => {
     done = [7, 7, 0, 7];
     render(<Today deckIds={["a"]} now={at} />);
     await screen.findByTestId("full-day-streak");
     expect(screen.queryByTestId("full-day-best")).toBeNull();
+    expect(screen.queryAllByTestId("best-run-line")).toHaveLength(0);
   });
 
   it("says how yesterday went under the run", async () => {

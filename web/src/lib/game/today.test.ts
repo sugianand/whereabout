@@ -53,6 +53,7 @@ import {
   calendarWeeks,
   dayTallies,
   fullDayStreak,
+  bestFullDayDates,
   bestFullDays,
   yesterdayWords,
   dayPlayedWords,
@@ -1503,6 +1504,26 @@ describe("bestFullDays", () => {
       days: ARCHIVE_DAYS - 3,
       orMore: true,
     });
+  });
+});
+
+describe("bestFullDayDates", () => {
+  it("lists the days of the best run, newest first", () => {
+    expect(bestFullDayDates(tallies(ALL, 0, ALL, ALL, ALL, ALL - 1, ALL))).toEqual([
+      daysBefore(DAY, 2),
+      daysBefore(DAY, 3),
+      daysBefore(DAY, 4),
+    ]);
+  });
+
+  it("takes the most recent of two runs as long, as bestFullDays counts them", () => {
+    const days = bestFullDayDates(tallies(0, ALL, ALL, 0, ALL, ALL));
+    expect(days).toEqual([daysBefore(DAY, 1), daysBefore(DAY, 2)]);
+    expect(days).toHaveLength(bestFullDays(tallies(0, ALL, ALL, 0, ALL, ALL)).days);
+  });
+
+  it("is empty when no day was full", () => {
+    expect(bestFullDayDates(tallies(ALL - 1, 0, 3))).toEqual([]);
   });
 });
 

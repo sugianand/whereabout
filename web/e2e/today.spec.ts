@@ -529,6 +529,37 @@ test("full days count up on a calendar that fits the screen", async ({ page }) =
   expect(errors).toEqual([]);
 });
 
+test("the best run of full days is marked under its days, inside a 320px phone", async ({
+  page,
+}) => {
+  const before = (n: number) => utcDay(n * 86_400_000);
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("./today");
+  await expect(page.getByTestId("full-day-streak")).toContainText("Finish all");
+  // Yesterday full, and three full days in a row the week before: the best run to win back.
+  await page.evaluate(keepDays, {
+    full: [before(1), before(5), before(6), before(7)],
+    partly: before(3),
+  });
+  await page.reload();
+  await expect(page.getByTestId("full-day-best")).toHaveText("Best run: 3 full days.");
+  await expect(page.getByTestId("best-run-line")).toHaveCount(3);
+  for (const n of [5, 6, 7]) {
+    const cell = page.getByTestId(`day-${before(n)}`);
+    await expect(cell).toHaveAttribute("data-best", "true");
+    const box = (await cell.boundingBox())!;
+    const line = (await cell.getByTestId("best-run-line").boundingBox())!;
+    expect(line.x).toBeGreaterThanOrEqual(box.x);
+    expect(line.x + line.width).toBeLessThanOrEqual(Math.min(box.x + box.width, 320));
+  }
+  await expect(page.getByTestId(`day-${before(1)}`)).not.toHaveAttribute("data-best");
+  await page.getByTestId(`day-${before(6)}`).click();
+  await expect(page.getByTestId("full-day-picked")).toContainText(
+    ": every game finished, in your best run",
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("the results screen leads to Today, already counting the game just finished", async ({
   page,
 }) => {

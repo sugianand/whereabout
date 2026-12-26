@@ -1047,6 +1047,20 @@ export function bestFullDays(tallies: readonly DayTally[]): Pick<FullDayStreak, 
 }
 
 /**
+ * The days of the run `bestFullDays` names, newest first: the most recent of the longest runs, as
+ * it counts them. Empty when no day was full.
+ */
+export function bestFullDayDates(tallies: readonly DayTally[]): string[] {
+  let best: string[] = [];
+  let run: string[] = [];
+  for (const t of tallies) {
+    run = t.done >= t.of ? [...run, t.day] : [];
+    if (run.length > best.length) best = run;
+  }
+  return best;
+}
+
+/**
  * How yesterday went, for a player opening a new day: "Yesterday: a full day.", "Yesterday: 12 of
  * 23 played." or "Yesterday: none of 23 played.". Null when yesterday isn't kept.
  */
