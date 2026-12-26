@@ -1849,7 +1849,8 @@ with no accounts.
 - [x] Web: the best run of full days is marked on the calendar with a gold line under its days, so
   the run to win back shows where it was, while the run now is shorter; a tap on one of its days
   adds "in your best run" (`bestFullDayDates`; unit and component tests; e2e on a 320px phone)
-- [ ] Web: Escape, or a tap outside the calendar, puts a tapped day's words away (component test)
+- [x] Web: Escape, or a tap outside the calendar, puts a tapped day's words away (a tap on the
+  words themselves leaves them; component test)
 
 ## Beyond
 

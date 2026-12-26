@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type KeyboardEvent, useCallback, useEffect, useState } from "react";
+import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { dayWords, shortDay } from "@/lib/dayWords";
 import { formatPoints } from "@/lib/geo";
@@ -454,6 +454,23 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
   const pickedPlayed = pickedTally ? dayPlayedWords(pickedTally) : null;
   const pickedVersus = pickedTally ? dayVersusWords(pickedTally) : null;
   const pick = (day: string) => setPicked((p) => (p === day ? null : day));
+  // Escape, or a tap anywhere outside the calendar and its words, puts a tapped day away.
+  const calendar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (picked === null) return;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") setPicked(null);
+    };
+    const onPointer = (event: PointerEvent) => {
+      if (!calendar.current?.contains(event.target as Node)) setPicked(null);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [picked]);
   // The arrow keys step a day, or a week up and down, and say the day reached as a tap does.
   const step = (event: KeyboardEvent<HTMLOListElement>) => {
     const by = ARROW_STEPS[event.key];
@@ -492,46 +509,48 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
           <span key={i}>{d}</span>
         ))}
       </div>
-      <ol
-        aria-label={`The last ${CALENDAR_WEEKS} weeks`}
-        className="mt-1.5 grid grid-cols-7 gap-1.5"
-        onKeyDown={step}
-      >
-        {cells.map((tally, i) =>
-          tally ? (
-            <DayCell
-              key={tally.day}
-              tally={tally}
-              today={tally.day === today}
-              first={i === 0}
-              picked={tally.day === picked}
-              best={bestDays.has(tally.day)}
-              onPick={pick}
-            />
-          ) : (
-            <li key={`to-come-${i}`} aria-hidden="true" />
-          ),
-        )}
-      </ol>
-      <p
-        aria-live="polite"
-        className="mt-2 min-h-5 text-sm text-chalk"
-        data-testid="full-day-picked"
-      >
-        {pickedTally
-          ? dayCellWords(pickedTally, pickedTally.day === today, bestDays.has(pickedTally.day))
-          : ""}
-        {pickedPlayed && (
-          <span className="block text-chalk-dim" data-testid="full-day-played">
-            {pickedPlayed}
-          </span>
-        )}
-        {pickedVersus && (
-          <span className="block text-chalk-dim" data-testid="full-day-versus">
-            {pickedVersus}
-          </span>
-        )}
-      </p>
+      <div ref={calendar}>
+        <ol
+          aria-label={`The last ${CALENDAR_WEEKS} weeks`}
+          className="mt-1.5 grid grid-cols-7 gap-1.5"
+          onKeyDown={step}
+        >
+          {cells.map((tally, i) =>
+            tally ? (
+              <DayCell
+                key={tally.day}
+                tally={tally}
+                today={tally.day === today}
+                first={i === 0}
+                picked={tally.day === picked}
+                best={bestDays.has(tally.day)}
+                onPick={pick}
+              />
+            ) : (
+              <li key={`to-come-${i}`} aria-hidden="true" />
+            ),
+          )}
+        </ol>
+        <p
+          aria-live="polite"
+          className="mt-2 min-h-5 text-sm text-chalk"
+          data-testid="full-day-picked"
+        >
+          {pickedTally
+            ? dayCellWords(pickedTally, pickedTally.day === today, bestDays.has(pickedTally.day))
+            : ""}
+          {pickedPlayed && (
+            <span className="block text-chalk-dim" data-testid="full-day-played">
+              {pickedPlayed}
+            </span>
+          )}
+          {pickedVersus && (
+            <span className="block text-chalk-dim" data-testid="full-day-versus">
+              {pickedVersus}
+            </span>
+          )}
+        </p>
+      </div>
     </section>
   );
 }

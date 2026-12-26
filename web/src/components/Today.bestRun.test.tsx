@@ -60,6 +60,26 @@ describe("Today's full days", () => {
     );
   });
 
+  it("puts a tapped day's words away on Escape, or a tap outside the calendar", async () => {
+    done = [3, 7, 0, 7];
+    render(<Today deckIds={["a"]} now={at} />);
+    await screen.findByTestId("full-day-streak");
+    const words = screen.getByTestId("full-day-picked");
+    fireEvent.click(screen.getByTestId("day-2026-11-02"));
+    expect(words).toHaveTextContent("November 2: every game finished");
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(words).toBeEmptyDOMElement();
+    expect(screen.getByTestId("day-2026-11-02")).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(screen.getByTestId("day-2026-10-31"));
+    // A tap on the words themselves, or another key, leaves them.
+    fireEvent.pointerDown(words);
+    fireEvent.keyDown(document.body, { key: "a" });
+    expect(words).toHaveTextContent("October 31: every game finished");
+    fireEvent.pointerDown(screen.getByTestId("full-day-streak"));
+    expect(words).toBeEmptyDOMElement();
+  });
+
   it("says nothing more while the run now is the best", async () => {
     done = [7, 7, 0, 7];
     render(<Today deckIds={["a"]} now={at} />);
