@@ -481,6 +481,12 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
     // Read once, on arrival: later taps choose the day.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // A tapped day's words and its button sit under the calendar, which on a phone can be below the
+  // screen's edge: bring them up just far enough to read, and not at all when already in view.
+  const said = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (picked !== null) said.current?.scrollIntoView?.({ block: "nearest" });
+  }, [picked]);
   // Escape, or a tap anywhere outside the calendar and its words, puts a tapped day away.
   useEffect(() => {
     if (picked === null) return;
@@ -564,40 +570,42 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
             ),
           )}
         </ol>
-        <p
-          aria-live="polite"
-          className="mt-2 min-h-5 text-sm text-chalk"
-          data-testid="full-day-picked"
-        >
-          {pickedTally
-            ? dayCellWords(pickedTally, pickedTally.day === today, bestDays.has(pickedTally.day))
-            : ""}
-          {pickedPlayed && (
-            <span className="block text-chalk-dim" data-testid="full-day-played">
-              {pickedPlayed}
-            </span>
-          )}
-          {pickedVersus && (
-            <span className="block text-chalk-dim" data-testid="full-day-versus">
-              {pickedVersus}
-            </span>
-          )}
-          {playedLater !== undefined && (
-            <span className="block text-chalk-dim" data-testid="full-day-played-later">
-              {`Daily Five, played later: ${formatPoints(playedLater)}`}
-            </span>
-          )}
-        </p>
-        {/* Inside the calendar's box, so the tap that follows it isn't taken as a tap outside. */}
-        {makeUp && (
-          <Link
-            href={`/?daily=${makeUp}`}
-            data-testid="full-day-make-up"
-            className="mt-2 inline-flex min-h-11 items-center rounded-full border border-gold/60 px-4 text-sm font-semibold text-gold transition hover:border-gold"
+        <div ref={said}>
+          <p
+            aria-live="polite"
+            className="mt-2 min-h-5 text-sm text-chalk"
+            data-testid="full-day-picked"
           >
-            {`Play ${dayWords(makeUp)}'s Daily Five`}
-          </Link>
-        )}
+            {pickedTally
+              ? dayCellWords(pickedTally, pickedTally.day === today, bestDays.has(pickedTally.day))
+              : ""}
+            {pickedPlayed && (
+              <span className="block text-chalk-dim" data-testid="full-day-played">
+                {pickedPlayed}
+              </span>
+            )}
+            {pickedVersus && (
+              <span className="block text-chalk-dim" data-testid="full-day-versus">
+                {pickedVersus}
+              </span>
+            )}
+            {playedLater !== undefined && (
+              <span className="block text-chalk-dim" data-testid="full-day-played-later">
+                {`Daily Five, played later: ${formatPoints(playedLater)}`}
+              </span>
+            )}
+          </p>
+          {/* Inside the calendar's box, so the tap that follows it isn't taken as a tap outside. */}
+          {makeUp && (
+            <Link
+              href={`/?daily=${makeUp}`}
+              data-testid="full-day-make-up"
+              className="mt-2 inline-flex min-h-11 items-center rounded-full border border-gold/60 px-4 text-sm font-semibold text-gold transition hover:border-gold"
+            >
+              {`Play ${dayWords(makeUp)}'s Daily Five`}
+            </Link>
+          )}
+        </div>
       </div>
     </section>
   );

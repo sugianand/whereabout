@@ -874,3 +874,24 @@ test("a missed day on the calendar opens that day's Daily Five, on a 320px phone
   await expect(page).toHaveURL(new RegExp(`\\?daily=${day}$`));
   await expect(page.getByText(`Daily Five, ${name}`).first()).toBeVisible();
 });
+
+test("a tapped day's words and button come into view from below a 320px phone's edge", async ({
+  page,
+}) => {
+  const day = utcDay(2 * 86_400_000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("./today");
+  const cell = page.getByTestId(`day-${day}`);
+  await expect(cell).toBeVisible();
+  // The day's cell sits on the screen's bottom edge, so whatever is said under the calendar
+  // starts out below it.
+  await cell.evaluate((el) => el.scrollIntoView({ block: "end" }));
+  await expect(page.getByTestId("full-day-picked")).not.toBeInViewport();
+  const makeUp = page.getByTestId("full-day-make-up");
+  await cell.click();
+  await expect(makeUp).toBeVisible();
+  await expect(page.getByTestId("full-day-picked")).toBeInViewport();
+  await expect(makeUp).toBeInViewport({ ratio: 1 });
+  // The tapped day itself stays on screen above its words.
+  await expect(cell).toBeInViewport();
+});
