@@ -1884,7 +1884,7 @@ as a whole, and a day there can be passed on. Still the static site with no acco
 - [x] Web: days on the calendar where you beat Atlas at more games than it beat you carry a small
   dot, and their words add "you took the day from Atlas" (`dayAtlasCall`; unit and component
   tests; e2e on a 320px phone)
-- [ ] Web: a tapped past day can be shared on its own ("Share November 2"), with the same
+- [x] Web: a tapped past day can be shared on its own ("Share November 2"), with the same
   counts-only lines Today shares for that day (component test)
 
 ## Beyond

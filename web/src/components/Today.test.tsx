@@ -302,6 +302,37 @@ describe("Today", () => {
     expect(said).toHaveTextContent(/^$/);
   });
 
+  it("shares a tapped past day on its own, with that day's counts", async () => {
+    rememberNorthDay("2026-11-02", { streak: 4, atlasRight: 2, atlasPlayed: 3, ended: "miss" });
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    const day = await screen.findByRole("button", { name: /^November 2: 1 of 7 finished/ });
+    expect(screen.queryByTestId("full-day-share")).toBeNull();
+
+    fireEvent.click(day);
+    const share = within(screen.getByTestId("full-day-share")).getByRole("button", {
+      name: "Share November 2",
+    });
+    await act(async () => {
+      fireEvent.click(share);
+    });
+    expect(writeText).toHaveBeenCalledOnce();
+    const [text] = writeText.mock.calls[0] as unknown as [string];
+    expect(text).toMatch(
+      /^Whereabout · Today · 2026-11-02\n1 of 7 daily games\n⬆️ Further North: 4 pairs in a row\n/,
+    );
+    // That day's line, not today's.
+    expect(text).not.toMatch(/2026-11-03/);
+
+    // Today keeps its own share, and a day with nothing finished has nothing to share.
+    fireEvent.click(screen.getByRole("button", { name: /^Today: / }));
+    expect(screen.queryByTestId("full-day-share")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^November 1: 0 of/ }));
+    expect(screen.queryByTestId("full-day-share")).toBeNull();
+  });
+
   it("calls today's games still to play on a tap, not missed, once most are finished", async () => {
     const day = "2026-11-03";
     const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" as const };

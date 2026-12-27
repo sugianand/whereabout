@@ -450,8 +450,19 @@ function DayCell({
   );
 }
 
-/** The run of full days, and the last weeks with how much of each day was finished. */
-function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: string }) {
+/**
+ * The run of full days, and the last weeks with how much of each day was finished. `share` builds
+ * a past day's share line from the page's address, so a tapped day can be passed on by itself.
+ */
+function FullDays({
+  tallies,
+  today,
+  share,
+}: {
+  tallies: readonly DayTally[];
+  today: string;
+  share: (day: string, href: string) => string;
+}) {
   const streak = fullDayStreak(tallies);
   // The longest run kept, when it is longer than the one now: something to win back.
   const best = bestFullDays(tallies);
@@ -483,6 +494,9 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
       : null;
   const playedLater = missed ? loadDailyScores(today)[missed] : undefined;
   const makeUp = missed && playedLater === undefined ? missed : null;
+  // A past day with a game finished can be shared on its own; today has its own share above.
+  const sharePast =
+    pickedTally && pickedTally.day !== today && pickedTally.done > 0 ? pickedTally.day : null;
   const pick = (day: string) => setPicked((p) => (p === day ? null : day));
   const calendar = useRef<HTMLDivElement>(null);
   // Arriving from an archived Daily Five's results (`/today?day=2026-11-02`), that day opens
@@ -635,6 +649,16 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
             >
               {`Play ${nextGame.name}`}
             </Link>
+          )}
+          {sharePast && (
+            <div data-testid="full-day-share">
+              <ShareDay
+                key={sharePast}
+                label={`Share ${dayWords(sharePast)}`}
+                squares={false}
+                shareText={(href) => share(sharePast, href)}
+              />
+            </div>
           )}
         </div>
       </div>
@@ -884,7 +908,13 @@ export default function Today({
 
       {shareDay && !noteShown && <div className="mt-6">{shareDay}</div>}
 
-      {view && <FullDays tallies={view.tallies} today={view.day} />}
+      {view && (
+        <FullDays
+          tallies={view.tallies}
+          today={view.day}
+          share={(day, href) => todayShare(day, todayGames(day, deckIds, now()), href)}
+        />
+      )}
 
       <Link
         href="/stamps"
