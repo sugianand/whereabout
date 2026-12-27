@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
 
 import { BADGES, type BadgeId } from "@/lib/badges";
+import { dayWords } from "@/lib/dayWords";
 import type { BlitzBest } from "@/lib/game/blitz";
 import {
   challengeFrom,
@@ -884,6 +885,17 @@ export default function Summary({
           playedDay={playedDay}
           onPlay={onPlayDailyOn}
         />
+      )}
+
+      {/* A past day's Daily Five, played from the archive: back to that day on Today's calendar. */}
+      {playedDay && playedDay !== dayKey(today) && (
+        <Link
+          href={`/today?day=${playedDay}`}
+          data-testid="back-to-calendar"
+          className="mt-4 inline-flex min-h-11 items-center rounded-full border border-gold/60 px-4 text-sm font-semibold text-gold transition hover:border-gold hover:bg-gold/5"
+        >
+          {`Back to ${dayWords(playedDay)} on Today's calendar`}
+        </Link>
       )}
 
       <TodayLink />

@@ -215,6 +215,40 @@ test("a past Daily Five plays from the archive, and the summary's calendar opens
   expect(errors).toEqual([]);
 });
 
+test("a past Daily Five's results lead back to that day on Today's calendar, on a 320px phone", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 320, height: 700 });
+  const past = dayKey(new Date(Date.now() - 2 * 86_400_000));
+  const pastName = new Date(`${past}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+
+  await page.goto(`./?daily=${past}`);
+  for (let round = 1; round <= 5; round++) {
+    const card = await playRoundWithKeyboard(page);
+    await card.getByRole("button", { name: round < 5 ? "Next photo" : "See your results" }).click();
+  }
+  const back = page.getByTestId("back-to-calendar");
+  await expect(back).toHaveText(`Back to ${pastName} on Today's calendar`);
+  const box = (await back.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  await back.click();
+
+  // Today opens with that day already tapped, counting the game just played for it, and in view.
+  await expect(page).toHaveURL(new RegExp(`/today/?\\?day=${past}$`));
+  const picked = page.getByTestId("full-day-picked");
+  await expect(picked).toContainText(`${pastName}: 1 of`);
+  await expect(picked).toContainText("Played: Daily Five.");
+  await expect(page.getByTestId(`day-${past}`)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId(`day-${past}`)).toBeInViewport();
+  expect(errors).toEqual([]);
+});
+
 /** Records every buzz and every chime note the page plays, in place of the phone and speakers. */
 async function listenForFeel(page: Page) {
   await page.addInitScript(() => {

@@ -209,6 +209,23 @@ describe("Summary", () => {
     act(() => setSquares("classic"));
   });
 
+  it("leads an archived Daily Five back to its day on Today's calendar, but not today's", () => {
+    const props = {
+      results: [result(1, 5000, 10)],
+      title: "Daily Five, October 20",
+      onPlayAgain: () => {},
+      today: new Date("2026-10-24T12:00:00"),
+    };
+    const { rerender } = render(<Summary {...props} playedDay="2026-10-20" />);
+    const back = screen.getByTestId("back-to-calendar");
+    expect(back).toHaveTextContent("Back to October 20 on Today's calendar");
+    expect(back).toHaveAttribute("href", "/today?day=2026-10-20");
+    rerender(<Summary {...props} playedDay="2026-10-24" />);
+    expect(screen.queryByTestId("back-to-calendar")).toBeNull();
+    rerender(<Summary {...props} />);
+    expect(screen.queryByTestId("back-to-calendar")).toBeNull();
+  });
+
   it("shows the record against Atlas, with a streak that lapses after a missed day", () => {
     const record: PlayerRecord = {
       games: 12,

@@ -1864,8 +1864,9 @@ day is something to play rather than only a gap. Still the static site with no a
   ("Daily Five, played later: 18,240"; component test)
 - [x] Web: Home and End on the calendar jump to the first day shown and to today, saying the day as
   the arrow keys do (component test)
-- [ ] Web: an archived Daily Five's results screen leads back to Today's calendar (component test;
-  e2e)
+- [x] Web: an archived Daily Five's results screen leads back to Today's calendar ("Back to
+  December 24 on Today's calendar", opening `/today?day=…` with that day already tapped and in
+  view; component tests; e2e on a 320px phone)
 - [ ] Web: on a phone, a tapped day's words and its button scroll into view when they fall below the
   screen (e2e on a 320px phone)
 

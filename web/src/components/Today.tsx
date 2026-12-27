@@ -467,8 +467,21 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
   const playedLater = missed ? loadDailyScores(today)[missed] : undefined;
   const makeUp = missed && playedLater === undefined ? missed : null;
   const pick = (day: string) => setPicked((p) => (p === day ? null : day));
-  // Escape, or a tap anywhere outside the calendar and its words, puts a tapped day away.
   const calendar = useRef<HTMLDivElement>(null);
+  // Arriving from an archived Daily Five's results (`/today?day=2026-11-02`), that day opens
+  // already tapped and is brought into view, so the player lands back where they left.
+  useEffect(() => {
+    const day = new URLSearchParams(window.location.search).get("day");
+    if (!day || !tallies.some((t) => t.day === day)) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPicked(day);
+    calendar.current
+      ?.querySelector<HTMLElement>(`[data-testid="day-${day}"]`)
+      ?.scrollIntoView?.({ block: "center" });
+    // Read once, on arrival: later taps choose the day.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Escape, or a tap anywhere outside the calendar and its words, puts a tapped day away.
   useEffect(() => {
     if (picked === null) return;
     const onKey = (event: globalThis.KeyboardEvent) => {

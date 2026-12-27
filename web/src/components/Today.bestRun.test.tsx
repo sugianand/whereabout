@@ -105,6 +105,33 @@ describe("Today's full days", () => {
     expect(screen.queryByTestId("full-day-played-later")).toBeNull();
   });
 
+  it("opens the day named in the address already tapped, as an archived game leads back", async () => {
+    done = [0, 3, 2];
+    localStorage.setItem("whereabout:daily-scores", JSON.stringify({ "2026-11-01": 18240 }));
+    window.history.replaceState(null, "", "/today?day=2026-11-01");
+    try {
+      render(<Today deckIds={["a"]} now={at} />);
+      expect(await screen.findByTestId("full-day-played-later")).toHaveTextContent(
+        "Daily Five, played later: 18,240",
+      );
+      expect(screen.getByTestId("day-2026-11-01")).toHaveAttribute("aria-pressed", "true");
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
+  it("ignores a day in the address that the calendar doesn't show", async () => {
+    done = [0, 3, 2];
+    window.history.replaceState(null, "", "/today?day=2020-01-01");
+    try {
+      render(<Today deckIds={["a"]} now={at} />);
+      await screen.findByTestId("full-day-streak");
+      expect(screen.getByTestId("full-day-picked")).toBeEmptyDOMElement();
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
   it("says nothing more while the run now is the best", async () => {
     done = [7, 7, 0, 7];
     render(<Today deckIds={["a"]} now={at} />);
