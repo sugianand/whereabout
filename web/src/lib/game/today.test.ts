@@ -56,6 +56,7 @@ import {
   bestFullDayDates,
   bestFullDays,
   yesterdayWords,
+  dayNextGame,
   dayPlayedWords,
   dayVersusWords,
   fullDaysWords,
@@ -1536,6 +1537,31 @@ describe("yesterdayWords", () => {
 
   it("says nothing when yesterday isn't kept", () => {
     expect(yesterdayWords([])).toBeNull();
+  });
+});
+
+describe("dayNextGame", () => {
+  const day = (done: readonly TodayGameId[], on = DAY): DayTally => ({
+    day: on,
+    done: done.length,
+    of: todayGames(on, IDS, NOW).length,
+    finished: done,
+  });
+
+  it("leads to the first game dealt and not yet finished, in Today's order", () => {
+    expect(dayNextGame(day([]))?.id).toBe("daily-five");
+    expect(dayNextGame(day(["daily-five", "odd-one-out"]))?.id).toBe("further-north");
+  });
+
+  it("skips a game not yet dealt that day", () => {
+    const dealt = todayGames(DAY, IDS, NOW).map((g) => g.id);
+    const next = dayNextGame(day(dealt.slice(0, -1)));
+    expect(next?.id).toBe(dealt[dealt.length - 1]);
+    expect(dealt).toContain(next?.id);
+  });
+
+  it("has nothing to lead to once every game is finished", () => {
+    expect(dayNextGame(day(todayGames(DAY, IDS, NOW).map((g) => g.id)))).toBeNull();
   });
 });
 

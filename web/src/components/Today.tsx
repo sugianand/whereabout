@@ -30,6 +30,7 @@ import {
   bestFullDays,
   yesterdayWords,
   calendarWeeks,
+  dayNextGame,
   dayPlayedWords,
   dayVersusWords,
   dayTallies,
@@ -454,6 +455,8 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
   const pickedTally = tallies.find((t) => t.day === picked);
   const pickedPlayed = pickedTally ? dayPlayedWords(pickedTally, pickedTally.day === today) : null;
   const pickedVersus = pickedTally ? dayVersusWords(pickedTally) : null;
+  // Today, still under way: the first game left leads on into the day.
+  const nextGame = pickedTally && pickedTally.day === today ? dayNextGame(pickedTally) : null;
   // A past day whose Daily Five was missed on the day: played since from the archive, it says the
   // score; otherwise it can still be played. Read on the tap, since storage only exists in the
   // browser.
@@ -603,6 +606,15 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
               className="mt-2 inline-flex min-h-11 items-center rounded-full border border-gold/60 px-4 text-sm font-semibold text-gold transition hover:border-gold"
             >
               {`Play ${dayWords(makeUp)}'s Daily Five`}
+            </Link>
+          )}
+          {nextGame && (
+            <Link
+              href={nextGame.href}
+              data-testid="full-day-next"
+              className="mt-2 inline-flex min-h-11 items-center rounded-full border border-gold/60 px-4 text-sm font-semibold text-gold transition hover:border-gold"
+            >
+              {`Play ${nextGame.name}`}
             </Link>
           )}
         </div>

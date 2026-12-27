@@ -895,3 +895,18 @@ test("a tapped day's words and button come into view from below a 320px phone's 
   // The tapped day itself stays on screen above its words.
   await expect(cell).toBeInViewport();
 });
+
+test("a tapped today leads on to its first game still to play, on a 320px phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("./today");
+  await page.getByTestId(`day-${utcDay()}`).click();
+  const next = page.getByTestId("full-day-next");
+  await expect(next).toHaveText("Play Daily Five");
+  const box = (await next.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  await next.click();
+  await expect(page).toHaveURL(/\?daily$/);
+});

@@ -311,6 +311,19 @@ describe("Today", () => {
     expect(played).not.toHaveTextContent("Missed");
   });
 
+  it("offers today's first game still to play on a tap, and no such button on a past day", async () => {
+    const day = "2026-11-03";
+    const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" as const };
+    rememberNorthDay(day, run);
+    render(<Today deckIds={IDS} now={at(`${day}T12:00:00Z`)} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Today: 1 of 7 finished" }));
+    const next = screen.getByTestId("full-day-next");
+    expect(next).toHaveTextContent("Play Daily Five");
+    expect(next).toHaveAttribute("href", "/?daily");
+    fireEvent.click(screen.getByRole("button", { name: /^November 2: / }));
+    expect(screen.queryByTestId("full-day-next")).toBeNull();
+  });
+
   it("steps between days with the arrow keys, saying each one as a tap does", async () => {
     render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
     const today = await screen.findByRole("button", { name: "Today: 0 of 7 finished" });

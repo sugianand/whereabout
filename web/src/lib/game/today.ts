@@ -1096,6 +1096,17 @@ export function dayPlayedWords(tally: DayTally, today = false): string | null {
 }
 
 /**
+ * The first game dealt on a day and not yet finished there, in Today's own order, for the
+ * calendar to lead on into a day still under way. Null once every game is finished.
+ */
+export function dayNextGame(tally: DayTally): TodayGameInfo | null {
+  if (tally.done >= tally.of) return null;
+  const finished = new Set(tally.finished ?? []);
+  const dealt = TODAY_GAMES.filter((info) => !info.since || tally.day >= info.since);
+  return dealt.find((info) => !finished.has(info.id)) ?? null;
+}
+
+/**
  * How a day on the calendar went against Atlas, over its finished games that can be called: "You
  * beat Atlas at 3 of 5." or "You beat Atlas at 1 of 4, level at 2.". Null when none can be.
  */

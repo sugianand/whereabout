@@ -1877,7 +1877,7 @@ as a whole, and a day there can be passed on. Still the static site with no acco
 
 - [x] Web: a tapped today names its unplayed games as "Still to play", not "Missed", since they can
   still be played until midnight UTC (`dayPlayedWords` on today; unit and component tests)
-- [ ] Web: a tapped today offers a button to the first game still to play ("Play Hot and cold"), so
+- [x] Web: a tapped today offers a button to the first game still to play ("Play Hot and cold"), so
   the calendar leads on into the day (component test; e2e on a 320px phone)
 - [ ] Web: a line under the calendar counts the month so far ("December so far: 3 full days, 61
   games finished"; `monthWords`; unit and component tests)
