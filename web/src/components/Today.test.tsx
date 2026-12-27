@@ -324,6 +324,24 @@ describe("Today", () => {
     expect(screen.queryByTestId("full-day-next")).toBeNull();
   });
 
+  it("counts the month so far under the calendar, once a game is finished", async () => {
+    const day = "2026-11-03";
+    const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" as const };
+    rememberNorthDay("2026-10-31", run);
+    rememberNorthDay("2026-11-02", run);
+    rememberOddDay(day, run);
+    render(<Today deckIds={IDS} now={at(`${day}T12:00:00Z`)} />);
+    expect(await screen.findByTestId("full-day-month")).toHaveTextContent(
+      "November so far: no full days yet, 2 games finished.",
+    );
+  });
+
+  it("says nothing of the month before a game is finished in it", async () => {
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    await screen.findByRole("button", { name: "Today: 0 of 7 finished" });
+    expect(screen.queryByTestId("full-day-month")).toBeNull();
+  });
+
   it("steps between days with the arrow keys, saying each one as a tap does", async () => {
     render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
     const today = await screen.findByRole("button", { name: "Today: 0 of 7 finished" });

@@ -910,3 +910,25 @@ test("a tapped today leads on to its first game still to play, on a 320px phone"
   await next.click();
   await expect(page).toHaveURL(/\?daily$/);
 });
+
+test("a game finished today counts in the month so far, inside a 320px phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  const day = utcDay();
+  const month = new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "long",
+    timeZone: "UTC",
+  });
+  await page.goto("./today");
+  await expect(page.getByTestId(`day-${day}`)).toBeVisible();
+  await expect(page.getByTestId("full-day-month")).toHaveCount(0);
+  // A Further North run ended today, as the game itself keeps it.
+  await page.evaluate((d) => {
+    const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" };
+    localStorage.setItem("whereabout:further-north-daily", JSON.stringify({ [d]: run }));
+  }, day);
+  await page.reload();
+  const line = page.getByTestId("full-day-month");
+  await expect(line).toHaveText(new RegExp(`^${month} so far: .*1 game finished\\.$`));
+  const box = (await line.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+});

@@ -59,6 +59,7 @@ import {
   dayNextGame,
   dayPlayedWords,
   dayVersusWords,
+  monthWords,
   fullDaysWords,
   gamesDone,
   todayGames,
@@ -1537,6 +1538,38 @@ describe("yesterdayWords", () => {
 
   it("says nothing when yesterday isn't kept", () => {
     expect(yesterdayWords([])).toBeNull();
+  });
+});
+
+describe("monthWords", () => {
+  const tally = (day: string, done: number, of = 5): DayTally => ({ day, done, of });
+
+  it("counts full days and games finished from the first of the month up to today", () => {
+    const tallies = [
+      tally("2026-12-03", 2),
+      tally("2026-12-02", 5),
+      tally("2026-12-01", 5),
+      // Last month's days don't count, full or not.
+      tally("2026-11-30", 5),
+      tally("2026-11-29", 3),
+    ];
+    expect(monthWords(tallies, "2026-12-03")).toBe(
+      "December so far: 2 full days, 12 games finished.",
+    );
+  });
+
+  it("says one full day and one game in the singular, and no full days yet", () => {
+    expect(monthWords([tally("2026-12-02", 1, 1)], "2026-12-02")).toBe(
+      "December so far: 1 full day, 1 game finished.",
+    );
+    expect(monthWords([tally("2026-12-02", 1), tally("2026-12-01", 2)], "2026-12-02")).toBe(
+      "December so far: no full days yet, 3 games finished.",
+    );
+  });
+
+  it("says nothing until a game is finished this month", () => {
+    expect(monthWords([tally("2026-12-01", 0), tally("2026-11-30", 5)], "2026-12-01")).toBeNull();
+    expect(monthWords([], "2026-12-01")).toBeNull();
   });
 });
 

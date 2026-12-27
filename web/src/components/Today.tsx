@@ -33,6 +33,7 @@ import {
   dayNextGame,
   dayPlayedWords,
   dayVersusWords,
+  monthWords,
   dayTallies,
   fullDayStreak,
   fullDaysWords,
@@ -447,6 +448,8 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
   const bestDays = new Set(best.days > streak.days ? bestFullDayDates(tallies) : []);
   // What the player left yesterday, so a new day opens on how the last one went.
   const yesterday = yesterdayWords(tallies);
+  // The month so far, under the calendar.
+  const month = monthWords(tallies, today);
   const total = tallies[0]?.of ?? TODAY_GAMES.length;
   const left = total - (tallies[0]?.done ?? 0);
   const cells = calendarWeeks(tallies).flat();
@@ -573,6 +576,11 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
             ),
           )}
         </ol>
+        {month && (
+          <p className="mt-2 text-sm text-chalk-dim" data-testid="full-day-month">
+            {month}
+          </p>
+        )}
         <div ref={said}>
           <p
             aria-live="polite"

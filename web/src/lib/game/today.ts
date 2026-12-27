@@ -1125,6 +1125,24 @@ export function fullDaysWords({ days, orMore }: Pick<FullDayStreak, "days" | "or
 }
 
 /**
+ * The month so far, over the days kept from the first of `today`'s month (UTC) up to today:
+ * "December so far: 3 full days, 61 games finished." Null until a game is finished this month.
+ */
+export function monthWords(tallies: readonly DayTally[], today: string): string | null {
+  const month = today.slice(0, 7);
+  const days = tallies.filter((t) => t.day.slice(0, 7) === month && t.day <= today);
+  const games = days.reduce((sum, t) => sum + t.done, 0);
+  if (games === 0) return null;
+  const full = days.filter((t) => t.done >= t.of).length;
+  const name = new Date(`${today}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "long",
+    timeZone: "UTC",
+  });
+  const fullWords = full === 0 ? "no full days yet" : fullDaysWords({ days: full, orMore: false });
+  return `${name} so far: ${fullWords}, ${games} ${games === 1 ? "game" : "games"} finished.`;
+}
+
+/**
  * The calendar: the last `CALENDAR_WEEKS` weeks, Monday first and oldest first, with null for
  * the days still to come this week.
  */

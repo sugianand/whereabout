@@ -1879,7 +1879,7 @@ as a whole, and a day there can be passed on. Still the static site with no acco
   still be played until midnight UTC (`dayPlayedWords` on today; unit and component tests)
 - [x] Web: a tapped today offers a button to the first game still to play ("Play Hot and cold"), so
   the calendar leads on into the day (component test; e2e on a 320px phone)
-- [ ] Web: a line under the calendar counts the month so far ("December so far: 3 full days, 61
+- [x] Web: a line under the calendar counts the month so far ("December so far: 3 full days, 61
   games finished"; `monthWords`; unit and component tests)
 - [ ] Web: days on the calendar where you beat Atlas at more games than it beat you carry a small
   dot, and their words add "you took the day from Atlas" (`dayAtlasCall`; unit and component
