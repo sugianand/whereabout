@@ -1565,6 +1565,14 @@ describe("dayPlayedWords", () => {
     expect(dayPlayedWords(day(dealt.slice(1)))).not.toContain(later!.name);
   });
 
+  it("calls today's unplayed games still to play, not missed, while the day lasts", () => {
+    const dealt = todayGames(DAY, IDS, NOW).map((g) => g.id);
+    const most = day(dealt.filter((id) => id !== "which-way"));
+    expect(dayPlayedWords(most, true)).toBe("Still to play: Which way?.");
+    // Fewer played than left: the played ones are named, the same on any day.
+    expect(dayPlayedWords(day(["further-north"]), true)).toBe("Played: Further North.");
+  });
+
   it("says nothing of a day with none or every game played", () => {
     const dealt = todayGames(DAY, IDS, NOW).map((g) => g.id);
     expect(dayPlayedWords(day([]))).toBeNull();

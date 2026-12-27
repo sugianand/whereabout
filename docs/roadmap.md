@@ -1870,6 +1870,23 @@ day is something to play rather than only a gap. Still the static site with no a
 - [x] Web: on a phone, a tapped day's words and its button scroll into view when they fall below the
   screen, only as far as needed (e2e on a 320px phone)
 
+## Milestone 56 — Today on the calendar, and the month so far
+
+The calendar reads back over past days; now it speaks to the day still under way and to the month
+as a whole, and a day there can be passed on. Still the static site with no accounts.
+
+- [x] Web: a tapped today names its unplayed games as "Still to play", not "Missed", since they can
+  still be played until midnight UTC (`dayPlayedWords` on today; unit and component tests)
+- [ ] Web: a tapped today offers a button to the first game still to play ("Play Hot and cold"), so
+  the calendar leads on into the day (component test; e2e on a 320px phone)
+- [ ] Web: a line under the calendar counts the month so far ("December so far: 3 full days, 61
+  games finished"; `monthWords`; unit and component tests)
+- [ ] Web: days on the calendar where you beat Atlas at more games than it beat you carry a small
+  dot, and their words add "you took the day from Atlas" (`dayAtlasCall`; unit and component
+  tests; e2e on a 320px phone)
+- [ ] Web: a tapped past day can be shared on its own ("Share November 2"), with the same
+  counts-only lines Today shares for that day (component test)
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

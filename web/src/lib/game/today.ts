@@ -1079,10 +1079,11 @@ function listWords(names: readonly string[]): string {
 
 /**
  * Which games a part-played day on the calendar came to, naming whichever side is shorter:
- * "Played: Further North and Odd one out." or "Missed: Which way?.". Null for a day with none or
- * every game finished, which its count already says.
+ * "Played: Further North and Odd one out." or "Missed: Which way?.". Today's unplayed games aren't
+ * missed while the day lasts, so on `today` they are "Still to play: Which way?.". Null for a day
+ * with none or every game finished, which its count already says.
  */
-export function dayPlayedWords(tally: DayTally): string | null {
+export function dayPlayedWords(tally: DayTally, today = false): string | null {
   if (tally.done === 0 || tally.done >= tally.of) return null;
   const finished = new Set(tally.finished ?? []);
   const dealt = TODAY_GAMES.filter((info) => !info.since || tally.day >= info.since);
@@ -1090,7 +1091,7 @@ export function dayPlayedWords(tally: DayTally): string | null {
   const missed = dealt.filter((info) => !finished.has(info.id)).map((info) => info.name);
   if (played.length === 0) return null;
   return missed.length < played.length
-    ? `Missed: ${listWords(missed)}.`
+    ? `${today ? "Still to play" : "Missed"}: ${listWords(missed)}.`
     : `Played: ${listWords(played)}.`;
 }
 

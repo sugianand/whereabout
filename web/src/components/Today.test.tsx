@@ -6,6 +6,7 @@ import { rememberEwDay } from "@/lib/game/ewDaily";
 import { rememberFcDay } from "@/lib/game/fcDaily";
 import { rememberHemiDay } from "@/lib/game/hemiDaily";
 import { rememberNorthDay } from "@/lib/game/northDaily";
+import { rememberNameDay } from "@/lib/game/nameDaily";
 import { rememberOddDay } from "@/lib/game/oddDaily";
 import { rememberWayDay } from "@/lib/game/wayDaily";
 
@@ -294,6 +295,20 @@ describe("Today", () => {
     expect(screen.queryByTestId("full-day-versus")).toBeNull();
     fireEvent.click(today);
     expect(said).toHaveTextContent(/^$/);
+  });
+
+  it("calls today's games still to play on a tap, not missed, once most are finished", async () => {
+    const day = "2026-11-03";
+    const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" as const };
+    rememberNorthDay(day, run);
+    rememberOddDay(day, run);
+    rememberWayDay(day, run);
+    rememberNameDay(day, run);
+    render(<Today deckIds={IDS} now={at(`${day}T12:00:00Z`)} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Today: 4 of 7 finished" }));
+    const played = screen.getByTestId("full-day-played");
+    expect(played).toHaveTextContent(/^Still to play: /);
+    expect(played).not.toHaveTextContent("Missed");
   });
 
   it("steps between days with the arrow keys, saying each one as a tap does", async () => {

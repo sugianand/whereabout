@@ -452,7 +452,7 @@ function FullDays({ tallies, today }: { tallies: readonly DayTally[]; today: str
   // The day last tapped, said in words under the calendar; a second tap puts it away.
   const [picked, setPicked] = useState<string | null>(null);
   const pickedTally = tallies.find((t) => t.day === picked);
-  const pickedPlayed = pickedTally ? dayPlayedWords(pickedTally) : null;
+  const pickedPlayed = pickedTally ? dayPlayedWords(pickedTally, pickedTally.day === today) : null;
   const pickedVersus = pickedTally ? dayVersusWords(pickedTally) : null;
   // A past day whose Daily Five was missed on the day: played since from the archive, it says the
   // score; otherwise it can still be played. Read on the tap, since storage only exists in the
