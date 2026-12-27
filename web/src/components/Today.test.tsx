@@ -263,6 +263,8 @@ describe("Today", () => {
     render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
     const cell = await screen.findByRole("button", { name: "November 2: 2 of 7 finished" });
     expect(cell).toHaveTextContent("2");
+    // Atlas saw none of those photos, so the day wasn't taken from it.
+    expect(within(cell).queryByTestId("took-day-dot")).toBeNull();
     expect(screen.getByTestId("full-day-streak")).toHaveTextContent(/^Finish all 7/);
   });
 
@@ -272,14 +274,17 @@ describe("Today", () => {
     rememberNorthDay("2026-11-02", { ...run, atlasRight: 1, atlasPlayed: 3 });
     rememberOddDay("2026-11-02", run);
     render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
-    const day = await screen.findByRole("button", { name: "November 2: 2 of 7 finished" });
-    expect(day).toHaveAttribute("title", "November 2: 2 of 7 finished");
+    // Further North was beaten and nothing was lost to Atlas, so the day was taken from it.
+    const words = "November 2: 2 of 7 finished, you took the day from Atlas";
+    const day = await screen.findByRole("button", { name: words });
+    expect(day).toHaveAttribute("title", words);
+    expect(within(day).getByTestId("took-day-dot")).toBeInTheDocument();
     const said = screen.getByTestId("full-day-picked");
     expect(said).toHaveTextContent(/^$/);
 
     fireEvent.click(day);
     expect(day).toHaveAttribute("aria-pressed", "true");
-    expect(said).toHaveTextContent("November 2: 2 of 7 finished");
+    expect(said).toHaveTextContent(words);
     // The two it came to, named since fewer were played than missed.
     expect(screen.getByTestId("full-day-played")).toHaveTextContent(
       "Played: Further North and Odd one out.",

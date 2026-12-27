@@ -1881,7 +1881,7 @@ as a whole, and a day there can be passed on. Still the static site with no acco
   the calendar leads on into the day (component test; e2e on a 320px phone)
 - [x] Web: a line under the calendar counts the month so far ("December so far: 3 full days, 61
   games finished"; `monthWords`; unit and component tests)
-- [ ] Web: days on the calendar where you beat Atlas at more games than it beat you carry a small
+- [x] Web: days on the calendar where you beat Atlas at more games than it beat you carry a small
   dot, and their words add "you took the day from Atlas" (`dayAtlasCall`; unit and component
   tests; e2e on a 320px phone)
 - [ ] Web: a tapped past day can be shared on its own ("Share November 2"), with the same

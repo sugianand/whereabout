@@ -31,6 +31,7 @@ import {
   yesterdayWords,
   calendarWeeks,
   dayNextGame,
+  dayAtlasCall,
   dayPlayedWords,
   dayVersusWords,
   monthWords,
@@ -366,19 +367,22 @@ function streakLine(streak: FullDayStreak, left: number, total: number): string 
 
 /**
  * What a day on the calendar says, aloud and on a tap: "November 2: 2 of 7 finished", or "November
- * 2: every game finished, in your best run" for a day of the best run to win back.
+ * 2: every game finished, in your best run" for a day of the best run to win back. A day where you
+ * beat Atlas at more games than it beat you adds "you took the day from Atlas".
  */
 function dayCellWords(tally: DayTally, today: boolean, best = false): string {
   const name = today ? "Today" : dayWords(tally.day);
   const full = tally.done >= tally.of;
   const count = full ? "every game finished" : `${tally.done} of ${tally.of} finished`;
-  return `${name}: ${count}${best ? ", in your best run" : ""}`;
+  const won = dayAtlasCall(tally) === "you" ? ", you took the day from Atlas" : "";
+  return `${name}: ${count}${best ? ", in your best run" : ""}${won}`;
 }
 
 /**
  * One day on the calendar: gold when every game was finished, else how many were. A button, so a
  * tap says the day in words under the calendar where a hover only shows its title. A day of the
- * best run, while the run now is shorter, has a gold line under it.
+ * best run, while the run now is shorter, has a gold line under it; a day taken from Atlas, a
+ * small dot in its corner.
  */
 function DayCell({
   tally,
@@ -427,6 +431,13 @@ function DayCell({
         <span aria-hidden="true" className="tabular mt-0.5">
           {full ? "All" : done > 0 ? done : ""}
         </span>
+        {dayAtlasCall(tally) === "you" && (
+          <span
+            aria-hidden="true"
+            data-testid="took-day-dot"
+            className={`absolute top-1 right-1 size-1.5 rounded-full ${full ? "bg-ocean-deep" : "bg-gold"}`}
+          />
+        )}
         {best && (
           <span
             aria-hidden="true"

@@ -1119,6 +1119,19 @@ export function dayVersusWords(tally: DayTally): string | null {
   return `You beat Atlas at ${won} of ${calls.length}${tied}.`;
 }
 
+/**
+ * Who took a day on the calendar on games won, over its finished games that can be called: "you"
+ * when you beat Atlas at more of them than it beat you, "atlas" for the reverse, "level" when
+ * even. Null when none can be called.
+ */
+export function dayAtlasCall(tally: DayTally): AtlasCall | null {
+  const calls = Object.values(tally.versus ?? {}).map((v) => v.call);
+  if (calls.length === 0) return null;
+  const you = calls.filter((c) => c === "you").length;
+  const atlas = calls.filter((c) => c === "atlas").length;
+  return you > atlas ? "you" : you < atlas ? "atlas" : "level";
+}
+
 /** "3 full days", "1 full day" or "30+ full days". */
 export function fullDaysWords({ days, orMore }: Pick<FullDayStreak, "days" | "orMore">): string {
   return `${days}${orMore ? "+" : ""} full ${days === 1 && !orMore ? "day" : "days"}`;

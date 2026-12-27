@@ -58,6 +58,7 @@ import {
   yesterdayWords,
   dayNextGame,
   dayPlayedWords,
+  dayAtlasCall,
   dayVersusWords,
   monthWords,
   fullDaysWords,
@@ -1667,6 +1668,32 @@ describe("dayVersusWords", () => {
   it("says nothing of a day with no game that can be called", () => {
     expect(dayVersusWords(day({}))).toBeNull();
     expect(dayVersusWords(day(undefined))).toBeNull();
+  });
+});
+
+describe("dayAtlasCall", () => {
+  const v = (call: "you" | "atlas" | "level") => ({ you: 1, atlas: 1, unit: "right", call });
+  const day = (versus: DayTally["versus"]): DayTally => ({ day: DAY, done: 5, of: 23, versus });
+
+  it("gives you the day when you beat Atlas at more games than it beat you", () => {
+    expect(
+      dayAtlasCall(
+        day({ "further-north": v("you"), "which-way": v("you"), "odd-one-out": v("atlas") }),
+      ),
+    ).toBe("you");
+    // Games left level don't count for either side.
+    expect(dayAtlasCall(day({ "which-way": v("level"), "odd-one-out": v("you") }))).toBe("you");
+  });
+
+  it("gives Atlas the day it won more of, and calls an even day level", () => {
+    expect(dayAtlasCall(day({ "which-way": v("atlas"), "odd-one-out": v("level") }))).toBe("atlas");
+    expect(dayAtlasCall(day({ "which-way": v("atlas"), "odd-one-out": v("you") }))).toBe("level");
+    expect(dayAtlasCall(day({ "which-way": v("level") }))).toBe("level");
+  });
+
+  it("calls nothing on a day with no game that can be called", () => {
+    expect(dayAtlasCall(day({}))).toBeNull();
+    expect(dayAtlasCall(day(undefined))).toBeNull();
   });
 });
 

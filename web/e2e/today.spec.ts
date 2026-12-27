@@ -560,6 +560,32 @@ test("the best run of full days is marked under its days, inside a 320px phone",
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("a day taken from Atlas carries a dot inside its cell, on a 320px phone", async ({ page }) => {
+  const day = utcDay(2 * 86_400_000);
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("./today");
+  await expect(page.getByTestId("full-day-streak")).toContainText("Finish all");
+  // Atlas saw all of that day's Further North and got fewer right: the day was taken from it.
+  await page.evaluate((d) => {
+    localStorage.setItem(
+      "whereabout:further-north-daily",
+      JSON.stringify({ [d]: { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" } }),
+    );
+  }, day);
+  await page.reload();
+  const cell = page.getByTestId(`day-${day}`);
+  await expect(page.getByTestId("took-day-dot")).toHaveCount(1);
+  const box = (await cell.boundingBox())!;
+  const dot = (await cell.getByTestId("took-day-dot").boundingBox())!;
+  expect(dot.x).toBeGreaterThanOrEqual(box.x);
+  expect(dot.x + dot.width).toBeLessThanOrEqual(Math.min(box.x + box.width, 320));
+  expect(dot.y).toBeGreaterThanOrEqual(box.y);
+  await cell.click();
+  await expect(page.getByTestId("full-day-picked")).toContainText(", you took the day from Atlas");
+  await expect(page.getByTestId("full-day-versus")).toHaveText("You beat Atlas at 1 of 1.");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("the results screen leads to Today, already counting the game just finished", async ({
   page,
 }) => {
