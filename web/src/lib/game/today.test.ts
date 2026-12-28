@@ -60,6 +60,7 @@ import {
   dayPlayedWords,
   dayAtlasCall,
   dayVersusWords,
+  lastMonthWords,
   monthAtlasWords,
   monthWords,
   fullDaysWords,
@@ -1573,6 +1574,41 @@ describe("monthWords", () => {
   it("says nothing until a game is finished this month", () => {
     expect(monthWords([tally("2026-12-01", 0), tally("2026-11-30", 5)], "2026-12-01")).toBeNull();
     expect(monthWords([], "2026-12-01")).toBeNull();
+  });
+});
+
+describe("lastMonthWords", () => {
+  const tally = (day: string, done: number, of = 5): DayTally => ({ day, done, of });
+
+  it("says how last month ended over its days kept, in this month's first week", () => {
+    const tallies = [
+      // This month's days don't count.
+      tally("2026-12-02", 5),
+      tally("2026-11-30", 5),
+      tally("2026-11-29", 3),
+      tally("2026-11-28", 5),
+      // Nor the month before last.
+      tally("2026-10-31", 5),
+    ];
+    expect(lastMonthWords(tallies, "2026-12-02")).toBe("November: 2 full days, 13 games finished.");
+    expect(lastMonthWords(tallies, "2026-12-07")).toBe("November: 2 full days, 13 games finished.");
+  });
+
+  it("looks back across a new year, and says one game and no full days", () => {
+    expect(lastMonthWords([tally("2026-12-31", 1)], "2027-01-01")).toBe(
+      "December: no full days, 1 game finished.",
+    );
+    expect(lastMonthWords([tally("2026-12-31", 1, 1)], "2027-01-03")).toBe(
+      "December: 1 full day, 1 game finished.",
+    );
+  });
+
+  it("says nothing after the first week, or when last month had no game finished", () => {
+    expect(lastMonthWords([tally("2026-11-30", 5)], "2026-12-08")).toBeNull();
+    expect(
+      lastMonthWords([tally("2026-11-30", 0), tally("2026-12-01", 5)], "2026-12-01"),
+    ).toBeNull();
+    expect(lastMonthWords([], "2026-12-01")).toBeNull();
   });
 });
 

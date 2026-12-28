@@ -406,6 +406,21 @@ describe("Today", () => {
     );
   });
 
+  it("says how last month ended in a new month's first week, and not after it", async () => {
+    const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" as const };
+    rememberNorthDay("2026-11-29", run);
+    rememberNorthDay("2026-11-30", run);
+    rememberOddDay("2026-11-30", run);
+    const early = render(<Today deckIds={IDS} now={at("2026-12-02T12:00:00Z")} />);
+    expect(await screen.findByTestId("full-day-last-month")).toHaveTextContent(
+      "November: no full days, 3 games finished.",
+    );
+    early.unmount();
+    render(<Today deckIds={IDS} now={at("2026-12-08T12:00:00Z")} />);
+    await screen.findByRole("button", { name: /^Today: 0 of \d+ finished$/ });
+    expect(screen.queryByTestId("full-day-last-month")).toBeNull();
+  });
+
   it("says nothing of the month before a game is finished in it", async () => {
     render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
     await screen.findByRole("button", { name: "Today: 0 of 7 finished" });

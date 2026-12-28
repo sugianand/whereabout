@@ -1155,6 +1155,28 @@ export function monthWords(tallies: readonly DayTally[], today: string): string 
   return `${name} so far: ${fullWords}, ${games} ${games === 1 ? "game" : "games"} finished.`;
 }
 
+/** Days of a month's first week, in which the calendar still looks back on last month. */
+const LAST_MONTH_DAYS = 7;
+
+/**
+ * How last month ended, in the first week of `today`'s month (UTC), over its days still kept:
+ * "November: 9 full days, 214 games finished." Null after the first week, and when no game was
+ * finished last month on the days kept.
+ */
+export function lastMonthWords(tallies: readonly DayTally[], today: string): string | null {
+  if (Number(today.slice(8, 10)) > LAST_MONTH_DAYS) return null;
+  const first = new Date(`${today.slice(0, 7)}-01T12:00:00Z`);
+  first.setUTCMonth(first.getUTCMonth() - 1);
+  const month = first.toISOString().slice(0, 7);
+  const days = tallies.filter((t) => t.day.slice(0, 7) === month);
+  const games = days.reduce((sum, t) => sum + t.done, 0);
+  if (games === 0) return null;
+  const full = days.filter((t) => t.done >= t.of).length;
+  const name = first.toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
+  const fullWords = full === 0 ? "no full days" : fullDaysWords({ days: full, orMore: false });
+  return `${name}: ${fullWords}, ${games} ${games === 1 ? "game" : "games"} finished.`;
+}
+
 /**
  * The month so far against Atlas, over the days kept from the first of `today`'s month (UTC) up to
  * today that can be called (`dayAtlasCall`): "Against Atlas: you took 4 days, Atlas took 2, 1
