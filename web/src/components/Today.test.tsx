@@ -372,6 +372,22 @@ describe("Today", () => {
     );
   });
 
+  it("says how the month's days went against Atlas, once one can be called", async () => {
+    const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" as const };
+    // Odd one out alone can't be called; Further North with Atlas beaten takes the day.
+    rememberOddDay("2026-11-01", run);
+    const before = render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    await screen.findByTestId("full-day-month");
+    expect(screen.queryByTestId("full-day-month-atlas")).toBeNull();
+    before.unmount();
+    rememberNorthDay("2026-11-02", { ...run, atlasRight: 1, atlasPlayed: 3 });
+    rememberNorthDay("2026-10-31", { ...run, atlasRight: 1, atlasPlayed: 3 });
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    expect(await screen.findByTestId("full-day-month-atlas")).toHaveTextContent(
+      "Against Atlas: you took 1 day, Atlas took 0.",
+    );
+  });
+
   it("says nothing of the month before a game is finished in it", async () => {
     render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
     await screen.findByRole("button", { name: "Today: 0 of 7 finished" });

@@ -1887,6 +1887,25 @@ as a whole, and a day there can be passed on. Still the static site with no acco
 - [x] Web: a tapped past day can be shared on its own ("Share November 2"), with the same
   counts-only lines Today shares for that day (component test)
 
+## Milestone 57 — The month against Atlas
+
+The calendar counts the month so far; now it tells the month as a contest with Atlas and as a
+month among others, so a player has a reason to keep the month going. Still the static site with
+no accounts.
+
+- [x] Web: under the month's count, a line says how the month's days went against Atlas ("Against
+  Atlas: you took 4 days, Atlas took 2, 1 level."), over the days that can be called
+  (`monthAtlasWords`; unit and component tests)
+- [ ] Web: a key under the calendar explains its marks, shown only while one is on it ("● a day you
+  took from Atlas", "— your best run"), so a player can read the dot and the gold line without
+  tapping (component test; e2e at 320px)
+- [ ] Web: in a month's first week, a line says how last month ended over the days still kept
+  ("November: 9 full days, 214 games finished."; `lastMonthWords`; unit and component tests)
+- [ ] Web: the month's line names its best day against Atlas, and a tap on it opens that day on the
+  calendar (component test)
+- [ ] Web: a tapped past day that was full and taken from Atlas says it in one gold line ("A full day,
+  and taken from Atlas."), the best a day can go (component test)
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

@@ -1156,6 +1156,25 @@ export function monthWords(tallies: readonly DayTally[], today: string): string 
 }
 
 /**
+ * The month so far against Atlas, over the days kept from the first of `today`'s month (UTC) up to
+ * today that can be called (`dayAtlasCall`): "Against Atlas: you took 4 days, Atlas took 2, 1
+ * level." Null until a day this month can be called.
+ */
+export function monthAtlasWords(tallies: readonly DayTally[], today: string): string | null {
+  const month = today.slice(0, 7);
+  const calls = tallies
+    .filter((t) => t.day.slice(0, 7) === month && t.day <= today)
+    .map(dayAtlasCall)
+    .filter((c): c is AtlasCall => c !== null);
+  if (calls.length === 0) return null;
+  const count = (call: AtlasCall) => calls.filter((c) => c === call).length;
+  const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+  const level = count("level");
+  const tied = level > 0 ? `, ${level} level` : "";
+  return `Against Atlas: you took ${days(count("you"))}, Atlas took ${count("atlas")}${tied}.`;
+}
+
+/**
  * The calendar: the last `CALENDAR_WEEKS` weeks, Monday first and oldest first, with null for
  * the days still to come this week.
  */

@@ -60,6 +60,7 @@ import {
   dayPlayedWords,
   dayAtlasCall,
   dayVersusWords,
+  monthAtlasWords,
   monthWords,
   fullDaysWords,
   gamesDone,
@@ -68,6 +69,7 @@ import {
   VERSUS_GAMES,
   type DayTally,
   type TodayGameId,
+  type Versus,
 } from "./today";
 import { rememberWayDay } from "./wayDaily";
 import { type ClimateResult } from "./whichClimate";
@@ -1571,6 +1573,44 @@ describe("monthWords", () => {
   it("says nothing until a game is finished this month", () => {
     expect(monthWords([tally("2026-12-01", 0), tally("2026-11-30", 5)], "2026-12-01")).toBeNull();
     expect(monthWords([], "2026-12-01")).toBeNull();
+  });
+});
+
+describe("monthAtlasWords", () => {
+  const called = (day: string, ...calls: Versus["call"][]): DayTally => ({
+    day,
+    done: calls.length,
+    of: 5,
+    versus: Object.fromEntries(
+      calls.map((call, i) => [TODAY_GAMES[i].id, { you: 0, atlas: 0, unit: "", call }]),
+    ),
+  });
+
+  it("counts this month's days taken by you, by Atlas and level, up to today", () => {
+    const tallies = [
+      called("2026-12-04", "you", "you", "atlas"),
+      called("2026-12-03", "atlas"),
+      called("2026-12-02", "you", "atlas"),
+      // A day with nothing that can be called counts for neither side.
+      { day: "2026-12-01", done: 2, of: 5 },
+      // Last month's days don't count.
+      called("2026-11-30", "you"),
+    ];
+    expect(monthAtlasWords(tallies, "2026-12-04")).toBe(
+      "Against Atlas: you took 1 day, Atlas took 1, 1 level.",
+    );
+    expect(monthAtlasWords([called("2026-12-05", "you"), ...tallies], "2026-12-05")).toBe(
+      "Against Atlas: you took 2 days, Atlas took 1, 1 level.",
+    );
+    expect(monthAtlasWords([called("2026-12-02", "atlas")], "2026-12-02")).toBe(
+      "Against Atlas: you took 0 days, Atlas took 1.",
+    );
+  });
+
+  it("says nothing until a day this month can be called", () => {
+    expect(monthAtlasWords([{ day: "2026-12-01", done: 3, of: 5 }], "2026-12-01")).toBeNull();
+    expect(monthAtlasWords([called("2026-11-30", "you")], "2026-12-01")).toBeNull();
+    expect(monthAtlasWords([], "2026-12-01")).toBeNull();
   });
 });
 
