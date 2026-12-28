@@ -268,6 +268,24 @@ describe("Today", () => {
     expect(screen.getByTestId("full-day-streak")).toHaveTextContent(/^Finish all 7/);
   });
 
+  it("explains the calendar's marks in a key, only while one is on it", async () => {
+    const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" as const };
+    rememberOddDay("2026-11-02", run);
+    const before = render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    await screen.findByRole("button", { name: "November 2: 1 of 7 finished" });
+    expect(screen.queryByTestId("calendar-key")).toBeNull();
+    before.unmount();
+
+    rememberNorthDay("2026-11-02", { ...run, atlasRight: 1, atlasPlayed: 3 });
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    const key = await screen.findByRole("list", { name: "Key" });
+    expect(within(key).getByTestId("calendar-key-dot")).toHaveTextContent(
+      "a day you took from Atlas",
+    );
+    // No run of full days to win back, so no gold line to explain.
+    expect(within(key).queryByTestId("calendar-key-line")).toBeNull();
+  });
+
   it("says a day's count under the calendar on a tap, and puts it away on a second", async () => {
     const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" as const };
     // Atlas saw all three of Further North's photos, so that game can be called; Odd one out can't.

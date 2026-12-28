@@ -478,6 +478,9 @@ function FullDays({
   const total = tallies[0]?.of ?? TODAY_GAMES.length;
   const left = total - (tallies[0]?.done ?? 0);
   const cells = calendarWeeks(tallies).flat();
+  // The marks on the calendar's days, explained under it while one is there to read.
+  const keyDot = cells.some((t) => t && dayAtlasCall(t) === "you");
+  const keyLine = cells.some((t) => t && bestDays.has(t.day));
   // The day last tapped, said in words under the calendar; a second tap puts it away.
   const [picked, setPicked] = useState<string | null>(null);
   const pickedTally = tallies.find((t) => t.day === picked);
@@ -604,6 +607,26 @@ function FullDays({
             ),
           )}
         </ol>
+        {(keyDot || keyLine) && (
+          <ul
+            aria-label="Key"
+            className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-chalk-dim"
+            data-testid="calendar-key"
+          >
+            {keyDot && (
+              <li className="flex items-center gap-1.5" data-testid="calendar-key-dot">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-gold" />a day you took
+                from Atlas
+              </li>
+            )}
+            {keyLine && (
+              <li className="flex items-center gap-1.5" data-testid="calendar-key-line">
+                <span aria-hidden="true" className="h-0.5 w-4 rounded-full bg-gold" />
+                your best run of full days
+              </li>
+            )}
+          </ul>
+        )}
         {month && (
           <p className="mt-2 text-sm text-chalk-dim" data-testid="full-day-month">
             {month}

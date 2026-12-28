@@ -553,6 +553,11 @@ test("the best run of full days is marked under its days, inside a 320px phone",
     expect(line.x + line.width).toBeLessThanOrEqual(Math.min(box.x + box.width, 320));
   }
   await expect(page.getByTestId(`day-${before(1)}`)).not.toHaveAttribute("data-best");
+  // A key under the calendar says what the gold line means, and no dot is explained without one.
+  await expect(page.getByTestId("calendar-key-line")).toHaveText("your best run of full days");
+  await expect(page.getByTestId("calendar-key-dot")).toHaveCount(0);
+  const key = (await page.getByTestId("calendar-key").boundingBox())!;
+  expect(key.x + key.width).toBeLessThanOrEqual(320);
   await page.getByTestId(`day-${before(6)}`).click();
   await expect(page.getByTestId("full-day-picked")).toContainText(
     ": every game finished, in your best run",
@@ -565,6 +570,8 @@ test("a day taken from Atlas carries a dot inside its cell, on a 320px phone", a
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("./today");
   await expect(page.getByTestId("full-day-streak")).toContainText("Finish all");
+  // Nothing marked yet, so there is no key to read.
+  await expect(page.getByTestId("calendar-key")).toHaveCount(0);
   // Atlas saw all of that day's Further North and got fewer right: the day was taken from it.
   await page.evaluate((d) => {
     localStorage.setItem(
@@ -580,6 +587,7 @@ test("a day taken from Atlas carries a dot inside its cell, on a 320px phone", a
   expect(dot.x).toBeGreaterThanOrEqual(box.x);
   expect(dot.x + dot.width).toBeLessThanOrEqual(Math.min(box.x + box.width, 320));
   expect(dot.y).toBeGreaterThanOrEqual(box.y);
+  await expect(page.getByTestId("calendar-key-dot")).toHaveText("a day you took from Atlas");
   await cell.click();
   await expect(page.getByTestId("full-day-picked")).toContainText(", you took the day from Atlas");
   await expect(page.getByTestId("full-day-versus")).toHaveText("You beat Atlas at 1 of 1.");

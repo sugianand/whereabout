@@ -1896,9 +1896,9 @@ no accounts.
 - [x] Web: under the month's count, a line says how the month's days went against Atlas ("Against
   Atlas: you took 4 days, Atlas took 2, 1 level."), over the days that can be called
   (`monthAtlasWords`; unit and component tests)
-- [ ] Web: a key under the calendar explains its marks, shown only while one is on it ("● a day you
-  took from Atlas", "— your best run"), so a player can read the dot and the gold line without
-  tapping (component test; e2e at 320px)
+- [x] Web: a key under the calendar explains its marks, shown only while one is on it ("● a day you
+  took from Atlas", "— your best run of full days"), so a player can read the dot and the gold line
+  without tapping (component test; e2e at 320px)
 - [ ] Web: in a month's first week, a line says how last month ended over the days still kept
   ("November: 9 full days, 214 games finished."; `lastMonthWords`; unit and component tests)
 - [ ] Web: the month's line names its best day against Atlas, and a tap on it opens that day on the
