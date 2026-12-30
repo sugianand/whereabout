@@ -995,3 +995,48 @@ test("the month's fullest day is named, and a tap opens it, inside a 320px phone
   await expect(fullest).toHaveAttribute("aria-pressed", "true");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("the runs against Atlas sit under the month's lines, inside a 320px phone", async ({
+  page,
+}) => {
+  // A fixed mid-month day: three days taken from Atlas, one lost, then two taken again.
+  await page.clock.setFixedTime(new Date("2026-12-10T12:00:00Z"));
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("./today");
+  await expect(page.getByTestId("day-2026-12-10")).toBeVisible();
+  await page.evaluate(() => {
+    const won = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" };
+    const lost = { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" };
+    const days = { "2026-12-01": won, "2026-12-02": won, "2026-12-03": won, "2026-12-04": lost };
+    localStorage.setItem(
+      "whereabout:further-north-daily",
+      JSON.stringify({ ...days, "2026-12-08": won, "2026-12-09": won }),
+    );
+  });
+  await page.reload();
+  const run = page.getByTestId("full-day-atlas-run");
+  const best = page.getByTestId("full-day-atlas-best-run");
+  await expect(run).toHaveText("2 days in a row taken from Atlas. Take today to make it 3.");
+  await expect(best).toHaveText(
+    "Longest run this month: 3 days taken from Atlas, from December 1.",
+  );
+  // Every month and run line wraps inside the page, none cut off.
+  for (const id of ["full-day-month", "full-day-month-atlas", "full-day-atlas-run"]) {
+    const box = (await page.getByTestId(id).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+  }
+  const box = (await best.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  // The run's first day and the month's best day each take their own tap.
+  const first = page.getByTestId("full-day-atlas-best-run-day");
+  const firstBox = (await first.boundingBox())!;
+  expect(firstBox.x + firstBox.width).toBeLessThanOrEqual(320);
+  await first.click();
+  await expect(page.getByTestId("full-day-picked")).toHaveText(/^December 1: /);
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("full-day-month-best").click();
+  await expect(page.getByTestId("full-day-month-best")).toHaveAttribute("aria-pressed", "true");
+  await expect(first).toHaveAttribute("aria-pressed", "false");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

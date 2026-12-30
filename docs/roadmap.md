@@ -1940,7 +1940,7 @@ is something to keep or to break. Still the static site with no accounts.
   included (`todayShare`; unit test that no place names or photos leak)
 - [x] Web: the month's longest run of days taken from Atlas, when longer than the one now, is
   named with its first day, and a tap opens that day on the calendar (unit and component tests)
-- [ ] Web: the run lines fit a 320px phone beside the month's lines, with nothing cut off (e2e at
+- [x] Web: the run lines fit a 320px phone beside the month's lines, with nothing cut off (e2e at
   320px)
 
 ## Beyond
