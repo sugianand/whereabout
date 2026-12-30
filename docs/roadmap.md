@@ -1925,6 +1925,23 @@ no accounts.
 - [x] Web: the month's line names its fullest day ("Most games in a day: 7, on December 3."), and a
   tap opens that day on the calendar (unit and component tests; e2e at 320px)
 
+## Milestone 59 — Runs against Atlas
+
+The month reads as a contest; now the days in a row matter too, for you and for Atlas, so a run
+is something to keep or to break. Still the static site with no accounts.
+
+- [x] Web: a line under the month says how many days in a row you took from Atlas, once two
+  ("3 days in a row taken from Atlas."), asking for today while it isn't taken yet ("Take today
+  to make it 4."; `atlasDayRun`, `atlasRunWords`; unit and component tests)
+- [ ] Web: when Atlas took the last two days or more and today isn't yours yet, the line says so
+  instead ("Atlas has taken 2 days in a row. Take today back."; unit and component tests)
+- [ ] Web: today's share line carries a run of days taken from Atlas once it reaches two, today's
+  included (`todayShare`; unit test that no place names or photos leak)
+- [ ] Web: the month's longest run of days taken from Atlas, when longer than the one now, is
+  named with its first day, and a tap opens that day on the calendar (unit and component tests)
+- [ ] Web: the run lines fit a 320px phone beside the month's lines, with nothing cut off (e2e at
+  320px)
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

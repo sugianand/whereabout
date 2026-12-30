@@ -433,6 +433,20 @@ describe("Today", () => {
     expect(screen.getByTestId("full-day-month-lead")).toHaveTextContent("You lead by 1.");
   });
 
+  it("says how many days in a row were taken from Atlas, and asks for today", async () => {
+    const run = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" as const };
+    rememberNorthDay("2026-11-02", run);
+    const before = render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    await screen.findByTestId("full-day-month-atlas");
+    expect(screen.queryByTestId("full-day-atlas-run")).toBeNull();
+    before.unmount();
+    rememberNorthDay("2026-11-01", run);
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    expect(await screen.findByTestId("full-day-atlas-run")).toHaveTextContent(
+      "2 days in a row taken from Atlas. Take today to make it 3.",
+    );
+  });
+
   it("says on the month's last day what today decides against Atlas", async () => {
     const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" as const };
     rememberNorthDay("2026-11-28", { ...run, atlasRight: 1, atlasPlayed: 3 });

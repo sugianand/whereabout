@@ -63,6 +63,8 @@ import {
   lastMonthAtlasWords,
   lastMonthWords,
   monthAtlasLead,
+  atlasDayRun,
+  atlasRunWords,
   monthLastDayWords,
   monthAtlasWords,
   monthBestAtlasDay,
@@ -2167,5 +2169,58 @@ describe("Atlas's day", () => {
     );
     rememberWayDay(DAY_AFTER, { streak: 4, atlasRight: 2, atlasPlayed: 3, ended: "miss" });
     expect(todayShare(DAY_AFTER, games(), HREF)).not.toContain("🤖");
+  });
+});
+
+describe("atlasDayRun and atlasRunWords", () => {
+  const called = (day: string, ...calls: Versus["call"][]): DayTally => ({
+    day,
+    done: calls.length,
+    of: 5,
+    versus: Object.fromEntries(
+      calls.map((call, i) => [TODAY_GAMES[i].id, { you: 0, atlas: 0, unit: "", call }]),
+    ),
+  });
+
+  it("counts the days in a row taken from Atlas, today's once it is taken", () => {
+    const tallies = [
+      called("2026-12-04", "you", "you", "atlas"),
+      called("2026-12-03", "you"),
+      called("2026-12-02", "you"),
+      called("2026-12-01", "atlas"),
+      called("2026-11-30", "you"),
+    ];
+    expect(atlasDayRun(tallies)).toEqual({ days: 3, orMore: false, today: true });
+    expect(atlasRunWords(atlasDayRun(tallies))).toBe("3 days in a row taken from Atlas.");
+  });
+
+  it("keeps the run open while today isn't taken yet, and asks for today", () => {
+    for (const today of [called("2026-12-04"), called("2026-12-04", "level")]) {
+      const tallies = [today, called("2026-12-03", "you"), called("2026-12-02", "you")];
+      expect(atlasDayRun(tallies)).toEqual({ days: 2, orMore: false, today: false });
+      expect(atlasRunWords(atlasDayRun(tallies))).toBe(
+        "2 days in a row taken from Atlas. Take today to make it 3.",
+      );
+    }
+  });
+
+  it("says nothing under two days, or once a day between is lost or level", () => {
+    expect(atlasRunWords(atlasDayRun([called("2026-12-04", "you")]))).toBeNull();
+    expect(
+      atlasRunWords(
+        atlasDayRun([
+          called("2026-12-04", "you"),
+          called("2026-12-03", "level"),
+          called("2026-12-02", "you"),
+        ]),
+      ),
+    ).toBeNull();
+    expect(atlasRunWords(atlasDayRun([]))).toBeNull();
+  });
+
+  it("says a run reaching the oldest day kept may be longer", () => {
+    expect(atlasRunWords({ days: 30, orMore: true, today: false })).toBe(
+      "30+ days in a row taken from Atlas.",
+    );
   });
 });

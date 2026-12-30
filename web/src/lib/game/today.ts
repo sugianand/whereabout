@@ -1132,6 +1132,22 @@ export function dayAtlasCall(tally: DayTally): AtlasCall | null {
   return you > atlas ? "you" : you < atlas ? "atlas" : "level";
 }
 
+/** The run of days taken from Atlas (`dayAtlasCall`), counted as the run of full days is. */
+export function atlasDayRun(tallies: readonly DayTally[]): FullDayStreak {
+  return dayRun(tallies, (t) => dayAtlasCall(t) === "you");
+}
+
+/**
+ * A run of days taken from Atlas, once it reaches two: "3 days in a row taken from Atlas.", and
+ * while today isn't taken yet, "Take today to make it 4." after it. Null under two days.
+ */
+export function atlasRunWords(run: FullDayStreak): string | null {
+  if (run.days < 2) return null;
+  const words = `${run.days}${run.orMore ? "+" : ""} days in a row taken from Atlas.`;
+  if (run.today || run.orMore) return words;
+  return `${words} Take today to make it ${run.days + 1}.`;
+}
+
 /** "3 full days", "1 full day" or "30+ full days". */
 export function fullDaysWords({ days, orMore }: Pick<FullDayStreak, "days" | "orMore">): string {
   return `${days}${orMore ? "+" : ""} full ${days === 1 && !orMore ? "day" : "days"}`;
