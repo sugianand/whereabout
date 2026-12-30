@@ -447,6 +447,22 @@ describe("Today", () => {
     );
   });
 
+  it("names the month's longest run against Atlas, and a tap opens its first day", async () => {
+    const won = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" as const };
+    const lost = { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" as const };
+    rememberNorthDay("2026-11-01", won);
+    rememberNorthDay("2026-11-02", won);
+    rememberNorthDay("2026-11-03", lost);
+    render(<Today deckIds={IDS} now={at("2026-11-04T12:00:00Z")} />);
+    const first = await screen.findByTestId("full-day-atlas-best-run-day");
+    expect(screen.getByTestId("full-day-atlas-best-run")).toHaveTextContent(
+      "Longest run this month: 2 days taken from Atlas, from November 1.",
+    );
+    fireEvent.click(first);
+    expect(screen.getByTestId("full-day-picked")).toHaveTextContent(/^November 1: /);
+    expect(first).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("says when Atlas took the last days in a row, until today is taken back", async () => {
     const lost = { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" as const };
     rememberNorthDay("2026-11-01", lost);

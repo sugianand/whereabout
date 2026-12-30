@@ -1149,6 +1149,34 @@ export function atlasRunWords(run: FullDayStreak): string | null {
 }
 
 /**
+ * The month's longest run of days taken from Atlas (`dayAtlasCall`), over the days kept from the
+ * first of `today`'s month (UTC) up to today: its first day and its length, the latest run winning
+ * a tie. Null under two days, and unless it is longer than the run now (`atlasDayRun`), which
+ * already has its own line.
+ */
+export function monthBestAtlasRun(
+  tallies: readonly DayTally[],
+  today: string,
+): { first: string; days: number } | null {
+  const month = today.slice(0, 7);
+  const days = tallies.filter((t) => t.day.slice(0, 7) === month && t.day <= today).reverse();
+  let best: { first: string; days: number } | null = null;
+  let first = "";
+  let run = 0;
+  for (const t of days) {
+    if (dayAtlasCall(t) === "you") {
+      if (run === 0) first = t.day;
+      run++;
+      if (!best || run >= best.days) best = { first, days: run };
+    } else {
+      run = 0;
+    }
+  }
+  if (!best || best.days < 2 || best.days <= atlasDayRun(tallies).days) return null;
+  return best;
+}
+
+/**
  * Atlas's own run of days taken from you, once it reaches two and while today isn't yours: "Atlas
  * has taken 2 days in a row. Take today back." Null otherwise, so a run of yours or today taken
  * back says nothing of it.

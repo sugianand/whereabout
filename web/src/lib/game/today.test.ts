@@ -64,6 +64,7 @@ import {
   lastMonthWords,
   monthAtlasLead,
   atlasDayRun,
+  monthBestAtlasRun,
   atlasRunWords,
   atlasRunAgainstWords,
   monthLastDayWords,
@@ -2198,6 +2199,43 @@ describe("Atlas's day", () => {
     );
     rememberWayDay(DAY_AFTER, { streak: 4, atlasRight: 2, atlasPlayed: 3, ended: "miss" });
     expect(todayShare(DAY_AFTER, games(), HREF)).not.toContain("🤖");
+  });
+});
+
+describe("monthBestAtlasRun", () => {
+  const called = (day: string, call: Versus["call"]): DayTally => ({
+    day,
+    done: 1,
+    of: 5,
+    versus: { [TODAY_GAMES[0].id]: { you: 0, atlas: 0, unit: "", call } },
+  });
+  const days = (...calls: Versus["call"][]) =>
+    calls.map((call, i) => called(`2026-12-${String(calls.length - i).padStart(2, "0")}`, call));
+
+  it("names the month's longest run with its first day, when longer than the run now", () => {
+    // Newest first: December 6 back to December 1.
+    const tallies = days("you", "atlas", "you", "you", "you", "atlas");
+    expect(monthBestAtlasRun(tallies, "2026-12-06")).toEqual({ first: "2026-12-02", days: 3 });
+  });
+
+  it("says nothing while the run now is as long, or the best is a single day", () => {
+    expect(monthBestAtlasRun(days("you", "you", "atlas", "you", "you"), "2026-12-05")).toBeNull();
+    expect(monthBestAtlasRun(days("atlas", "you", "atlas", "you"), "2026-12-04")).toBeNull();
+    expect(monthBestAtlasRun([], "2026-12-04")).toBeNull();
+  });
+
+  it("gives a tie to the latest run, and counts this month's days only", () => {
+    const tallies = days("atlas", "atlas", "you", "you", "level", "you", "you");
+    expect(monthBestAtlasRun(tallies, "2026-12-07")).toEqual({ first: "2026-12-04", days: 2 });
+    // The run of December 1–2 began in November, but only its days this month count.
+    const across = [
+      called("2026-12-04", "atlas"),
+      called("2026-12-03", "atlas"),
+      called("2026-12-02", "you"),
+      called("2026-12-01", "you"),
+      called("2026-11-30", "you"),
+    ];
+    expect(monthBestAtlasRun(across, "2026-12-04")).toEqual({ first: "2026-12-01", days: 2 });
   });
 });
 

@@ -43,6 +43,7 @@ import {
   monthLastDayWords,
   monthAtlasWords,
   monthBestAtlasDay,
+  monthBestAtlasRun,
   monthFullestDay,
   monthWords,
   dayTallies,
@@ -491,6 +492,8 @@ function FullDays({
   // A run of days taken from Atlas, so a player on one has a reason to keep it going; or Atlas's
   // own run, so a player on the wrong end of one has a reason to break it.
   const atlasRun = atlasRunWords(atlasDayRun(tallies)) ?? atlasRunAgainstWords(tallies);
+  // The month's longest run when the one now falls short of it, so there is a mark to beat.
+  const bestRun = monthBestAtlasRun(tallies, today);
   // On the month's last day, what today decides: the contest's final stakes.
   const lastDay = monthLastDayWords(tallies, today);
   // Its best day against Atlas, a tap away from being opened on the calendar.
@@ -708,6 +711,21 @@ function FullDays({
         {atlasRun && (
           <p className="mt-1 text-sm text-gold" data-testid="full-day-atlas-run">
             {atlasRun}
+          </p>
+        )}
+        {bestRun && (
+          <p className="mt-1 text-sm text-chalk-dim" data-testid="full-day-atlas-best-run">
+            {`Longest run this month: ${bestRun.days} days taken from Atlas, from `}
+            <button
+              type="button"
+              data-testid="full-day-atlas-best-run-day"
+              aria-pressed={picked === bestRun.first}
+              onClick={() => setPicked(bestRun.first)}
+              className="-my-3 inline-block py-3 font-semibold text-chalk underline decoration-chalk/40 underline-offset-2 hover:decoration-chalk"
+            >
+              {dayWords(bestRun.first)}
+            </button>
+            .
           </p>
         )}
         {lastDay && (
