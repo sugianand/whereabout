@@ -898,6 +898,7 @@ export default function Today({
           href,
           fullDayStreak(view.tallies),
           monthAtlasLead(view.tallies, view.day),
+          atlasDayRun(view.tallies),
         )
       }
     />

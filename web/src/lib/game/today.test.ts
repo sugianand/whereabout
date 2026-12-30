@@ -2061,6 +2061,34 @@ describe("todayShare", () => {
     );
   });
 
+  it("carries a run of days taken from Atlas once today makes it two or more", () => {
+    rememberFarDay(DAY, { results: [1, 2, 3, 4, 5].map(() => pair(700)) });
+    const games = todayGames(DAY, IDS, NOW);
+    const share = (run: { days: number; orMore: boolean; today: boolean }) =>
+      todayShare(DAY, games, HREF, undefined, "You lead by 2.", run);
+    expect(share({ days: 3, orMore: false, today: true })).toContain(
+      "🗓️ November against Atlas: you lead by 2.\n⚔️ 3 days in a row taken from Atlas\n",
+    );
+    expect(share({ days: 30, orMore: true, today: true })).toContain(
+      "⚔️ 30+ days in a row taken from Atlas\n",
+    );
+    // A run waiting on today, or a single day, is not shared.
+    expect(share({ days: 3, orMore: false, today: false })).not.toContain("⚔️");
+    expect(share({ days: 1, orMore: false, today: true })).not.toContain("⚔️");
+    // Still counts only: the whole message is scores and counts, with no place or photo in it.
+    expect(share({ days: 2, orMore: false, today: true })).toBe(
+      [
+        "Whereabout · Today · 2026-11-03",
+        "1 of 7 daily games",
+        "📏 How far apart?: 3,500 of 5,000",
+        "🤖 You took the day from Atlas, 1–0",
+        "🗓️ November against Atlas: you lead by 2.",
+        "⚔️ 2 days in a row taken from Atlas",
+        "https://example.test/whereabout/today/",
+      ].join("\n"),
+    );
+  });
+
   it("gathers finished games only, with the page's clean address", () => {
     rememberNorthDay(DAY, { streak: 6, atlasRight: 3, atlasPlayed: 4, ended: "miss" });
     rememberFarDay(DAY, { results: [1, 2, 3, 4, 5].map(() => pair(700)) });

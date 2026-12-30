@@ -1362,7 +1362,8 @@ export function calendarWeeks(tallies: readonly DayTally[]): (DayTally | null)[]
 /**
  * The share line: the day, how many games are finished, one line per finished game, who took
  * the day between you and Atlas once a game can be called, who leads the month against Atlas once
- * a day of it can be called (`monthLead`, from `monthAtlasLead`), a run of full days once there
+ * a day of it can be called (`monthLead`, from `monthAtlasLead`), a run of days taken from Atlas
+ * once today makes it two or more (`atlasRun`, from `atlasDayRun`), a run of full days once there
  * is one to tell, and the address of this page. Scores and counts only, so it can never name a
  * place or a photo.
  */
@@ -1372,6 +1373,7 @@ export function todayShare(
   href: string,
   streak?: FullDayStreak,
   monthLead?: string | null,
+  atlasRun?: FullDayStreak,
 ): string {
   const done = games.filter((g) => g.status === "done");
   const rival = atlasDayWords(atlasDay(games));
@@ -1384,12 +1386,18 @@ export function todayShare(
     ? monthLead
     : monthLead && `${monthLead[0].toLowerCase()}${monthLead.slice(1)}`;
   const month = lead ? `🗓️ ${monthName} against Atlas: ${lead}` : null;
+  // Only a run today belongs to: one waiting on today is a dare for the page, not a share.
+  const run =
+    atlasRun?.today && atlasRun.days > 1
+      ? `⚔️ ${atlasRun.days}${atlasRun.orMore ? "+" : ""} days in a row taken from Atlas`
+      : null;
   return [
     `Whereabout · Today · ${day}`,
     `${done.length} of ${games.length} daily games`,
     ...done.map((g) => `${g.icon} ${g.name}: ${g.line}`),
     ...(rival ? [`🤖 ${rival}`] : []),
     ...(month ? [month] : []),
+    ...(run ? [run] : []),
     ...(streak?.today && streak.days > 1 ? [`🔥 ${fullDaysWords(streak)} in a row`] : []),
     dailyRunUrl(href),
   ].join("\n");
