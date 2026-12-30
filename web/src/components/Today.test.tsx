@@ -407,6 +407,19 @@ describe("Today", () => {
     expect(screen.getByTestId("full-day-month-lead")).toHaveTextContent("You lead by 1.");
   });
 
+  it("says on the month's last day what today decides against Atlas", async () => {
+    const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" as const };
+    rememberNorthDay("2026-11-28", { ...run, atlasRight: 1, atlasPlayed: 3 });
+    const before = render(<Today deckIds={IDS} now={at("2026-11-29T12:00:00Z")} />);
+    await screen.findByTestId("full-day-month-atlas");
+    expect(screen.queryByTestId("full-day-month-last-day")).toBeNull();
+    before.unmount();
+    render(<Today deckIds={IDS} now={at("2026-11-30T12:00:00Z")} />);
+    expect(await screen.findByTestId("full-day-month-last-day")).toHaveTextContent(
+      "Last day of November: keep Atlas from taking it and the month is yours.",
+    );
+  });
+
   it("names the month's best day against Atlas, and a tap on it opens that day", async () => {
     const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" as const };
     rememberNorthDay("2026-11-02", { ...run, atlasRight: 1, atlasPlayed: 3 });

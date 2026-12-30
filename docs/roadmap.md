@@ -1917,8 +1917,9 @@ no accounts.
 - [x] Web: in a month's first week, last month's line says how its days went against Atlas too
   ("November: 9 full days, 214 games finished. You took 6 days from Atlas, Atlas took 3.";
   `lastMonthAtlasWords`; unit and component tests)
-- [ ] Web: on a month's last day, a line says what today decides ("Last day of December: take it
-  and the month is yours.", or that Atlas has the month whatever happens; unit and component tests)
+- [x] Web: on a month's last day, a line says what today decides ("Last day of December: take it
+  and the month is yours.", or that Atlas has the month whatever happens; `monthLastDayWords`;
+  unit and component tests)
 - [ ] Web: today's share line carries who leads the month against Atlas, once a day can be called
   (`todayShare`; unit test that no place names or photos leak)
 - [ ] Web: the month's line names its fullest day ("Most games in a day: 7, on December 3."), and a

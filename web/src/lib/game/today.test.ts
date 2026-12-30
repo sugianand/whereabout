@@ -63,6 +63,7 @@ import {
   lastMonthAtlasWords,
   lastMonthWords,
   monthAtlasLead,
+  monthLastDayWords,
   monthAtlasWords,
   monthBestAtlasDay,
   monthWords,
@@ -1692,6 +1693,64 @@ describe("monthAtlasLead", () => {
     expect(monthAtlasLead([{ day: "2026-12-01", done: 3, of: 5 }], "2026-12-01")).toBeNull();
     expect(monthAtlasLead([called("2026-11-30", "you")], "2026-12-01")).toBeNull();
     expect(monthAtlasLead([], "2026-12-01")).toBeNull();
+  });
+});
+
+describe("monthLastDayWords", () => {
+  const called = (day: string, ...calls: Versus["call"][]): DayTally => ({
+    day,
+    done: calls.length,
+    of: 5,
+    versus: Object.fromEntries(
+      calls.map((call, i) => [TODAY_GAMES[i].id, { you: 0, atlas: 0, unit: "", call }]),
+    ),
+  });
+  const last = "2026-12-31";
+
+  it("says what the month's last day decides, from the days before it", () => {
+    const level = [called("2026-12-02", "atlas"), called("2026-12-01", "you")];
+    expect(monthLastDayWords(level, last)).toBe(
+      "Last day of December: take it and the month is yours.",
+    );
+    expect(monthLastDayWords([called("2026-12-05", "you")], last)).toBe(
+      "Last day of December: keep Atlas from taking it and the month is yours.",
+    );
+    expect(monthLastDayWords([called("2026-12-05", "atlas")], last)).toBe(
+      "Last day of December: take it and the month ends level.",
+    );
+    expect(
+      monthLastDayWords([called("2026-12-05", "you"), called("2026-12-04", "you")], last),
+    ).toBe("Last day of December: the month is yours whatever today brings.");
+    expect(
+      monthLastDayWords([called("2026-12-05", "atlas"), called("2026-12-04", "atlas")], last),
+    ).toBe(
+      "Last day of December: Atlas has the month whatever happens, but today is still yours to take.",
+    );
+  });
+
+  it("leaves today's own result out, since today is what it decides", () => {
+    const tallies = [called(last, "atlas", "atlas"), called("2026-12-05", "you")];
+    expect(monthLastDayWords(tallies, last)).toBe(
+      "Last day of December: keep Atlas from taking it and the month is yours.",
+    );
+  });
+
+  it("knows each month's last day, February in a leap year too", () => {
+    expect(monthLastDayWords([called("2026-11-05", "you")], "2026-11-30")).toMatch(
+      /^Last day of November: /,
+    );
+    expect(monthLastDayWords([called("2028-02-05", "you")], "2028-02-29")).toMatch(
+      /^Last day of February: /,
+    );
+    expect(monthLastDayWords([called("2028-02-05", "you")], "2028-02-28")).toBeNull();
+  });
+
+  it("is null on other days, and until an earlier day this month can be called", () => {
+    expect(monthLastDayWords([called("2026-12-05", "you")], "2026-12-30")).toBeNull();
+    expect(monthLastDayWords([{ day: "2026-12-05", done: 3, of: 5 }], last)).toBeNull();
+    expect(monthLastDayWords([called("2026-11-30", "you")], last)).toBeNull();
+    expect(monthLastDayWords([called(last, "you")], last)).toBeNull();
+    expect(monthLastDayWords([], last)).toBeNull();
   });
 });
 

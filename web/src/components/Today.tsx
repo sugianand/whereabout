@@ -37,6 +37,7 @@ import {
   lastMonthAtlasWords,
   lastMonthWords,
   monthAtlasLead,
+  monthLastDayWords,
   monthAtlasWords,
   monthBestAtlasDay,
   monthWords,
@@ -481,6 +482,8 @@ function FullDays({
   const monthAtlas = monthAtlasWords(tallies, today);
   // Who leads the month, so a player behind has a reason to come back tomorrow.
   const monthLead = monthAtlasLead(tallies, today);
+  // On the month's last day, what today decides: the contest's final stakes.
+  const lastDay = monthLastDayWords(tallies, today);
   // Its best day against Atlas, a tap away from being opened on the calendar.
   const monthBest = monthBestAtlasDay(tallies, today);
   // In a new month's first week, how the last one ended, so its days aren't lost from sight.
@@ -676,6 +679,11 @@ function FullDays({
                 .
               </>
             )}
+          </p>
+        )}
+        {lastDay && (
+          <p className="mt-1 text-sm font-semibold text-gold" data-testid="full-day-month-last-day">
+            {lastDay}
           </p>
         )}
         {lastMonth && (

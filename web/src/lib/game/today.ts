@@ -1239,6 +1239,39 @@ export function monthAtlasLead(tallies: readonly DayTally[], today: string): str
 }
 
 /**
+ * What the month's last day decides against Atlas, on that day (UTC), from the days before it
+ * that can be called: "Last day of December: take it and the month is yours." when level, "keep
+ * Atlas from taking it and the month is yours." one ahead, "take it and the month ends level."
+ * one behind, and that the month is already settled either way when two or more apart. Null on
+ * other days, and when no earlier day this month can be called.
+ */
+export function monthLastDayWords(tallies: readonly DayTally[], today: string): string | null {
+  const next = new Date(`${today}T12:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  if (next.toISOString().slice(0, 7) === today.slice(0, 7)) return null;
+  const before = new Date(`${today}T12:00:00Z`);
+  before.setUTCDate(before.getUTCDate() - 1);
+  const count = monthAtlasCount(tallies, today.slice(0, 7), before.toISOString().slice(0, 10));
+  if (!count) return null;
+  const name = new Date(`${today}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "long",
+    timeZone: "UTC",
+  });
+  const by = count.you - count.atlas;
+  const decides =
+    by >= 2
+      ? "the month is yours whatever today brings."
+      : by === 1
+        ? "keep Atlas from taking it and the month is yours."
+        : by === 0
+          ? "take it and the month is yours."
+          : by === -1
+            ? "take it and the month ends level."
+            : "Atlas has the month whatever happens, but today is still yours to take.";
+  return `Last day of ${name}: ${decides}`;
+}
+
+/**
  * The month's best day against Atlas, over the days kept from the first of `today`'s month (UTC)
  * up to today that you took (`dayAtlasCall`): the widest margin of games won over Atlas's, then the
  * most games won, then the latest. Null until you take a day this month.
