@@ -1178,26 +1178,47 @@ export function lastMonthWords(tallies: readonly DayTally[], today: string): str
 }
 
 /**
+ * How last month's days went against Atlas, beside `lastMonthWords` in the first week of
+ * `today`'s month (UTC): "You took 6 days from Atlas, Atlas took 3." Null after the first week,
+ * and when none of last month's days kept can be called.
+ */
+export function lastMonthAtlasWords(tallies: readonly DayTally[], today: string): string | null {
+  if (Number(today.slice(8, 10)) > LAST_MONTH_DAYS) return null;
+  const first = new Date(`${today.slice(0, 7)}-01T12:00:00Z`);
+  first.setUTCMonth(first.getUTCMonth() - 1);
+  const count = monthAtlasCount(tallies, first.toISOString().slice(0, 7), today);
+  if (!count) return null;
+  const tied = count.level > 0 ? `, ${count.level} level` : "";
+  return `You took ${daysWord(count.you)} from Atlas, Atlas took ${count.atlas}${tied}.`;
+}
+
+/**
  * The month so far against Atlas, over the days kept from the first of `today`'s month (UTC) up to
  * today that can be called (`dayAtlasCall`): "Against Atlas: you took 4 days, Atlas took 2, 1
  * level." Null until a day this month can be called.
  */
 export function monthAtlasWords(tallies: readonly DayTally[], today: string): string | null {
-  const count = monthAtlasCount(tallies, today);
+  const count = monthAtlasCount(tallies, today.slice(0, 7), today);
   if (!count) return null;
-  const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
   const tied = count.level > 0 ? `, ${count.level} level` : "";
-  return `Against Atlas: you took ${days(count.you)}, Atlas took ${count.atlas}${tied}.`;
+  return `Against Atlas: you took ${daysWord(count.you)}, Atlas took ${count.atlas}${tied}.`;
 }
 
-/** This month's called days up to today, by who took them; null until one can be called. */
+function daysWord(n: number): string {
+  return `${n} ${n === 1 ? "day" : "days"}`;
+}
+
+/**
+ * The called days kept in `month` ("2026-12") up to `upTo`, by who took them; null until one can
+ * be called.
+ */
 function monthAtlasCount(
   tallies: readonly DayTally[],
-  today: string,
+  month: string,
+  upTo: string,
 ): Record<AtlasCall, number> | null {
-  const month = today.slice(0, 7);
   const calls = tallies
-    .filter((t) => t.day.slice(0, 7) === month && t.day <= today)
+    .filter((t) => t.day.slice(0, 7) === month && t.day <= upTo)
     .map(dayAtlasCall)
     .filter((c): c is AtlasCall => c !== null);
   if (calls.length === 0) return null;
@@ -1210,7 +1231,7 @@ function monthAtlasCount(
  * leads by 1." or "Level so far." Null until a day this month can be called.
  */
 export function monthAtlasLead(tallies: readonly DayTally[], today: string): string | null {
-  const count = monthAtlasCount(tallies, today);
+  const count = monthAtlasCount(tallies, today.slice(0, 7), today);
   if (!count) return null;
   const by = count.you - count.atlas;
   if (by === 0) return "Level so far.";

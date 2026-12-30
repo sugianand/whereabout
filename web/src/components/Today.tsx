@@ -34,6 +34,7 @@ import {
   dayAtlasCall,
   dayPlayedWords,
   dayVersusWords,
+  lastMonthAtlasWords,
   lastMonthWords,
   monthAtlasLead,
   monthAtlasWords,
@@ -484,6 +485,8 @@ function FullDays({
   const monthBest = monthBestAtlasDay(tallies, today);
   // In a new month's first week, how the last one ended, so its days aren't lost from sight.
   const lastMonth = lastMonthWords(tallies, today);
+  // And how it went against Atlas, so last month's contest has a result.
+  const lastMonthAtlas = lastMonth ? lastMonthAtlasWords(tallies, today) : null;
   const total = tallies[0]?.of ?? TODAY_GAMES.length;
   const left = total - (tallies[0]?.done ?? 0);
   const cells = calendarWeeks(tallies).flat();
@@ -678,6 +681,9 @@ function FullDays({
         {lastMonth && (
           <p className="mt-1 text-sm text-chalk-dim" data-testid="full-day-last-month">
             {lastMonth}
+            {lastMonthAtlas && (
+              <span data-testid="full-day-last-month-atlas">{` ${lastMonthAtlas}`}</span>
+            )}
           </p>
         )}
         <div ref={said}>

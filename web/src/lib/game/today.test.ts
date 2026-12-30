@@ -60,6 +60,7 @@ import {
   dayPlayedWords,
   dayAtlasCall,
   dayVersusWords,
+  lastMonthAtlasWords,
   lastMonthWords,
   monthAtlasLead,
   monthAtlasWords,
@@ -1611,6 +1612,48 @@ describe("lastMonthWords", () => {
       lastMonthWords([tally("2026-11-30", 0), tally("2026-12-01", 5)], "2026-12-01"),
     ).toBeNull();
     expect(lastMonthWords([], "2026-12-01")).toBeNull();
+  });
+});
+
+describe("lastMonthAtlasWords", () => {
+  const called = (day: string, ...calls: Versus["call"][]): DayTally => ({
+    day,
+    done: calls.length,
+    of: 5,
+    versus: Object.fromEntries(
+      calls.map((call, i) => [TODAY_GAMES[i].id, { you: 0, atlas: 0, unit: "", call }]),
+    ),
+  });
+
+  it("says how last month's days went against Atlas, in this month's first week", () => {
+    const tallies = [
+      // This month's days don't count.
+      called("2026-12-01", "atlas"),
+      called("2026-11-30", "you", "you", "atlas"),
+      called("2026-11-29", "atlas"),
+      called("2026-11-28", "you"),
+      called("2026-11-27", "level"),
+      // A day with nothing that can be called counts for neither side.
+      { day: "2026-11-26", done: 2, of: 5 },
+      // Nor does the month before.
+      called("2026-10-31", "atlas"),
+    ];
+    expect(lastMonthAtlasWords(tallies, "2026-12-01")).toBe(
+      "You took 2 days from Atlas, Atlas took 1, 1 level.",
+    );
+    expect(lastMonthAtlasWords(tallies, "2026-12-07")).toBe(
+      "You took 2 days from Atlas, Atlas took 1, 1 level.",
+    );
+    expect(lastMonthAtlasWords([called("2026-12-31", "you")], "2027-01-02")).toBe(
+      "You took 1 day from Atlas, Atlas took 0.",
+    );
+  });
+
+  it("is null after the first week, and when no day last month can be called", () => {
+    expect(lastMonthAtlasWords([called("2026-11-30", "you")], "2026-12-08")).toBeNull();
+    expect(lastMonthAtlasWords([{ day: "2026-11-30", done: 5, of: 5 }], "2026-12-02")).toBeNull();
+    expect(lastMonthAtlasWords([called("2026-12-01", "you")], "2026-12-01")).toBeNull();
+    expect(lastMonthAtlasWords([], "2026-12-01")).toBeNull();
   });
 });
 
