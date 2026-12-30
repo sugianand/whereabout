@@ -492,6 +492,12 @@ function FullDays({
   const pickedTally = tallies.find((t) => t.day === picked);
   const pickedPlayed = pickedTally ? dayPlayedWords(pickedTally, pickedTally.day === today) : null;
   const pickedVersus = pickedTally ? dayVersusWords(pickedTally) : null;
+  // A past day both full and taken from Atlas went as well as a day can: said in gold.
+  const pickedBest =
+    pickedTally &&
+    pickedTally.day !== today &&
+    pickedTally.done >= pickedTally.of &&
+    dayAtlasCall(pickedTally) === "you";
   // Today, still under way: the first game left leads on into the day.
   const nextGame = pickedTally && pickedTally.day === today ? dayNextGame(pickedTally) : null;
   // A past day whose Daily Five was missed on the day: played since from the archive, it says the
@@ -672,6 +678,11 @@ function FullDays({
             {pickedTally
               ? dayCellWords(pickedTally, pickedTally.day === today, bestDays.has(pickedTally.day))
               : ""}
+            {pickedBest && (
+              <span className="block font-semibold text-gold" data-testid="full-day-crowned">
+                A full day, and taken from Atlas.
+              </span>
+            )}
             {pickedPlayed && (
               <span className="block text-chalk-dim" data-testid="full-day-played">
                 {pickedPlayed}

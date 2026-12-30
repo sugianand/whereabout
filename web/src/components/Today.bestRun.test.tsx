@@ -5,6 +5,9 @@ import { ARCHIVE_DAYS, daysBefore } from "@/lib/game/dailyArchive";
 
 // Each day's count set by hand, newest first, without finishing every game in its own storage.
 let done: number[] = [];
+// And who each day's called games went to, by the same index; none unless a test sets them.
+let calls: Record<number, ("you" | "atlas" | "level")[]> = {};
+const GAME_IDS = ["further-north", "odd-one-out", "which-way", "how-far"] as const;
 vi.mock("@/lib/game/today", async (actual) => {
   const today = await actual<typeof import("@/lib/game/today")>();
   return {
@@ -15,7 +18,9 @@ vi.mock("@/lib/game/today", async (actual) => {
         done: done[i] ?? 0,
         of: 7,
         finished: [],
-        versus: {},
+        versus: Object.fromEntries(
+          (calls[i] ?? []).map((call, g) => [GAME_IDS[g], { you: 0, atlas: 0, unit: "", call }]),
+        ),
       })),
   };
 });
@@ -24,7 +29,10 @@ import Today from "./Today";
 
 const at = () => new Date("2026-11-03T12:00:00Z");
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  calls = {};
+});
 
 describe("Today's full days", () => {
   it("names the best run kept while the run now is shorter", async () => {
@@ -58,6 +66,22 @@ describe("Today's full days", () => {
     expect(screen.getByTestId("full-day-picked")).toHaveTextContent(
       /^November 2: every game finished$/,
     );
+  });
+
+  it("says in gold that a past day both full and taken from Atlas went as well as a day can", async () => {
+    done = [7, 7, 7, 3];
+    calls = { 0: ["you", "you"], 1: ["you", "atlas", "you"], 2: ["atlas"], 3: ["you"] };
+    render(<Today deckIds={["a"]} now={at} />);
+    await screen.findByTestId("full-day-streak");
+    fireEvent.click(screen.getByTestId("day-2026-11-02"));
+    expect(screen.getByTestId("full-day-crowned")).toHaveTextContent(
+      "A full day, and taken from Atlas.",
+    );
+    // Full but lost to Atlas, taken but not full, or today while it lasts: no gold line.
+    for (const day of ["2026-11-01", "2026-10-31", "2026-11-03"]) {
+      fireEvent.click(screen.getByTestId(`day-${day}`));
+      expect(screen.queryByTestId("full-day-crowned")).toBeNull();
+    }
   });
 
   it("puts a tapped day's words away on Escape, or a tap outside the calendar", async () => {

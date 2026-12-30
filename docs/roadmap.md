@@ -1903,7 +1903,7 @@ no accounts.
   ("November: 9 full days, 214 games finished."; `lastMonthWords`; unit and component tests)
 - [x] Web: the month's line names its best day against Atlas, and a tap on it opens that day on the
   calendar (`monthBestAtlasDay`; unit and component tests)
-- [ ] Web: a tapped past day that was full and taken from Atlas says it in one gold line ("A full day,
+- [x] Web: a tapped past day that was full and taken from Atlas says it in one gold line ("A full day,
   and taken from Atlas."), the best a day can go (component test)
 
 ## Beyond
