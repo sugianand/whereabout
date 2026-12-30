@@ -1148,6 +1148,18 @@ export function atlasRunWords(run: FullDayStreak): string | null {
   return `${words} Take today to make it ${run.days + 1}.`;
 }
 
+/**
+ * Atlas's own run of days taken from you, once it reaches two and while today isn't yours: "Atlas
+ * has taken 2 days in a row. Take today back." Null otherwise, so a run of yours or today taken
+ * back says nothing of it.
+ */
+export function atlasRunAgainstWords(tallies: readonly DayTally[]): string | null {
+  if (tallies.length > 0 && dayAtlasCall(tallies[0]) === "you") return null;
+  const run = dayRun(tallies, (t) => dayAtlasCall(t) === "atlas");
+  if (run.days < 2) return null;
+  return `Atlas has taken ${run.days}${run.orMore ? "+" : ""} days in a row. Take today back.`;
+}
+
 /** "3 full days", "1 full day" or "30+ full days". */
 export function fullDaysWords({ days, orMore }: Pick<FullDayStreak, "days" | "orMore">): string {
   return `${days}${orMore ? "+" : ""} full ${days === 1 && !orMore ? "day" : "days"}`;

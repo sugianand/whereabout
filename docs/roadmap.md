@@ -1933,8 +1933,9 @@ is something to keep or to break. Still the static site with no accounts.
 - [x] Web: a line under the month says how many days in a row you took from Atlas, once two
   ("3 days in a row taken from Atlas."), asking for today while it isn't taken yet ("Take today
   to make it 4."; `atlasDayRun`, `atlasRunWords`; unit and component tests)
-- [ ] Web: when Atlas took the last two days or more and today isn't yours yet, the line says so
-  instead ("Atlas has taken 2 days in a row. Take today back."; unit and component tests)
+- [x] Web: when Atlas took the last two days or more and today isn't yours yet, the line says so
+  instead ("Atlas has taken 2 days in a row. Take today back."; `atlasRunAgainstWords`; unit and
+  component tests)
 - [ ] Web: today's share line carries a run of days taken from Atlas once it reaches two, today's
   included (`todayShare`; unit test that no place names or photos leak)
 - [ ] Web: the month's longest run of days taken from Atlas, when longer than the one now, is

@@ -39,6 +39,7 @@ import {
   monthAtlasLead,
   atlasDayRun,
   atlasRunWords,
+  atlasRunAgainstWords,
   monthLastDayWords,
   monthAtlasWords,
   monthBestAtlasDay,
@@ -487,8 +488,9 @@ function FullDays({
   const monthAtlas = monthAtlasWords(tallies, today);
   // Who leads the month, so a player behind has a reason to come back tomorrow.
   const monthLead = monthAtlasLead(tallies, today);
-  // A run of days taken from Atlas, so a player on one has a reason to keep it going.
-  const atlasRun = atlasRunWords(atlasDayRun(tallies));
+  // A run of days taken from Atlas, so a player on one has a reason to keep it going; or Atlas's
+  // own run, so a player on the wrong end of one has a reason to break it.
+  const atlasRun = atlasRunWords(atlasDayRun(tallies)) ?? atlasRunAgainstWords(tallies);
   // On the month's last day, what today decides: the contest's final stakes.
   const lastDay = monthLastDayWords(tallies, today);
   // Its best day against Atlas, a tap away from being opened on the calendar.

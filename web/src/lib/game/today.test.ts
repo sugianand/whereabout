@@ -65,6 +65,7 @@ import {
   monthAtlasLead,
   atlasDayRun,
   atlasRunWords,
+  atlasRunAgainstWords,
   monthLastDayWords,
   monthAtlasWords,
   monthBestAtlasDay,
@@ -2222,5 +2223,39 @@ describe("atlasDayRun and atlasRunWords", () => {
     expect(atlasRunWords({ days: 30, orMore: true, today: false })).toBe(
       "30+ days in a row taken from Atlas.",
     );
+  });
+});
+
+describe("atlasRunAgainstWords", () => {
+  const called = (day: string, ...calls: Versus["call"][]): DayTally => ({
+    day,
+    done: calls.length,
+    of: 5,
+    versus: Object.fromEntries(
+      calls.map((call, i) => [TODAY_GAMES[i].id, { you: 0, atlas: 0, unit: "", call }]),
+    ),
+  });
+
+  it("says when Atlas took the last days in a row, today's included while it holds it", () => {
+    const back = [called("2026-12-03", "atlas"), called("2026-12-02", "atlas", "you", "atlas")];
+    const words = "Atlas has taken 2 days in a row. Take today back.";
+    expect(atlasRunAgainstWords([called("2026-12-04"), ...back])).toBe(words);
+    expect(atlasRunAgainstWords([called("2026-12-04", "level"), ...back])).toBe(words);
+    expect(atlasRunAgainstWords([called("2026-12-04", "atlas"), ...back])).toBe(
+      "Atlas has taken 3 days in a row. Take today back.",
+    );
+  });
+
+  it("says nothing once today is yours, or under two days", () => {
+    const back = [called("2026-12-03", "atlas"), called("2026-12-02", "atlas")];
+    expect(atlasRunAgainstWords([called("2026-12-04", "you"), ...back])).toBeNull();
+    expect(
+      atlasRunAgainstWords([
+        called("2026-12-04"),
+        called("2026-12-03", "atlas"),
+        called("2026-12-02", "level"),
+      ]),
+    ).toBeNull();
+    expect(atlasRunAgainstWords([])).toBeNull();
   });
 });

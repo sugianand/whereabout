@@ -447,6 +447,21 @@ describe("Today", () => {
     );
   });
 
+  it("says when Atlas took the last days in a row, until today is taken back", async () => {
+    const lost = { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" as const };
+    rememberNorthDay("2026-11-01", lost);
+    rememberNorthDay("2026-11-02", lost);
+    const before = render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    expect(await screen.findByTestId("full-day-atlas-run")).toHaveTextContent(
+      "Atlas has taken 2 days in a row. Take today back.",
+    );
+    before.unmount();
+    rememberNorthDay("2026-11-03", { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" });
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    await screen.findByTestId("full-day-month-atlas");
+    expect(screen.queryByTestId("full-day-atlas-run")).toBeNull();
+  });
+
   it("says on the month's last day what today decides against Atlas", async () => {
     const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" as const };
     rememberNorthDay("2026-11-28", { ...run, atlasRight: 1, atlasPlayed: 3 });
