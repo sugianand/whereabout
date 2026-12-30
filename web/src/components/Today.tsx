@@ -40,6 +40,7 @@ import {
   monthLastDayWords,
   monthAtlasWords,
   monthBestAtlasDay,
+  monthFullestDay,
   monthWords,
   dayTallies,
   fullDayStreak,
@@ -478,6 +479,8 @@ function FullDays({
   const yesterday = yesterdayWords(tallies);
   // The month so far, under the calendar.
   const month = monthWords(tallies, today);
+  // Its fullest day, a tap away from being opened on the calendar.
+  const fullest = monthFullestDay(tallies, today);
   // And how the month's days have gone against Atlas, once one can be called.
   const monthAtlas = monthAtlasWords(tallies, today);
   // Who leads the month, so a player behind has a reason to come back tomorrow.
@@ -651,6 +654,21 @@ function FullDays({
         {month && (
           <p className="mt-2 text-sm text-chalk-dim" data-testid="full-day-month">
             {month}
+            {fullest && (
+              <>
+                {` Most games in a day: ${fullest.games}, on `}
+                <button
+                  type="button"
+                  data-testid="full-day-month-fullest"
+                  aria-pressed={picked === fullest.day}
+                  onClick={() => setPicked(fullest.day)}
+                  className="-my-3 inline-block py-3 font-semibold text-chalk underline decoration-chalk/40 underline-offset-2 hover:decoration-chalk"
+                >
+                  {dayWords(fullest.day)}
+                </button>
+                .
+              </>
+            )}
           </p>
         )}
         {monthAtlas && (

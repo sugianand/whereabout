@@ -1155,6 +1155,27 @@ export function monthWords(tallies: readonly DayTally[], today: string): string 
   return `${name} so far: ${fullWords}, ${games} ${games === 1 ? "game" : "games"} finished.`;
 }
 
+/**
+ * The month's fullest day so far, over the days kept from the first of `today`'s month (UTC) up
+ * to today: the most games finished in one day, and the latest day it came on. Null until games
+ * were finished on two days this month, since one day is the month's count already, and while no
+ * day has more than one game finished.
+ */
+export function monthFullestDay(
+  tallies: readonly DayTally[],
+  today: string,
+): { day: string; games: number } | null {
+  const month = today.slice(0, 7);
+  const played = tallies.filter((t) => t.day.slice(0, 7) === month && t.day <= today && t.done > 0);
+  if (played.length < 2) return null;
+  let best = played[0];
+  for (const t of played) {
+    if (t.done > best.done || (t.done === best.done && t.day > best.day)) best = t;
+  }
+  if (best.done < 2) return null;
+  return { day: best.day, games: best.done };
+}
+
 /** Days of a month's first week, in which the calendar still looks back on last month. */
 const LAST_MONTH_DAYS = 7;
 

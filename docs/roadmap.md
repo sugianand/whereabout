@@ -1922,7 +1922,7 @@ no accounts.
   unit and component tests)
 - [x] Web: today's share line carries who leads the month against Atlas, once a day can be called
   (`todayShare`; unit test that no place names or photos leak)
-- [ ] Web: the month's line names its fullest day ("Most games in a day: 7, on December 3."), and a
+- [x] Web: the month's line names its fullest day ("Most games in a day: 7, on December 3."), and a
   tap opens that day on the calendar (unit and component tests; e2e at 320px)
 
 ## Beyond

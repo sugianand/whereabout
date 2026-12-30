@@ -390,6 +390,32 @@ describe("Today", () => {
     );
   });
 
+  it("names the month's fullest day, and a tap on it opens that day", async () => {
+    const day = "2026-11-03";
+    const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" as const };
+    rememberNorthDay("2026-11-02", run);
+    rememberOddDay("2026-11-02", run);
+    rememberOddDay(day, run);
+    render(<Today deckIds={IDS} now={at(`${day}T12:00:00Z`)} />);
+    const fullest = await screen.findByTestId("full-day-month-fullest");
+    expect(screen.getByTestId("full-day-month")).toHaveTextContent(
+      "November so far: no full days yet, 3 games finished. Most games in a day: 2, on November 2.",
+    );
+    fireEvent.click(fullest);
+    expect(screen.getByTestId("full-day-picked")).toHaveTextContent(/^November 2: /);
+    expect(fullest).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("names no fullest day while each day has one game", async () => {
+    const day = "2026-11-03";
+    const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" as const };
+    rememberNorthDay("2026-11-02", run);
+    rememberOddDay(day, run);
+    render(<Today deckIds={IDS} now={at(`${day}T12:00:00Z`)} />);
+    await screen.findByTestId("full-day-month");
+    expect(screen.queryByTestId("full-day-month-fullest")).toBeNull();
+  });
+
   it("says how the month's days went against Atlas, once one can be called", async () => {
     const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" as const };
     // Odd one out alone can't be called; Further North with Atlas beaten takes the day.

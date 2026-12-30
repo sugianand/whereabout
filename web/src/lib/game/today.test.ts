@@ -66,6 +66,7 @@ import {
   monthLastDayWords,
   monthAtlasWords,
   monthBestAtlasDay,
+  monthFullestDay,
   monthWords,
   fullDaysWords,
   gamesDone,
@@ -1789,6 +1790,39 @@ describe("monthAtlasWords", () => {
     expect(monthAtlasWords([{ day: "2026-12-01", done: 3, of: 5 }], "2026-12-01")).toBeNull();
     expect(monthAtlasWords([called("2026-11-30", "you")], "2026-12-01")).toBeNull();
     expect(monthAtlasWords([], "2026-12-01")).toBeNull();
+  });
+});
+
+describe("monthFullestDay", () => {
+  const played = (day: string, done: number): DayTally => ({ day, done, of: 7, versus: {} });
+
+  it("names this month's day with the most games finished, up to today", () => {
+    const tallies = [
+      played("2026-12-06", 7),
+      played("2026-12-05", 2),
+      played("2026-12-04", 5),
+      played("2026-12-03", 0),
+      // Last month's fuller day doesn't count.
+      played("2026-11-30", 7),
+    ];
+    expect(monthFullestDay(tallies, "2026-12-06")).toEqual({ day: "2026-12-06", games: 7 });
+    // A day still to come isn't counted.
+    expect(monthFullestDay(tallies, "2026-12-05")).toEqual({ day: "2026-12-04", games: 5 });
+  });
+
+  it("gives an even count to the latest day", () => {
+    const tallies = [played("2026-12-03", 4), played("2026-12-02", 4), played("2026-12-01", 3)];
+    expect(monthFullestDay(tallies, "2026-12-03")).toEqual({ day: "2026-12-03", games: 4 });
+  });
+
+  it("says nothing on one day played, or while no day has two games", () => {
+    expect(monthFullestDay([played("2026-12-02", 6), played("2026-11-30", 7)], "2026-12-02")).toBe(
+      null,
+    );
+    expect(monthFullestDay([played("2026-12-02", 1), played("2026-12-01", 1)], "2026-12-02")).toBe(
+      null,
+    );
+    expect(monthFullestDay([], "2026-12-02")).toBeNull();
   });
 });
 

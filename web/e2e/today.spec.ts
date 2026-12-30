@@ -966,3 +966,32 @@ test("a game finished today counts in the month so far, inside a 320px phone", a
   const box = (await line.boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual(320);
 });
+
+test("the month's fullest day is named, and a tap opens it, inside a 320px phone", async ({
+  page,
+}) => {
+  // A fixed mid-month day, so the two days played always fall in the same month.
+  await page.clock.setFixedTime(new Date("2026-12-10T12:00:00Z"));
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("./today");
+  await expect(page.getByTestId("day-2026-12-10")).toBeVisible();
+  await page.evaluate(() => {
+    const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" };
+    localStorage.setItem(
+      "whereabout:further-north-daily",
+      JSON.stringify({ "2026-12-08": run, "2026-12-10": run }),
+    );
+    localStorage.setItem("whereabout:odd-one-out-daily", JSON.stringify({ "2026-12-08": run }));
+  });
+  await page.reload();
+  await expect(page.getByTestId("full-day-month")).toHaveText(
+    "December so far: no full days yet, 3 games finished. Most games in a day: 2, on December 8.",
+  );
+  const fullest = page.getByTestId("full-day-month-fullest");
+  const box = (await fullest.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  await fullest.click();
+  await expect(page.getByTestId("full-day-picked")).toHaveText(/^December 8: /);
+  await expect(fullest).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
