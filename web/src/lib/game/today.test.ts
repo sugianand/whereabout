@@ -60,6 +60,7 @@ import {
   dayPlayedWords,
   dayAtlasCall,
   dayVersusWords,
+  dayWinsWords,
   lastMonthAtlasWords,
   lastMonthWords,
   monthAtlasLead,
@@ -1972,6 +1973,35 @@ describe("dayVersusWords", () => {
   it("says nothing of a day with no game that can be called", () => {
     expect(dayVersusWords(day({}))).toBeNull();
     expect(dayVersusWords(day(undefined))).toBeNull();
+  });
+});
+
+describe("dayWinsWords", () => {
+  const v = (call: "you" | "atlas" | "level") => ({ you: 1, atlas: 1, unit: "right", call });
+  const day = (versus: DayTally["versus"]): DayTally => ({ day: DAY, done: 5, of: 23, versus });
+
+  it("names the games won in Today's order, not the ones lost or level", () => {
+    expect(
+      dayWinsWords(
+        day({ "which-way": v("you"), "odd-one-out": v("atlas"), "further-north": v("you") }),
+      ),
+    ).toBe("Beat Atlas at: Further North · Which way?");
+    expect(dayWinsWords(day({ "odd-one-out": v("you"), "which-way": v("level") }))).toBe(
+      "Beat Atlas at: Odd one out",
+    );
+  });
+
+  it("names three games and counts the rest", () => {
+    const won = TODAY_GAMES.slice(0, 5).map((g) => [g.id, v("you")]);
+    const names = TODAY_GAMES.slice(0, 3).map((g) => g.name);
+    expect(dayWinsWords(day(Object.fromEntries(won)))).toBe(
+      `Beat Atlas at: ${names.join(" · ")} · 2 more`,
+    );
+  });
+
+  it("says nothing of a day with no game won", () => {
+    expect(dayWinsWords(day({ "which-way": v("atlas"), "odd-one-out": v("level") }))).toBeNull();
+    expect(dayWinsWords(day(undefined))).toBeNull();
   });
 });
 

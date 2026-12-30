@@ -34,6 +34,7 @@ import {
   dayAtlasCall,
   dayPlayedWords,
   dayVersusWords,
+  dayWinsWords,
   lastMonthAtlasWords,
   lastMonthWords,
   monthAtlasLead,
@@ -513,6 +514,8 @@ function FullDays({
   const pickedTally = tallies.find((t) => t.day === picked);
   const pickedPlayed = pickedTally ? dayPlayedWords(pickedTally, pickedTally.day === today) : null;
   const pickedVersus = pickedTally ? dayVersusWords(pickedTally) : null;
+  // And which games it was won on, so a good day against Atlas says where it was good.
+  const pickedWins = pickedTally ? dayWinsWords(pickedTally) : null;
   // A past day both full and taken from Atlas went as well as a day can: said in gold.
   const pickedBest =
     pickedTally &&
@@ -763,6 +766,11 @@ function FullDays({
             {pickedVersus && (
               <span className="block text-chalk-dim" data-testid="full-day-versus">
                 {pickedVersus}
+              </span>
+            )}
+            {pickedWins && (
+              <span className="block text-gold" data-testid="full-day-wins">
+                {pickedWins}
               </span>
             )}
             {playedLater !== undefined && (

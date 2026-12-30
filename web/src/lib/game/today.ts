@@ -1119,6 +1119,23 @@ export function dayVersusWords(tally: DayTally): string | null {
   return `You beat Atlas at ${won} of ${calls.length}${tied}.`;
 }
 
+/** Games named by `dayWinsWords` before the rest are counted. */
+const WINS_NAMED = 3;
+
+/**
+ * The games a day on the calendar was won on against Atlas, in Today's order: "Beat Atlas at:
+ * Further North · Which way?", the first three named and the rest counted ("· 2 more"). Null when
+ * no game that day was won.
+ */
+export function dayWinsWords(tally: DayTally): string | null {
+  const versus = tally.versus ?? {};
+  const won = TODAY_GAMES.filter((g) => versus[g.id]?.call === "you").map((g) => g.name);
+  if (won.length === 0) return null;
+  const named = won.slice(0, WINS_NAMED);
+  const rest = won.length - named.length;
+  return `Beat Atlas at: ${[...named, ...(rest > 0 ? [`${rest} more`] : [])].join(" · ")}`;
+}
+
 /**
  * Who took a day on the calendar on games won, over its finished games that can be called: "you"
  * when you beat Atlas at more of them than it beat you, "atlas" for the reverse, "level" when

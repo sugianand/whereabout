@@ -1943,6 +1943,23 @@ is something to keep or to break. Still the static site with no accounts.
 - [x] Web: the run lines fit a 320px phone beside the month's lines, with nothing cut off (e2e at
   320px)
 
+## Milestone 60 — Games against Atlas
+
+The days and runs read as a contest with Atlas; next the calendar says which games it is won
+and lost on, so a player knows where they beat the model and where to win days back. Still the
+static site with no accounts.
+
+- [x] Web: a tapped day names the games it was won on against Atlas ("Beat Atlas at: Further
+  North · Which way?", three named and the rest counted; `dayWinsWords`; unit and component tests)
+- [ ] Web: a tapped day names the games Atlas beat you at too ("Atlas beat you at: Odd one out";
+  `dayLossesWords`; unit and component tests)
+- [ ] Web: a line under the month names the game you beat Atlas at most this month ("Your best
+  game against Atlas: Further North, 5 wins."), a tap opening that game (unit and component tests)
+- [ ] Web: and the game Atlas beats you at most this month, a tap opening it to win back ("Atlas's
+  best game against you: Which way?, 3 wins."; unit and component tests)
+- [ ] Web: the game lines fit a 320px phone beside the month's and run lines, with nothing cut off
+  (e2e at 320px)
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New
