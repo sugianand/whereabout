@@ -61,6 +61,7 @@ import {
   dayAtlasCall,
   dayVersusWords,
   lastMonthWords,
+  monthAtlasLead,
   monthAtlasWords,
   monthBestAtlasDay,
   monthWords,
@@ -1610,6 +1611,44 @@ describe("lastMonthWords", () => {
       lastMonthWords([tally("2026-11-30", 0), tally("2026-12-01", 5)], "2026-12-01"),
     ).toBeNull();
     expect(lastMonthWords([], "2026-12-01")).toBeNull();
+  });
+});
+
+describe("monthAtlasLead", () => {
+  const called = (day: string, ...calls: Versus["call"][]): DayTally => ({
+    day,
+    done: calls.length,
+    of: 5,
+    versus: Object.fromEntries(
+      calls.map((call, i) => [TODAY_GAMES[i].id, { you: 0, atlas: 0, unit: "", call }]),
+    ),
+  });
+
+  it("says who leads this month by days taken, up to today", () => {
+    const tallies = [
+      called("2026-12-03", "you"),
+      called("2026-12-02", "you", "you", "atlas"),
+      called("2026-12-01", "level"),
+      // Last month's days, and days after today, don't count.
+      called("2026-11-30", "atlas"),
+      called("2026-11-29", "atlas"),
+    ];
+    expect(monthAtlasLead(tallies, "2026-12-03")).toBe("You lead by 2.");
+    expect(monthAtlasLead(tallies, "2026-12-02")).toBe("You lead by 1.");
+    expect(monthAtlasLead(tallies, "2026-12-01")).toBe("Level so far.");
+    expect(
+      monthAtlasLead([called("2026-12-02", "atlas"), called("2026-12-01", "atlas")], "2026-12-02"),
+    ).toBe("Atlas leads by 2.");
+    // One day each is level, whatever the level days.
+    expect(
+      monthAtlasLead([called("2026-12-02", "atlas"), called("2026-12-01", "you")], "2026-12-02"),
+    ).toBe("Level so far.");
+  });
+
+  it("is null until a day this month can be called", () => {
+    expect(monthAtlasLead([{ day: "2026-12-01", done: 3, of: 5 }], "2026-12-01")).toBeNull();
+    expect(monthAtlasLead([called("2026-11-30", "you")], "2026-12-01")).toBeNull();
+    expect(monthAtlasLead([], "2026-12-01")).toBeNull();
   });
 });
 

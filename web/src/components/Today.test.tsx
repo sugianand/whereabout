@@ -402,8 +402,9 @@ describe("Today", () => {
     rememberNorthDay("2026-10-31", { ...run, atlasRight: 1, atlasPlayed: 3 });
     render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
     expect(await screen.findByTestId("full-day-month-atlas")).toHaveTextContent(
-      "Against Atlas: you took 1 day, Atlas took 0.",
+      "Against Atlas: you took 1 day, Atlas took 0. You lead by 1.",
     );
+    expect(screen.getByTestId("full-day-month-lead")).toHaveTextContent("You lead by 1.");
   });
 
   it("names the month's best day against Atlas, and a tap on it opens that day", async () => {
@@ -412,7 +413,7 @@ describe("Today", () => {
     render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
     const best = await screen.findByTestId("full-day-month-best");
     expect(screen.getByTestId("full-day-month-atlas")).toHaveTextContent(
-      "Against Atlas: you took 1 day, Atlas took 0. Best day: November 2.",
+      "Against Atlas: you took 1 day, Atlas took 0. You lead by 1. Best day: November 2.",
     );
     expect(screen.getByTestId("full-day-picked")).toHaveTextContent("");
     fireEvent.click(best);

@@ -1906,6 +1906,24 @@ no accounts.
 - [x] Web: a tapped past day that was full and taken from Atlas says it in one gold line ("A full day,
   and taken from Atlas."), the best a day can go (component test)
 
+## Milestone 58 — Winning the month
+
+The month now reads as a contest with Atlas; next it says who is ahead, carries last month's
+result into the new one, and gives the month's last day its stakes. Still the static site with
+no accounts.
+
+- [x] Web: the month's line against Atlas says who leads ("You lead by 2.", "Atlas leads by 1.",
+  "Level so far."), by days taken (`monthAtlasLead`; unit and component tests)
+- [ ] Web: in a month's first week, last month's line says how its days went against Atlas too
+  ("November: 9 full days, 214 games finished. You took 6 days from Atlas, Atlas took 3.";
+  unit and component tests)
+- [ ] Web: on a month's last day, a line says what today decides ("Last day of December: take it
+  and the month is yours.", or that Atlas has the month whatever happens; unit and component tests)
+- [ ] Web: today's share line carries who leads the month against Atlas, once a day can be called
+  (`todayShare`; unit test that no place names or photos leak)
+- [ ] Web: the month's line names its fullest day ("Most games in a day: 7, on December 3."), and a
+  tap opens that day on the calendar (unit and component tests; e2e at 320px)
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New
