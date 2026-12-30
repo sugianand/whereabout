@@ -460,6 +460,30 @@ describe("Today", () => {
     expect(screen.queryByTestId("full-day-wins")).toBeNull();
   });
 
+  it("names the month's best game against Atlas, linked to play it", async () => {
+    const won = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" as const };
+    const lost = { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" as const };
+    rememberNorthDay("2026-11-01", won);
+    rememberOddDay("2026-11-01", won);
+    rememberNorthDay("2026-11-02", won);
+    rememberOddDay("2026-11-02", lost);
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    const line = await screen.findByTestId("full-day-month-best-game");
+    expect(line).toHaveTextContent("Your best game against Atlas: Further North, 2 wins.");
+    expect(screen.getByTestId("full-day-month-best-game-link")).toHaveAttribute(
+      "href",
+      "/further-north/daily",
+    );
+  });
+
+  it("names no best game in a month with none won against Atlas", async () => {
+    const lost = { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" as const };
+    rememberNorthDay("2026-11-01", lost);
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    await screen.findByTestId("full-day-month-atlas");
+    expect(screen.queryByTestId("full-day-month-best-game")).toBeNull();
+  });
+
   it("names the games Atlas beat you at on a tapped day", async () => {
     const won = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" as const };
     const lost = { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" as const };

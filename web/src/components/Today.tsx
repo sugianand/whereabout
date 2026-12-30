@@ -39,6 +39,7 @@ import {
   lastMonthAtlasWords,
   lastMonthWords,
   monthAtlasLead,
+  monthBestGame,
   atlasDayRun,
   atlasRunWords,
   atlasRunAgainstWords,
@@ -496,6 +497,8 @@ function FullDays({
   const atlasRun = atlasRunWords(atlasDayRun(tallies)) ?? atlasRunAgainstWords(tallies);
   // The month's longest run when the one now falls short of it, so there is a mark to beat.
   const bestRun = monthBestAtlasRun(tallies, today);
+  // The game the month's wins against Atlas come from most, a tap from playing it again.
+  const bestGame = monthBestGame(tallies, today);
   // On the month's last day, what today decides: the contest's final stakes.
   const lastDay = monthLastDayWords(tallies, today);
   // Its best day against Atlas, a tap away from being opened on the calendar.
@@ -732,6 +735,19 @@ function FullDays({
               {dayWords(bestRun.first)}
             </button>
             .
+          </p>
+        )}
+        {bestGame && (
+          <p className="mt-1 text-sm text-chalk-dim" data-testid="full-day-month-best-game">
+            {"Your best game against Atlas: "}
+            <Link
+              href={bestGame.game.href}
+              data-testid="full-day-month-best-game-link"
+              className="-my-3 inline-block py-3 font-semibold text-gold underline decoration-gold/40 underline-offset-2 hover:decoration-gold"
+            >
+              {bestGame.game.name}
+            </Link>
+            {`, ${bestGame.wins} ${bestGame.wins === 1 ? "win" : "wins"}.`}
           </p>
         )}
         {lastDay && (

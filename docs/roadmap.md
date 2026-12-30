@@ -1953,7 +1953,7 @@ static site with no accounts.
   North · Which way?", three named and the rest counted; `dayWinsWords`; unit and component tests)
 - [x] Web: a tapped day names the games Atlas beat you at too ("Atlas beat you at: Odd one out";
   `dayLossesWords`; unit and component tests)
-- [ ] Web: a line under the month names the game you beat Atlas at most this month ("Your best
+- [x] Web: a line under the month names the game you beat Atlas at most this month ("Your best
   game against Atlas: Further North, 5 wins."), a tap opening that game (unit and component tests)
 - [ ] Web: and the game Atlas beats you at most this month, a tap opening it to win back ("Atlas's
   best game against you: Which way?, 3 wins."; unit and component tests)

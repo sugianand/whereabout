@@ -1348,6 +1348,23 @@ export function monthAtlasLead(tallies: readonly DayTally[], today: string): str
 }
 
 /**
+ * The game you beat Atlas at on the most days this month (UTC), up to `today`: the game and its
+ * wins, the earlier game in Today's order taking a tie. Null until a game this month is won.
+ */
+export function monthBestGame(
+  tallies: readonly DayTally[],
+  today: string,
+): { game: TodayGameInfo; wins: number } | null {
+  const month = tallies.filter((t) => t.day.slice(0, 7) === today.slice(0, 7) && t.day <= today);
+  let best: { game: TodayGameInfo; wins: number } | null = null;
+  for (const game of TODAY_GAMES) {
+    const wins = month.filter((t) => t.versus?.[game.id]?.call === "you").length;
+    if (wins > (best?.wins ?? 0)) best = { game, wins };
+  }
+  return best;
+}
+
+/**
  * What the month's last day decides against Atlas, on that day (UTC), from the days before it
  * that can be called: "Last day of December: take it and the month is yours." when level, "keep
  * Atlas from taking it and the month is yours." one ahead, "take it and the month ends level."
