@@ -1197,6 +1197,31 @@ export function monthAtlasWords(tallies: readonly DayTally[], today: string): st
 }
 
 /**
+ * The month's best day against Atlas, over the days kept from the first of `today`'s month (UTC)
+ * up to today that you took (`dayAtlasCall`): the widest margin of games won over Atlas's, then the
+ * most games won, then the latest. Null until you take a day this month.
+ */
+export function monthBestAtlasDay(tallies: readonly DayTally[], today: string): string | null {
+  const month = today.slice(0, 7);
+  let best: { day: string; margin: number; won: number } | null = null;
+  for (const t of tallies) {
+    if (t.day.slice(0, 7) !== month || t.day > today || dayAtlasCall(t) !== "you") continue;
+    const calls = Object.values(t.versus ?? {}).map((v) => v.call);
+    const won = calls.filter((c) => c === "you").length;
+    const margin = won - calls.filter((c) => c === "atlas").length;
+    const later = best !== null && t.day > best.day;
+    if (
+      best === null ||
+      margin > best.margin ||
+      (margin === best.margin && (won > best.won || (won === best.won && later)))
+    ) {
+      best = { day: t.day, margin, won };
+    }
+  }
+  return best?.day ?? null;
+}
+
+/**
  * The calendar: the last `CALENDAR_WEEKS` weeks, Monday first and oldest first, with null for
  * the days still to come this week.
  */

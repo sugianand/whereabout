@@ -406,6 +406,24 @@ describe("Today", () => {
     );
   });
 
+  it("names the month's best day against Atlas, and a tap on it opens that day", async () => {
+    const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" as const };
+    rememberNorthDay("2026-11-02", { ...run, atlasRight: 1, atlasPlayed: 3 });
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    const best = await screen.findByTestId("full-day-month-best");
+    expect(screen.getByTestId("full-day-month-atlas")).toHaveTextContent(
+      "Against Atlas: you took 1 day, Atlas took 0. Best day: November 2.",
+    );
+    expect(screen.getByTestId("full-day-picked")).toHaveTextContent("");
+    fireEvent.click(best);
+    expect(screen.getByTestId("full-day-picked")).toHaveTextContent(/^November 2: /);
+    expect(best).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /^November 2: / })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
   it("says how last month ended in a new month's first week, and not after it", async () => {
     const run = { streak: 2, atlasRight: 0, atlasPlayed: 0, ended: "miss" as const };
     rememberNorthDay("2026-11-29", run);

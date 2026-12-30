@@ -36,6 +36,7 @@ import {
   dayVersusWords,
   lastMonthWords,
   monthAtlasWords,
+  monthBestAtlasDay,
   monthWords,
   dayTallies,
   fullDayStreak,
@@ -476,6 +477,8 @@ function FullDays({
   const month = monthWords(tallies, today);
   // And how the month's days have gone against Atlas, once one can be called.
   const monthAtlas = monthAtlasWords(tallies, today);
+  // Its best day against Atlas, a tap away from being opened on the calendar.
+  const monthBest = monthBestAtlasDay(tallies, today);
   // In a new month's first week, how the last one ended, so its days aren't lost from sight.
   const lastMonth = lastMonthWords(tallies, today);
   const total = tallies[0]?.of ?? TODAY_GAMES.length;
@@ -638,6 +641,21 @@ function FullDays({
         {monthAtlas && (
           <p className="mt-1 text-sm text-chalk-dim" data-testid="full-day-month-atlas">
             {monthAtlas}
+            {monthBest && (
+              <>
+                {" Best day: "}
+                <button
+                  type="button"
+                  data-testid="full-day-month-best"
+                  aria-pressed={picked === monthBest}
+                  onClick={() => setPicked(monthBest)}
+                  className="-my-3 inline-block py-3 font-semibold text-gold underline decoration-gold/40 underline-offset-2 hover:decoration-gold"
+                >
+                  {dayWords(monthBest)}
+                </button>
+                .
+              </>
+            )}
           </p>
         )}
         {lastMonth && (

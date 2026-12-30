@@ -62,6 +62,7 @@ import {
   dayVersusWords,
   lastMonthWords,
   monthAtlasWords,
+  monthBestAtlasDay,
   monthWords,
   fullDaysWords,
   gamesDone,
@@ -1647,6 +1648,54 @@ describe("monthAtlasWords", () => {
     expect(monthAtlasWords([{ day: "2026-12-01", done: 3, of: 5 }], "2026-12-01")).toBeNull();
     expect(monthAtlasWords([called("2026-11-30", "you")], "2026-12-01")).toBeNull();
     expect(monthAtlasWords([], "2026-12-01")).toBeNull();
+  });
+});
+
+describe("monthBestAtlasDay", () => {
+  const called = (day: string, ...calls: Versus["call"][]): DayTally => ({
+    day,
+    done: calls.length,
+    of: 5,
+    versus: Object.fromEntries(
+      calls.map((call, i) => [TODAY_GAMES[i].id, { you: 0, atlas: 0, unit: "", call }]),
+    ),
+  });
+
+  it("names this month's day taken by the widest margin, up to today", () => {
+    const tallies = [
+      called("2026-12-06", "you", "you", "you", "atlas"),
+      called("2026-12-05", "atlas", "atlas"),
+      called("2026-12-04", "you", "you", "you", "level"),
+      called("2026-12-03", "you"),
+      // Last month's wider win doesn't count.
+      called("2026-11-30", "you", "you", "you", "you"),
+    ];
+    expect(monthBestAtlasDay(tallies, "2026-12-06")).toBe("2026-12-04");
+    // A day still to come isn't counted.
+    expect(monthBestAtlasDay(tallies, "2026-12-03")).toBe("2026-12-03");
+  });
+
+  it("breaks an even margin by games won, then by the latest day", () => {
+    expect(
+      monthBestAtlasDay(
+        [called("2026-12-03", "you"), called("2026-12-02", "you", "you", "atlas")],
+        "2026-12-03",
+      ),
+    ).toBe("2026-12-02");
+    expect(
+      monthBestAtlasDay([called("2026-12-03", "you"), called("2026-12-02", "you")], "2026-12-03"),
+    ).toBe("2026-12-03");
+  });
+
+  it("is null until you take a day this month", () => {
+    expect(
+      monthBestAtlasDay(
+        [called("2026-12-02", "atlas"), called("2026-12-01", "level")],
+        "2026-12-02",
+      ),
+    ).toBeNull();
+    expect(monthBestAtlasDay([{ day: "2026-12-01", done: 2, of: 5 }], "2026-12-01")).toBeNull();
+    expect(monthBestAtlasDay([], "2026-12-01")).toBeNull();
   });
 });
 
