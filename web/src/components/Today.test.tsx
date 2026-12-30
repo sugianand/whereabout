@@ -460,6 +460,21 @@ describe("Today", () => {
     expect(screen.queryByTestId("full-day-wins")).toBeNull();
   });
 
+  it("names the games Atlas beat you at on a tapped day", async () => {
+    const won = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" as const };
+    const lost = { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" as const };
+    rememberNorthDay("2026-11-01", won);
+    rememberOddDay("2026-11-01", lost);
+    rememberNorthDay("2026-11-02", won);
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    fireEvent.click(await screen.findByRole("button", { name: /^November 1: / }));
+    expect(screen.getByTestId("full-day-losses")).toHaveTextContent(
+      "Atlas beat you at: Odd one out",
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^November 2: / }));
+    expect(screen.queryByTestId("full-day-losses")).toBeNull();
+  });
+
   it("names the month's longest run against Atlas, and a tap opens its first day", async () => {
     const won = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" as const };
     const lost = { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" as const };

@@ -1119,8 +1119,18 @@ export function dayVersusWords(tally: DayTally): string | null {
   return `You beat Atlas at ${won} of ${calls.length}${tied}.`;
 }
 
-/** Games named by `dayWinsWords` before the rest are counted. */
+/** Games named by `dayWinsWords` and `dayLossesWords` before the rest are counted. */
 const WINS_NAMED = 3;
+
+/** The games a day went to `call` on, in Today's order: three named and the rest counted. */
+function dayGamesCalled(tally: DayTally, call: "you" | "atlas"): string | null {
+  const versus = tally.versus ?? {};
+  const games = TODAY_GAMES.filter((g) => versus[g.id]?.call === call).map((g) => g.name);
+  if (games.length === 0) return null;
+  const named = games.slice(0, WINS_NAMED);
+  const rest = games.length - named.length;
+  return [...named, ...(rest > 0 ? [`${rest} more`] : [])].join(" · ");
+}
 
 /**
  * The games a day on the calendar was won on against Atlas, in Today's order: "Beat Atlas at:
@@ -1128,12 +1138,17 @@ const WINS_NAMED = 3;
  * no game that day was won.
  */
 export function dayWinsWords(tally: DayTally): string | null {
-  const versus = tally.versus ?? {};
-  const won = TODAY_GAMES.filter((g) => versus[g.id]?.call === "you").map((g) => g.name);
-  if (won.length === 0) return null;
-  const named = won.slice(0, WINS_NAMED);
-  const rest = won.length - named.length;
-  return `Beat Atlas at: ${[...named, ...(rest > 0 ? [`${rest} more`] : [])].join(" · ")}`;
+  const games = dayGamesCalled(tally, "you");
+  return games ? `Beat Atlas at: ${games}` : null;
+}
+
+/**
+ * The games Atlas beat you at on a day on the calendar, in Today's order: "Atlas beat you at: Odd
+ * one out", named and counted as `dayWinsWords` does. Null when Atlas won no game that day.
+ */
+export function dayLossesWords(tally: DayTally): string | null {
+  const games = dayGamesCalled(tally, "atlas");
+  return games ? `Atlas beat you at: ${games}` : null;
 }
 
 /**

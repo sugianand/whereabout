@@ -35,6 +35,7 @@ import {
   dayPlayedWords,
   dayVersusWords,
   dayWinsWords,
+  dayLossesWords,
   lastMonthAtlasWords,
   lastMonthWords,
   monthAtlasLead,
@@ -516,6 +517,8 @@ function FullDays({
   const pickedVersus = pickedTally ? dayVersusWords(pickedTally) : null;
   // And which games it was won on, so a good day against Atlas says where it was good.
   const pickedWins = pickedTally ? dayWinsWords(pickedTally) : null;
+  // And which Atlas took, so the player knows where to win days back.
+  const pickedLosses = pickedTally ? dayLossesWords(pickedTally) : null;
   // A past day both full and taken from Atlas went as well as a day can: said in gold.
   const pickedBest =
     pickedTally &&
@@ -771,6 +774,11 @@ function FullDays({
             {pickedWins && (
               <span className="block text-gold" data-testid="full-day-wins">
                 {pickedWins}
+              </span>
+            )}
+            {pickedLosses && (
+              <span className="block text-chalk-dim" data-testid="full-day-losses">
+                {pickedLosses}
               </span>
             )}
             {playedLater !== undefined && (
