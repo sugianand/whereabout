@@ -862,7 +862,15 @@ export default function Today({
     <ShareDay
       label="Share your day"
       squares={false}
-      shareText={(href) => todayShare(view.day, view.games, href, fullDayStreak(view.tallies))}
+      shareText={(href) =>
+        todayShare(
+          view.day,
+          view.games,
+          href,
+          fullDayStreak(view.tallies),
+          monthAtlasLead(view.tallies, view.day),
+        )
+      }
     />
   );
 

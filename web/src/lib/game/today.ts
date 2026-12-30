@@ -1312,23 +1312,35 @@ export function calendarWeeks(tallies: readonly DayTally[]): (DayTally | null)[]
 
 /**
  * The share line: the day, how many games are finished, one line per finished game, who took
- * the day between you and Atlas once a game can be called, a run of full days once there is one
- * to tell, and the address of this page. Scores and counts only, so
- * it can never name a place or a photo.
+ * the day between you and Atlas once a game can be called, who leads the month against Atlas once
+ * a day of it can be called (`monthLead`, from `monthAtlasLead`), a run of full days once there
+ * is one to tell, and the address of this page. Scores and counts only, so it can never name a
+ * place or a photo.
  */
 export function todayShare(
   day: string,
   games: readonly TodayGame[],
   href: string,
   streak?: FullDayStreak,
+  monthLead?: string | null,
 ): string {
   const done = games.filter((g) => g.status === "done");
   const rival = atlasDayWords(atlasDay(games));
+  const monthName = new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "long",
+    timeZone: "UTC",
+  });
+  // "You lead by 2." reads on after the colon as "you lead by 2."; Atlas keeps its capital.
+  const lead = monthLead?.startsWith("Atlas")
+    ? monthLead
+    : monthLead && `${monthLead[0].toLowerCase()}${monthLead.slice(1)}`;
+  const month = lead ? `🗓️ ${monthName} against Atlas: ${lead}` : null;
   return [
     `Whereabout · Today · ${day}`,
     `${done.length} of ${games.length} daily games`,
     ...done.map((g) => `${g.icon} ${g.name}: ${g.line}`),
     ...(rival ? [`🤖 ${rival}`] : []),
+    ...(month ? [month] : []),
     ...(streak?.today && streak.days > 1 ? [`🔥 ${fullDaysWords(streak)} in a row`] : []),
     dailyRunUrl(href),
   ].join("\n");

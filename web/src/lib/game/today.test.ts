@@ -2001,6 +2001,29 @@ describe("todayShare", () => {
     expect(line([1, ALL, ALL])).not.toContain("🔥");
   });
 
+  it("carries who leads the month against Atlas, once a day of it can be called", () => {
+    rememberFarDay(DAY, { results: [1, 2, 3, 4, 5].map(() => pair(700)) });
+    const games = todayGames(DAY, IDS, NOW);
+    const share = (lead: string | null) => todayShare(DAY, games, HREF, undefined, lead);
+    expect(share("You lead by 2.")).toContain(
+      "🤖 You took the day from Atlas, 1–0\n🗓️ November against Atlas: you lead by 2.\n",
+    );
+    expect(share("Atlas leads by 1.")).toContain("🗓️ November against Atlas: Atlas leads by 1.");
+    expect(share("Level so far.")).toContain("🗓️ November against Atlas: level so far.");
+    expect(share(null)).not.toContain("🗓️");
+    // Still counts only: the whole message is scores and counts, with no place or photo in it.
+    expect(share("You lead by 2.")).toBe(
+      [
+        "Whereabout · Today · 2026-11-03",
+        "1 of 7 daily games",
+        "📏 How far apart?: 3,500 of 5,000",
+        "🤖 You took the day from Atlas, 1–0",
+        "🗓️ November against Atlas: you lead by 2.",
+        "https://example.test/whereabout/today/",
+      ].join("\n"),
+    );
+  });
+
   it("gathers finished games only, with the page's clean address", () => {
     rememberNorthDay(DAY, { streak: 6, atlasRight: 3, atlasPlayed: 4, ended: "miss" });
     rememberFarDay(DAY, { results: [1, 2, 3, 4, 5].map(() => pair(700)) });
