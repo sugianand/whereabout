@@ -4,7 +4,13 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { DAY_LEDGER_KEY, parseDayLedger, withLedger } from "@/lib/game/dayLedger";
-import { type AtlasMonth, atlasMonthWords, atlasMonths } from "@/lib/game/today";
+import {
+  type AtlasMonth,
+  atlasMonthWords,
+  atlasMonths,
+  bestAtlasMonth,
+  bestAtlasMonthWords,
+} from "@/lib/game/today";
 
 function readMonths(): AtlasMonth[] {
   try {
@@ -16,7 +22,8 @@ function readMonths(): AtlasMonth[] {
 
 /**
  * The months kept against Atlas, newest first, from the day ledger Today keeps (`keepDays`): a
- * month you took more days in than Atlas is marked in gold. Nothing until a day can be called.
+ * month you took more days in than Atlas is marked in gold, and your best month (`bestAtlasMonth`)
+ * is named above them. Nothing until a day can be called.
  */
 export default function AtlasMonths() {
   const [months, setMonths] = useState<AtlasMonth[]>([]);
@@ -26,6 +33,7 @@ export default function AtlasMonths() {
     setMonths(readMonths());
   }, []);
   if (months.length === 0) return null;
+  const best = bestAtlasMonth(months);
   return (
     <section aria-labelledby="atlas-months" className="mt-16 max-w-2xl" data-testid="atlas-months">
       <h2 id="atlas-months" className="font-sign text-3xl font-extrabold tracking-tight">
@@ -38,6 +46,11 @@ export default function AtlasMonths() {
         </Link>
         &apos;s games, kept for a little over a year.
       </p>
+      {best && (
+        <p className="mt-4 break-words font-semibold text-gold" data-testid="atlas-best-month">
+          {bestAtlasMonthWords(best)}
+        </p>
+      )}
       <ul className="mt-4 space-y-2">
         {months.map((m) => {
           const won = m.you > m.atlas;

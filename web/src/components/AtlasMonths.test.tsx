@@ -42,6 +42,20 @@ describe("AtlasMonths", () => {
     expect(items.map((li) => li.dataset.won === "true")).toEqual([true, false, true]);
     expect(items[0].className).toContain("text-gold");
     expect(screen.getByRole("heading", { name: "Your months against Atlas" })).toBeInTheDocument();
+    // Two months won by one day each: the newer one is named.
+    expect(screen.getByTestId("atlas-best-month")).toHaveTextContent(
+      "Your best month against Atlas: January 2027, 1 day to 0.",
+    );
+  });
+
+  it("names no best month until a month was won", async () => {
+    window.localStorage.setItem(
+      DAY_LEDGER_KEY,
+      JSON.stringify({ "2026-12-01": { done: 5, of: 5, calls: { "further-north": "atlas" } } }),
+    );
+    render(<AtlasMonths />);
+    await screen.findByRole("list");
+    expect(screen.queryByTestId("atlas-best-month")).not.toBeInTheDocument();
   });
 
   it("shows nothing when storage holds a broken ledger", () => {

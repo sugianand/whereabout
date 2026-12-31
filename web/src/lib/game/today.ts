@@ -1379,6 +1379,36 @@ export function atlasMonths(tallies: readonly DayTally[]): AtlasMonth[] {
   });
 }
 
+/**
+ * Your best month kept against Atlas: the widest margin of days you took over the days Atlas took,
+ * the newer month on a tie. Null until a month you won (`you > atlas`).
+ */
+export function bestAtlasMonth(months: readonly AtlasMonth[]): AtlasMonth | null {
+  let best: AtlasMonth | null = null;
+  for (const m of months) {
+    const margin = m.you - m.atlas;
+    if (margin <= 0) continue;
+    if (
+      best === null ||
+      margin > best.you - best.atlas ||
+      (margin === best.you - best.atlas && m.month > best.month)
+    ) {
+      best = m;
+    }
+  }
+  return best;
+}
+
+/** Your best month in words: "Your best month against Atlas: December 2026, 12 days to 9." */
+export function bestAtlasMonthWords(m: AtlasMonth): string {
+  const name = new Date(`${m.month}-01T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  return `Your best month against Atlas: ${name}, ${daysWord(m.you)} to ${m.atlas}.`;
+}
+
 /** A month kept against Atlas in words: "December 2026: you took 12 days, Atlas took 9, 1 level." */
 export function atlasMonthWords(m: AtlasMonth): string {
   const name = new Date(`${m.month}-01T12:00:00Z`).toLocaleDateString("en-US", {

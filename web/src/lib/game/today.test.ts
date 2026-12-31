@@ -65,6 +65,8 @@ import {
   lastMonthAtlasWords,
   atlasMonths,
   atlasMonthWords,
+  bestAtlasMonth,
+  bestAtlasMonthWords,
   lastMonthBestGame,
   lastMonthWorstGame,
   lastMonthWords,
@@ -1672,6 +1674,41 @@ describe("atlasMonths", () => {
     );
     expect(atlasMonthWords({ month: "2027-01", you: 1, atlas: 0, level: 2 })).toBe(
       "January 2027: you took 1 day, Atlas took 0, 2 level.",
+    );
+  });
+});
+
+describe("bestAtlasMonth", () => {
+  const month = (m: string, you: number, atlas: number, level = 0) => ({
+    month: m,
+    you,
+    atlas,
+    level,
+  });
+
+  it("picks the widest margin of days taken, not the most days", () => {
+    const months = [month("2027-01", 3, 0), month("2026-12", 12, 10), month("2026-11", 6, 7)];
+    expect(bestAtlasMonth(months)).toEqual(month("2027-01", 3, 0));
+  });
+
+  it("takes the newer month on a tie, whatever order the months come in", () => {
+    const older = month("2026-10", 5, 3);
+    const newer = month("2026-12", 4, 2, 1);
+    expect(bestAtlasMonth([older, newer])).toEqual(newer);
+    expect(bestAtlasMonth([newer, older])).toEqual(newer);
+  });
+
+  it("is null until a month was won", () => {
+    expect(bestAtlasMonth([])).toBeNull();
+    expect(bestAtlasMonth([month("2026-12", 4, 4, 2), month("2026-11", 1, 3)])).toBeNull();
+  });
+
+  it("says the month in words", () => {
+    expect(bestAtlasMonthWords(month("2026-12", 12, 9))).toBe(
+      "Your best month against Atlas: December 2026, 12 days to 9.",
+    );
+    expect(bestAtlasMonthWords(month("2027-01", 1, 0))).toBe(
+      "Your best month against Atlas: January 2027, 1 day to 0.",
     );
   });
 });
