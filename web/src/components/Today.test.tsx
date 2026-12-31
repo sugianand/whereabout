@@ -695,6 +695,25 @@ describe("Today", () => {
     );
   });
 
+  it("says how last year went in a new year's first week, from the days Today kept", async () => {
+    const run = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" as const };
+    rememberNorthDay("2026-11-02", run);
+    rememberNorthDay("2026-12-30", run);
+    rememberOddDay("2026-12-30", run);
+    const kept = render(<Today deckIds={IDS} now={at("2026-11-05T12:00:00Z")} />);
+    await screen.findByTestId("full-day-month");
+    kept.unmount();
+    // November 2 is long gone from the games by January, but the ledger keeps it.
+    const early = render(<Today deckIds={IDS} now={at("2027-01-03T12:00:00Z")} />);
+    expect(await screen.findByTestId("full-day-last-year")).toHaveTextContent(
+      "2026: no full days, 3 games finished. You took 2 days from Atlas, Atlas took 0.",
+    );
+    early.unmount();
+    render(<Today deckIds={IDS} now={at("2027-01-08T12:00:00Z")} />);
+    await screen.findByRole("button", { name: /^Today: 0 of \d+ finished$/ });
+    expect(screen.queryByTestId("full-day-last-year")).toBeNull();
+  });
+
   it("says nothing of the month before a game is finished in it", async () => {
     render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
     await screen.findByRole("button", { name: "Today: 0 of 7 finished" });

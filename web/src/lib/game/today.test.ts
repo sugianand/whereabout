@@ -66,6 +66,7 @@ import {
   lastMonthBestGame,
   lastMonthWorstGame,
   lastMonthWords,
+  lastYearWords,
   monthAtlasLead,
   monthBestGame,
   monthWorstGame,
@@ -1591,6 +1592,45 @@ describe("monthWords", () => {
   it("says nothing until a game is finished this month", () => {
     expect(monthWords([tally("2026-12-01", 0), tally("2026-11-30", 5)], "2026-12-01")).toBeNull();
     expect(monthWords([], "2026-12-01")).toBeNull();
+  });
+});
+
+describe("lastYearWords", () => {
+  const call = (c: "you" | "atlas" | "level") => ({ you: 1, atlas: 1, unit: "right", call: c });
+  const tally = (day: string, done: number, versus?: DayTally["versus"]): DayTally => ({
+    day,
+    done,
+    of: 5,
+    versus,
+  });
+
+  it("says how last year went over its days kept, in the new year's first week", () => {
+    const tallies = [
+      // This year's days don't count, nor the year before last.
+      tally("2027-01-02", 5, { "further-north": call("you") }),
+      tally("2026-12-31", 5, { "further-north": call("you") }),
+      tally("2026-07-14", 2, { "further-north": call("atlas") }),
+      tally("2026-03-01", 5, { "further-north": call("level") }),
+      tally("2026-02-01", 1),
+      tally("2025-12-31", 5, { "further-north": call("you") }),
+    ];
+    const words =
+      "2026: 2 full days, 13 games finished. You took 1 day from Atlas, Atlas took 1, 1 level.";
+    expect(lastYearWords(tallies, "2027-01-01")).toBe(words);
+    expect(lastYearWords(tallies, "2027-01-07")).toBe(words);
+  });
+
+  it("leaves Atlas out when no day last year can be called", () => {
+    expect(lastYearWords([tally("2026-05-05", 1)], "2027-01-01")).toBe(
+      "2026: no full days, 1 game finished.",
+    );
+  });
+
+  it("says nothing after the year's first week, or when last year had no game finished", () => {
+    expect(lastYearWords([tally("2026-12-31", 5)], "2027-01-08")).toBeNull();
+    expect(lastYearWords([tally("2026-12-31", 5)], "2027-02-01")).toBeNull();
+    expect(lastYearWords([tally("2026-12-31", 0)], "2027-01-01")).toBeNull();
+    expect(lastYearWords([], "2027-01-01")).toBeNull();
   });
 });
 

@@ -1287,6 +1287,29 @@ export function lastMonthWords(tallies: readonly DayTally[], today: string): str
 }
 
 /**
+ * How last year went, in the first week of `today`'s year (UTC), over its days still kept (the
+ * day ledger keeps a little over a year, `keepDays`): "2026: 58 full days, 1204 games finished.
+ * You took 40 days from Atlas, Atlas took 31." Null after the first week, and when no game was
+ * finished last year on the days kept.
+ */
+export function lastYearWords(tallies: readonly DayTally[], today: string): string | null {
+  if (today.slice(5, 7) !== "01" || Number(today.slice(8, 10)) > LAST_MONTH_DAYS) return null;
+  const year = String(Number(today.slice(0, 4)) - 1);
+  const days = tallies.filter((t) => t.day.slice(0, 4) === year);
+  const games = days.reduce((sum, t) => sum + t.done, 0);
+  if (games === 0) return null;
+  const full = days.filter((t) => t.done >= t.of).length;
+  const fullWords = full === 0 ? "no full days" : fullDaysWords({ days: full, orMore: false });
+  const words = `${year}: ${fullWords}, ${games} ${games === 1 ? "game" : "games"} finished.`;
+  const calls = days.map(dayAtlasCall).filter((c): c is AtlasCall => c !== null);
+  if (calls.length === 0) return words;
+  const count = (call: AtlasCall) => calls.filter((c) => c === call).length;
+  const level = count("level");
+  const tied = level > 0 ? `, ${level} level` : "";
+  return `${words} You took ${daysWord(count("you"))} from Atlas, Atlas took ${count("atlas")}${tied}.`;
+}
+
+/**
  * How last month's days went against Atlas, beside `lastMonthWords` in the first week of
  * `today`'s month (UTC): "You took 6 days from Atlas, Atlas took 3." Null after the first week,
  * and when none of last month's days kept can be called.

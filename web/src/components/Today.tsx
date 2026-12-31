@@ -40,6 +40,7 @@ import {
   lastMonthBestGame,
   lastMonthWorstGame,
   lastMonthWords,
+  lastYearWords,
   monthAtlasLead,
   monthBestGame,
   monthWorstGame,
@@ -543,6 +544,8 @@ function FullDays({
   const lastMonthGame = lastMonthBestGame(history, today);
   // And the game Atlas won most last month, a tap from winning it back in the new one.
   const lastMonthAtlasGame = lastMonthWorstGame(history, today);
+  // In a new year's first week, how last year went, from the day ledger.
+  const lastYear = lastYearWords(history, today);
   const total = tallies[0]?.of ?? TODAY_GAMES.length;
   const left = total - (tallies[0]?.done ?? 0);
   const cells = calendarWeeks(tallies).flat();
@@ -802,6 +805,11 @@ function FullDays({
         {lastDay && (
           <p className="mt-1 text-sm font-semibold text-gold" data-testid="full-day-month-last-day">
             {lastDay}
+          </p>
+        )}
+        {lastYear && (
+          <p className="mt-1 text-sm text-chalk-dim" data-testid="full-day-last-year">
+            {lastYear}
           </p>
         )}
         {lastMonth && (

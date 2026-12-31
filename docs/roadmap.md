@@ -1990,7 +1990,7 @@ whole. Still the static site with no accounts.
   day ledger in localStorage, merged on every visit, a little over a year at most; `keepDays`),
   so last month's lines in a new month's first week count all of last month, not only its last 30
   days (unit and component tests)
-- [ ] Web: in a new year's first week, Today says how last year went against Atlas from the ledger
+- [x] Web: in a new year's first week, Today says how last year went against Atlas from the ledger
   ("2026: you took 40 days from Atlas, Atlas took 31.", with its full days and games finished;
   `lastYearWords`; unit and component tests)
 - [ ] Web: the You page lists the months kept against Atlas, newest first ("December: you took 12
