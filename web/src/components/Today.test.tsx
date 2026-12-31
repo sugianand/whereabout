@@ -484,6 +484,29 @@ describe("Today", () => {
     expect(screen.queryByTestId("full-day-month-best-game")).toBeNull();
   });
 
+  it("names the game Atlas beats you at most this month, linked to win it back", async () => {
+    const won = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" as const };
+    const lost = { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" as const };
+    rememberNorthDay("2026-11-01", won);
+    rememberOddDay("2026-11-01", lost);
+    rememberOddDay("2026-11-02", lost);
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    const line = await screen.findByTestId("full-day-month-worst-game");
+    expect(line).toHaveTextContent("Atlas's best game against you: Odd one out, 2 wins.");
+    expect(screen.getByTestId("full-day-month-worst-game-link")).toHaveAttribute(
+      "href",
+      "/odd-one-out/daily",
+    );
+  });
+
+  it("names no game of Atlas's in a month it has won none", async () => {
+    const won = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" as const };
+    rememberNorthDay("2026-11-01", won);
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    await screen.findByTestId("full-day-month-best-game");
+    expect(screen.queryByTestId("full-day-month-worst-game")).toBeNull();
+  });
+
   it("names the games Atlas beat you at on a tapped day", async () => {
     const won = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" as const };
     const lost = { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" as const };

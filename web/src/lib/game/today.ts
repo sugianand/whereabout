@@ -1355,13 +1355,32 @@ export function monthBestGame(
   tallies: readonly DayTally[],
   today: string,
 ): { game: TodayGameInfo; wins: number } | null {
+  return monthTopGame(tallies, today, "you");
+}
+
+/**
+ * The game Atlas beat you at on the most days this month (UTC), up to `today`: the game and
+ * Atlas's wins, the earlier game in Today's order taking a tie. Null until Atlas wins a game.
+ */
+export function monthWorstGame(
+  tallies: readonly DayTally[],
+  today: string,
+): { game: TodayGameInfo; wins: number } | null {
+  return monthTopGame(tallies, today, "atlas");
+}
+
+function monthTopGame(
+  tallies: readonly DayTally[],
+  today: string,
+  winner: "you" | "atlas",
+): { game: TodayGameInfo; wins: number } | null {
   const month = tallies.filter((t) => t.day.slice(0, 7) === today.slice(0, 7) && t.day <= today);
-  let best: { game: TodayGameInfo; wins: number } | null = null;
+  let top: { game: TodayGameInfo; wins: number } | null = null;
   for (const game of TODAY_GAMES) {
-    const wins = month.filter((t) => t.versus?.[game.id]?.call === "you").length;
-    if (wins > (best?.wins ?? 0)) best = { game, wins };
+    const wins = month.filter((t) => t.versus?.[game.id]?.call === winner).length;
+    if (wins > (top?.wins ?? 0)) top = { game, wins };
   }
-  return best;
+  return top;
 }
 
 /**

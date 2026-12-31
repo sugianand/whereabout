@@ -1955,7 +1955,7 @@ static site with no accounts.
   `dayLossesWords`; unit and component tests)
 - [x] Web: a line under the month names the game you beat Atlas at most this month ("Your best
   game against Atlas: Further North, 5 wins."), a tap opening that game (unit and component tests)
-- [ ] Web: and the game Atlas beats you at most this month, a tap opening it to win back ("Atlas's
+- [x] Web: and the game Atlas beats you at most this month, a tap opening it to win back ("Atlas's
   best game against you: Which way?, 3 wins."; unit and component tests)
 - [ ] Web: the game lines fit a 320px phone beside the month's and run lines, with nothing cut off
   (e2e at 320px)
