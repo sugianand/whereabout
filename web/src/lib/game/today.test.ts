@@ -69,6 +69,8 @@ import {
   monthAtlasLead,
   monthBestGame,
   monthWorstGame,
+  monthGameScores,
+  monthGameScoreWords,
   atlasDayRun,
   monthBestAtlasRun,
   atlasRunWords,
@@ -2146,6 +2148,44 @@ describe("lastMonthWorstGame", () => {
     expect(
       lastMonthWorstGame([on("2026-12-01", { "which-way": v("atlas") })], "2026-12-02"),
     ).toBeNull();
+  });
+});
+
+describe("monthGameScores", () => {
+  const v = (call: "you" | "atlas" | "level") => ({ you: 1, atlas: 1, unit: "right", call });
+  const on = (day: string, versus: DayTally["versus"]): DayTally => ({
+    day,
+    done: 5,
+    of: 23,
+    versus,
+  });
+
+  it("counts each game's days this month for you and for Atlas, up to today", () => {
+    const tallies = [
+      on("2026-10-31", { "which-way": v("you") }),
+      on("2026-11-01", { "which-way": v("atlas"), "further-north": v("you") }),
+      on("2026-11-02", { "which-way": v("you"), "further-north": v("you") }),
+      on("2026-11-03", { "which-way": v("atlas") }),
+      on("2026-11-04", { "which-way": v("you") }),
+    ];
+    expect(monthGameScores(tallies, "2026-11-03")).toEqual({
+      "which-way": { you: 1, atlas: 2 },
+      "further-north": { you: 2, atlas: 0 },
+    });
+  });
+
+  it("counts a level day for neither, but still shows the game", () => {
+    const tallies = [on("2026-11-01", { "which-way": v("level") })];
+    expect(monthGameScores(tallies, "2026-11-01")).toEqual({ "which-way": { you: 0, atlas: 0 } });
+  });
+
+  it("shows no game until a day of it this month can be called", () => {
+    expect(monthGameScores([on("2026-11-01", undefined)], "2026-11-01")).toEqual({});
+    expect(monthGameScores([], "2026-11-01")).toEqual({});
+  });
+
+  it("says the score in words, you first", () => {
+    expect(monthGameScoreWords({ you: 4, atlas: 2 })).toBe("This month: you 4, Atlas 2");
   });
 });
 

@@ -43,6 +43,9 @@ import {
   monthAtlasLead,
   monthBestGame,
   monthWorstGame,
+  monthGameScores,
+  monthGameScoreWords,
+  type MonthGameScore,
   atlasDayRun,
   atlasRunWords,
   atlasRunAgainstWords,
@@ -105,7 +108,16 @@ const STATUS_TEXT: Record<TodayStatus, string> = {
   done: "text-gold",
 };
 
-function GameCard({ info, game }: { info: TodayGameInfo; game?: TodayGame }) {
+function GameCard({
+  info,
+  game,
+  month,
+}: {
+  info: TodayGameInfo;
+  game?: TodayGame;
+  /** Its score against Atlas this month, once a day of it can be called. */
+  month?: MonthGameScore;
+}) {
   const status = game?.status ?? "new";
   return (
     <li>
@@ -132,6 +144,11 @@ function GameCard({ info, game }: { info: TodayGameInfo; game?: TodayGame }) {
           </span>
         ) : (
           <span className="mt-1 block min-h-7 text-chalk-dim">{info.blurb}</span>
+        )}
+        {month && (
+          <span className="mt-1 block text-sm text-chalk-dim" data-testid={`today-${info.id}-month`}>
+            {monthGameScoreWords(month)}
+          </span>
         )}
       </Link>
     </li>
@@ -952,6 +969,8 @@ export default function Today({
   const done = view ? gamesDone(view.games) : 0;
   // With nothing finished, or everything, the two lists would be the same or one of them empty.
   const narrows = done > 0 && done < total;
+  // Each game's month against Atlas, shown on its card once a day of it can be called.
+  const monthScores = view ? monthGameScores(view.tallies, view.day) : null;
   const listed = view && narrows && list === "left" ? gamesLeft(view.games) : view?.games;
   // The tab tells how far through the day the player is, for a pinned or background tab. The
   // page's own <title> is React's to render, and hydrating it can write its words back after this
@@ -1129,7 +1148,12 @@ export default function Today({
 
       <ul className={`${narrows ? "mt-4" : "mt-6"} space-y-3`} aria-label="Today's games">
         {(listed ?? TODAY_GAMES).map((info) => (
-          <GameCard key={info.id} info={info} game={view?.games.find((g) => g.id === info.id)} />
+          <GameCard
+            key={info.id}
+            info={info}
+            game={view?.games.find((g) => g.id === info.id)}
+            month={monthScores?.[info.id]}
+          />
         ))}
       </ul>
 

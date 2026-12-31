@@ -534,6 +534,19 @@ describe("Today", () => {
     expect(screen.queryByTestId("full-day-last-month-best-game")).toBeNull();
   });
 
+  it("shows each game's month against Atlas on its card", async () => {
+    const won = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" as const };
+    const lost = { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" as const };
+    rememberNorthDay("2026-10-31", lost);
+    rememberNorthDay("2026-11-01", won);
+    rememberNorthDay("2026-11-02", lost);
+    rememberNorthDay("2026-11-03", won);
+    render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
+    const score = await screen.findByTestId("today-further-north-month");
+    expect(score).toHaveTextContent("This month: you 2, Atlas 1");
+    expect(screen.queryByTestId("today-odd-one-out-month")).toBeNull();
+  });
+
   it("names the game Atlas beats you at most this month, linked to win it back", async () => {
     const won = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" as const };
     const lost = { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" as const };

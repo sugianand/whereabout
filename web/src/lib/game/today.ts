@@ -1407,6 +1407,39 @@ function lastMonthTopGame(
   return { ...top, month: first.toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }) };
 }
 
+/** One game's days this month against Atlas: the days you took and the days Atlas took. */
+export interface MonthGameScore {
+  you: number;
+  atlas: number;
+}
+
+/**
+ * Each game's score against Atlas this month (UTC), up to `today`: the days you won it and the
+ * days Atlas did, a level day counting for neither. A game shows up once a day of it this month
+ * can be called, so a month of only level days still reads "you 0, Atlas 0".
+ */
+export function monthGameScores(
+  tallies: readonly DayTally[],
+  today: string,
+): Partial<Record<TodayGameId, MonthGameScore>> {
+  const month = tallies.filter((t) => t.day.slice(0, 7) === today.slice(0, 7) && t.day <= today);
+  const scores: Partial<Record<TodayGameId, MonthGameScore>> = {};
+  for (const game of TODAY_GAMES) {
+    const calls = month.map((t) => t.versus?.[game.id]?.call).filter((c) => c !== undefined);
+    if (calls.length === 0) continue;
+    scores[game.id] = {
+      you: calls.filter((c) => c === "you").length,
+      atlas: calls.filter((c) => c === "atlas").length,
+    };
+  }
+  return scores;
+}
+
+/** A game's month against Atlas in words, for its card on Today. */
+export function monthGameScoreWords(score: MonthGameScore): string {
+  return `This month: you ${score.you}, Atlas ${score.atlas}`;
+}
+
 function monthTopGame(
   tallies: readonly DayTally[],
   today: string,

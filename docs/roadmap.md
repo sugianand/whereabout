@@ -1972,8 +1972,8 @@ static site with no accounts.
 - [x] Web: and the game Atlas beat you at most last month, a tap opening it to win back ("Atlas's
   best game against you in December: Which way?, 3 wins."; `lastMonthWorstGame`; unit and
   component tests)
-- [ ] Web: each game against Atlas on Today shows its month's score ("This month: you 4, Atlas 2"),
-  once a day of it can be called (unit and component tests)
+- [x] Web: each game against Atlas on Today shows its month's score ("This month: you 4, Atlas 2"),
+  once a day of it can be called (`monthGameScores`; unit and component tests)
 - [ ] Web: today's share line names the month's best game against Atlas, scores only (unit test
   that no place names or photos leak)
 - [ ] Web: last month's game lines and the per-game scores fit a 320px phone, with nothing cut off
