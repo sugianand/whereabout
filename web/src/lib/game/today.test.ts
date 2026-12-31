@@ -63,6 +63,8 @@ import {
   dayWinsWords,
   dayLossesWords,
   lastMonthAtlasWords,
+  atlasMonths,
+  atlasMonthWords,
   lastMonthBestGame,
   lastMonthWorstGame,
   lastMonthWords,
@@ -1631,6 +1633,46 @@ describe("lastYearWords", () => {
     expect(lastYearWords([tally("2026-12-31", 5)], "2027-02-01")).toBeNull();
     expect(lastYearWords([tally("2026-12-31", 0)], "2027-01-01")).toBeNull();
     expect(lastYearWords([], "2027-01-01")).toBeNull();
+  });
+});
+
+describe("atlasMonths", () => {
+  const call = (c: "you" | "atlas" | "level") => ({ you: 1, atlas: 1, unit: "right", call: c });
+  const tally = (day: string, versus?: DayTally["versus"]): DayTally => ({
+    day,
+    done: 1,
+    of: 5,
+    versus,
+  });
+
+  it("lists each month kept with a day that can be called, newest first", () => {
+    const tallies = [
+      tally("2027-01-02", { "further-north": call("atlas") }),
+      tally("2026-12-31", { "further-north": call("you") }),
+      tally("2026-12-01", { "further-north": call("you"), "which-way": call("atlas") }),
+      // A month with no day that can be called is left out.
+      tally("2026-11-15"),
+      tally("2025-12-05", { "further-north": call("you") }),
+    ];
+    expect(atlasMonths(tallies)).toEqual([
+      { month: "2027-01", you: 0, atlas: 1, level: 0 },
+      { month: "2026-12", you: 1, atlas: 0, level: 1 },
+      { month: "2025-12", you: 1, atlas: 0, level: 0 },
+    ]);
+  });
+
+  it("is empty with nothing kept", () => {
+    expect(atlasMonths([])).toEqual([]);
+    expect(atlasMonths([tally("2026-12-01")])).toEqual([]);
+  });
+
+  it("says each month in words, with the year so two Decembers never read the same", () => {
+    expect(atlasMonthWords({ month: "2026-12", you: 12, atlas: 9, level: 0 })).toBe(
+      "December 2026: you took 12 days, Atlas took 9.",
+    );
+    expect(atlasMonthWords({ month: "2027-01", you: 1, atlas: 0, level: 2 })).toBe(
+      "January 2027: you took 1 day, Atlas took 0, 2 level.",
+    );
   });
 });
 

@@ -1993,8 +1993,9 @@ whole. Still the static site with no accounts.
 - [x] Web: in a new year's first week, Today says how last year went against Atlas from the ledger
   ("2026: you took 40 days from Atlas, Atlas took 31.", with its full days and games finished;
   `lastYearWords`; unit and component tests)
-- [ ] Web: the You page lists the months kept against Atlas, newest first ("December: you took 12
-  days, Atlas took 9."), a month you won marked in gold (component test)
+- [x] Web: the You page lists the months kept against Atlas, newest first ("December 2026: you
+  took 12 days, Atlas took 9."; the year named so two Decembers never read the same), a month you
+  won marked in gold (`atlasMonths`, from the day ledger; unit and component tests)
 - [ ] Web: the You page names your best month against Atlas, by the widest margin of days taken
   (`bestAtlasMonth`; unit and component tests)
 - [ ] Web: last year's line and the month list fit a 320px phone, with nothing cut off (e2e at

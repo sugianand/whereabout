@@ -1358,6 +1358,38 @@ function monthAtlasCount(
   return { you: count("you"), atlas: count("atlas"), level: count("level") };
 }
 
+/** One month kept against Atlas: its days that can be called, by who took them. */
+export interface AtlasMonth {
+  /** "2026-12" */
+  month: string;
+  you: number;
+  atlas: number;
+  level: number;
+}
+
+/**
+ * Every month kept (the games' days and the day ledger's, `keepDays`) with a day that can be
+ * called against Atlas (`dayAtlasCall`), newest first.
+ */
+export function atlasMonths(tallies: readonly DayTally[]): AtlasMonth[] {
+  const months = [...new Set(tallies.map((t) => t.day.slice(0, 7)))].sort().reverse();
+  return months.flatMap((month) => {
+    const count = monthAtlasCount(tallies, month, `${month}-31`);
+    return count ? [{ month, ...count }] : [];
+  });
+}
+
+/** A month kept against Atlas in words: "December 2026: you took 12 days, Atlas took 9, 1 level." */
+export function atlasMonthWords(m: AtlasMonth): string {
+  const name = new Date(`${m.month}-01T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  const tied = m.level > 0 ? `, ${m.level} level` : "";
+  return `${name}: you took ${daysWord(m.you)}, Atlas took ${m.atlas}${tied}.`;
+}
+
 /**
  * Who leads the month against Atlas, by days taken (`monthAtlasWords`): "You lead by 2.", "Atlas
  * leads by 1." or "Level so far." Null until a day this month can be called.

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import AtlasMonths from "@/components/AtlasMonths";
 import GamesMenu from "@/components/GamesMenu";
 import PocketAtlas from "@/components/PocketAtlas";
 
@@ -34,6 +35,7 @@ export default function YourPhotoPage() {
         </Link>
         .
       </p>
+      <AtlasMonths />
     </main>
   );
 }
