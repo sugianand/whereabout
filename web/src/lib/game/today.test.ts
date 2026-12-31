@@ -2339,6 +2339,38 @@ describe("todayShare", () => {
     );
   });
 
+  it("names the month's best game against Atlas with its wins, and nothing more", () => {
+    rememberFarDay(DAY, { results: [1, 2, 3, 4, 5].map(() => pair(700)) });
+    const games = todayGames(DAY, IDS, NOW);
+    const v = (call: "you" | "atlas") => ({ you: 1, atlas: 1, unit: "right", call });
+    const month: DayTally[] = [
+      { day: "2026-11-01", done: 5, of: 23, versus: { "which-way": v("you") } },
+      { day: "2026-11-02", done: 5, of: 23, versus: { "which-way": v("you") } },
+      { day: "2026-11-03", done: 5, of: 23, versus: { "further-north": v("you") } },
+    ];
+    const share = (best: ReturnType<typeof monthBestGame>) =>
+      todayShare(DAY, games, HREF, undefined, "You lead by 3.", undefined, best);
+    expect(share(monthBestGame(month, DAY))).toContain(
+      "🗓️ November against Atlas: you lead by 3.\n🏅 Best game against Atlas in November: Which way?, 2 wins\n",
+    );
+    expect(share(monthBestGame(month.slice(2), DAY))).toContain(
+      "🏅 Best game against Atlas in November: Further North, 1 win\n",
+    );
+    expect(share(null)).not.toContain("🏅");
+    // Scores, counts and a game's name only: no place, photo or link but the page's own.
+    expect(share(monthBestGame(month, DAY))).toBe(
+      [
+        "Whereabout · Today · 2026-11-03",
+        "1 of 7 daily games",
+        "📏 How far apart?: 3,500 of 5,000",
+        "🤖 You took the day from Atlas, 1–0",
+        "🗓️ November against Atlas: you lead by 3.",
+        "🏅 Best game against Atlas in November: Which way?, 2 wins",
+        "https://example.test/whereabout/today/",
+      ].join("\n"),
+    );
+  });
+
   it("gathers finished games only, with the page's clean address", () => {
     rememberNorthDay(DAY, { streak: 6, atlasRight: 3, atlasPlayed: 4, ended: "miss" });
     rememberFarDay(DAY, { results: [1, 2, 3, 4, 5].map(() => pair(700)) });

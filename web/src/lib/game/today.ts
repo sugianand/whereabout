@@ -1531,9 +1531,10 @@ export function calendarWeeks(tallies: readonly DayTally[]): (DayTally | null)[]
  * The share line: the day, how many games are finished, one line per finished game, who took
  * the day between you and Atlas once a game can be called, who leads the month against Atlas once
  * a day of it can be called (`monthLead`, from `monthAtlasLead`), a run of days taken from Atlas
- * once today makes it two or more (`atlasRun`, from `atlasDayRun`), a run of full days once there
- * is one to tell, and the address of this page. Scores and counts only, so it can never name a
- * place or a photo.
+ * once today makes it two or more (`atlasRun`, from `atlasDayRun`), the game the month's wins
+ * against Atlas come from most (`bestGame`, from `monthBestGame`), a run of full days once there
+ * is one to tell, and the address of this page. Scores, counts and game names only, so it can
+ * never name a place or a photo.
  */
 export function todayShare(
   day: string,
@@ -1542,6 +1543,7 @@ export function todayShare(
   streak?: FullDayStreak,
   monthLead?: string | null,
   atlasRun?: FullDayStreak,
+  bestGame?: { game: TodayGameInfo; wins: number } | null,
 ): string {
   const done = games.filter((g) => g.status === "done");
   const rival = atlasDayWords(atlasDay(games));
@@ -1559,6 +1561,12 @@ export function todayShare(
     atlasRun?.today && atlasRun.days > 1
       ? `⚔️ ${atlasRun.days}${atlasRun.orMore ? "+" : ""} days in a row taken from Atlas`
       : null;
+  // The game's name and its wins, never a photo: Today's game names are the same for everyone.
+  const best = bestGame
+    ? `🏅 Best game against Atlas in ${monthName}: ${bestGame.game.name}, ${bestGame.wins} ${
+        bestGame.wins === 1 ? "win" : "wins"
+      }`
+    : null;
   return [
     `Whereabout · Today · ${day}`,
     `${done.length} of ${games.length} daily games`,
@@ -1566,6 +1574,7 @@ export function todayShare(
     ...(rival ? [`🤖 ${rival}`] : []),
     ...(month ? [month] : []),
     ...(run ? [run] : []),
+    ...(best ? [best] : []),
     ...(streak?.today && streak.days > 1 ? [`🔥 ${fullDaysWords(streak)} in a row`] : []),
     dailyRunUrl(href),
   ].join("\n");

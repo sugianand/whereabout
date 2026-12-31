@@ -1974,7 +1974,7 @@ static site with no accounts.
   component tests)
 - [x] Web: each game against Atlas on Today shows its month's score ("This month: you 4, Atlas 2"),
   once a day of it can be called (`monthGameScores`; unit and component tests)
-- [ ] Web: today's share line names the month's best game against Atlas, scores only (unit test
+- [x] Web: today's share line names the month's best game against Atlas, scores only (unit test
   that no place names or photos leak)
 - [ ] Web: last month's game lines and the per-game scores fit a 320px phone, with nothing cut off
   (e2e at 320px)

@@ -1016,6 +1016,7 @@ export default function Today({
           fullDayStreak(view.tallies),
           monthAtlasLead(view.tallies, view.day),
           atlasDayRun(view.tallies),
+          monthBestGame(view.tallies, view.day),
         )
       }
     />
