@@ -1976,7 +1976,7 @@ static site with no accounts.
   once a day of it can be called (`monthGameScores`; unit and component tests)
 - [x] Web: today's share line names the month's best game against Atlas, scores only (unit test
   that no place names or photos leak)
-- [ ] Web: last month's game lines and the per-game scores fit a 320px phone, with nothing cut off
+- [x] Web: last month's game lines and the per-game scores fit a 320px phone, with nothing cut off
   (e2e at 320px)
 
 ## Beyond

@@ -1083,3 +1083,57 @@ test("the month's best games for you and Atlas fit a 320px phone, each a tap fro
   await page.getByTestId("full-day-month-worst-game-link").click();
   await expect(page).toHaveURL(/\/odd-one-out\/daily\/?$/);
 });
+
+test("last month's best games and each game's month score fit a 320px phone, nothing cut off", async ({
+  page,
+}) => {
+  // The new month's third day: in December Further North was taken from Atlas four days and Odd
+  // one out lost two; in January each has one day called so far.
+  await page.clock.setFixedTime(new Date("2027-01-03T12:00:00Z"));
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("./today");
+  await expect(page.getByTestId("day-2027-01-03")).toBeVisible();
+  await page.evaluate(() => {
+    const won = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" };
+    const lost = { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" };
+    const days = (r: object, list: string[]) =>
+      JSON.stringify(Object.fromEntries(list.map((d) => [d, r])));
+    const december = ["2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09"];
+    localStorage.setItem("whereabout:further-north-daily", days(won, [...december, "2027-01-02"]));
+    localStorage.setItem(
+      "whereabout:odd-one-out-daily",
+      days(lost, [...december.slice(0, 2), "2027-01-01"]),
+    );
+  });
+  await page.reload();
+  await expect(page.getByTestId("full-day-last-month-best-game")).toHaveText(
+    "Your best game against Atlas in December: Further North, 4 wins.",
+  );
+  await expect(page.getByTestId("full-day-last-month-worst-game")).toHaveText(
+    "Atlas's best game against you in December: Odd one out, 2 wins.",
+  );
+  // Only January's days count on the cards: December's wins stay in last month's lines.
+  await expect(page.getByTestId("today-further-north-month")).toHaveText(
+    "This month: you 1, Atlas 0",
+  );
+  await expect(page.getByTestId("today-odd-one-out-month")).toHaveText(
+    "This month: you 0, Atlas 1",
+  );
+  for (const id of [
+    "full-day-last-month-best-game",
+    "full-day-last-month-worst-game",
+    "today-further-north-month",
+    "today-odd-one-out-month",
+  ]) {
+    const box = (await page.getByTestId(id).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  // The two game links don't overlap, so each takes its own tap.
+  const bestBox = (await page.getByTestId("full-day-last-month-best-game-link").boundingBox())!;
+  const worstBox = (await page.getByTestId("full-day-last-month-worst-game-link").boundingBox())!;
+  expect(bestBox.y + bestBox.height).toBeLessThanOrEqual(worstBox.y + 1);
+  await page.getByTestId("full-day-last-month-best-game-link").click();
+  await expect(page).toHaveURL(/\/further-north\/daily\/?$/);
+});
