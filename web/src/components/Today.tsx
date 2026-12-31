@@ -68,6 +68,7 @@ import {
   type TodayGameInfo,
   type TodayStatus,
 } from "@/lib/game/today";
+import { keepDays } from "@/lib/game/dayLedger";
 import {
   claimFullDayNote,
   gamesLeft,
@@ -146,7 +147,10 @@ function GameCard({
           <span className="mt-1 block min-h-7 text-chalk-dim">{info.blurb}</span>
         )}
         {month && (
-          <span className="mt-1 block text-sm text-chalk-dim" data-testid={`today-${info.id}-month`}>
+          <span
+            className="mt-1 block text-sm text-chalk-dim"
+            data-testid={`today-${info.id}-month`}
+          >
             {monthGameScoreWords(month)}
           </span>
         )}
@@ -490,10 +494,16 @@ function DayCell({
  */
 function FullDays({
   tallies,
+  history = tallies,
   today,
   share,
 }: {
   tallies: readonly DayTally[];
+  /**
+   * The days the games keep and, after them, older days from the day ledger (`keepDays`), so
+   * last month's lines count the whole of last month.
+   */
+  history?: readonly DayTally[];
   today: string;
   share: (day: string, href: string) => string;
 }) {
@@ -526,13 +536,13 @@ function FullDays({
   // Its best day against Atlas, a tap away from being opened on the calendar.
   const monthBest = monthBestAtlasDay(tallies, today);
   // In a new month's first week, how the last one ended, so its days aren't lost from sight.
-  const lastMonth = lastMonthWords(tallies, today);
+  const lastMonth = lastMonthWords(history, today);
   // And how it went against Atlas, so last month's contest has a result.
-  const lastMonthAtlas = lastMonth ? lastMonthAtlasWords(tallies, today) : null;
+  const lastMonthAtlas = lastMonth ? lastMonthAtlasWords(history, today) : null;
   // And the game last month was won on most against Atlas, a tap from playing it again.
-  const lastMonthGame = lastMonthBestGame(tallies, today);
+  const lastMonthGame = lastMonthBestGame(history, today);
   // And the game Atlas won most last month, a tap from winning it back in the new one.
-  const lastMonthAtlasGame = lastMonthWorstGame(tallies, today);
+  const lastMonthAtlasGame = lastMonthWorstGame(history, today);
   const total = tallies[0]?.of ?? TODAY_GAMES.length;
   const left = total - (tallies[0]?.done ?? 0);
   const cells = calendarWeeks(tallies).flat();
@@ -924,6 +934,8 @@ export default function Today({
     day: string;
     games: TodayGame[];
     tallies: DayTally[];
+    /** `tallies` with the day ledger's older days after them. */
+    history: DayTally[];
     until: string;
     /** The next deal on the player's own clock. */
     at: string;
@@ -942,6 +954,7 @@ export default function Today({
       day,
       games: todayGames(day, deckIds, at),
       tallies,
+      history: keepDays(tallies, day),
       until: untilNextRun(at),
       at: nextRunClock(at),
     });
@@ -1165,6 +1178,7 @@ export default function Today({
       {view && (
         <FullDays
           tallies={view.tallies}
+          history={view.history}
           today={view.day}
           share={(day, href) => todayShare(day, todayGames(day, deckIds, now()), href)}
         />

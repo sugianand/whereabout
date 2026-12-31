@@ -1979,6 +1979,27 @@ static site with no accounts.
 - [x] Web: last month's game lines and the per-game scores fit a 320px phone, with nothing cut off
   (e2e at 320px)
 
+## Milestone 62 — Months kept
+
+Every daily game forgets a day after 30, so by a new month's first week the start of last month
+is already gone, and nothing at all is left of the months before it. Today now keeps a small
+ledger of each day's count and its calls against Atlas, so past months and the year can be told
+whole. Still the static site with no accounts.
+
+- [x] Web: Today keeps each day's count and calls against Atlas after the games forget the day (a
+  day ledger in localStorage, merged on every visit, a little over a year at most; `keepDays`),
+  so last month's lines in a new month's first week count all of last month, not only its last 30
+  days (unit and component tests)
+- [ ] Web: in a new year's first week, Today says how last year went against Atlas from the ledger
+  ("2026: you took 40 days from Atlas, Atlas took 31.", with its full days and games finished;
+  `lastYearWords`; unit and component tests)
+- [ ] Web: the You page lists the months kept against Atlas, newest first ("December: you took 12
+  days, Atlas took 9."), a month you won marked in gold (component test)
+- [ ] Web: the You page names your best month against Atlas, by the widest margin of days taken
+  (`bestAtlasMonth`; unit and component tests)
+- [ ] Web: last year's line and the month list fit a 320px phone, with nothing cut off (e2e at
+  320px)
+
 ## Beyond
 
 Rooms, distillation, deployment and a research write-up (`docs/architecture.md`). New

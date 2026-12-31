@@ -677,6 +677,24 @@ describe("Today", () => {
     );
   });
 
+  it("counts last month's days the games have forgotten, from the days Today kept", async () => {
+    const run = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" as const };
+    rememberNorthDay("2026-11-02", run);
+    rememberOddDay("2026-11-03", run);
+    // A visit while the games still keep November's first days copies them into the ledger.
+    const kept = render(<Today deckIds={IDS} now={at("2026-11-05T12:00:00Z")} />);
+    await screen.findByTestId("full-day-month");
+    kept.unmount();
+    // By December 6 the games keep only the days from November 7, but the ledger has the rest.
+    render(<Today deckIds={IDS} now={at("2026-12-06T12:00:00Z")} />);
+    expect(await screen.findByTestId("full-day-last-month")).toHaveTextContent(
+      "November: no full days, 2 games finished. You took 2 days from Atlas, Atlas took 0.",
+    );
+    expect(screen.getByText(/^Your best game against Atlas in November: /)).toHaveTextContent(
+      "Your best game against Atlas in November: Further North, 1 win.",
+    );
+  });
+
   it("says nothing of the month before a game is finished in it", async () => {
     render(<Today deckIds={IDS} now={at("2026-11-03T12:00:00Z")} />);
     await screen.findByRole("button", { name: "Today: 0 of 7 finished" });
