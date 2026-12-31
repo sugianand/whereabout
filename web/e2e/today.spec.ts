@@ -1040,3 +1040,46 @@ test("the runs against Atlas sit under the month's lines, inside a 320px phone",
   await expect(first).toHaveAttribute("aria-pressed", "false");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("the month's best games for you and Atlas fit a 320px phone, each a tap from playing", async ({
+  page,
+}) => {
+  // A fixed mid-month day: Further North taken from Atlas four days running, Odd one out lost on
+  // the first two, so the last two days make a run taken from Atlas.
+  await page.clock.setFixedTime(new Date("2026-12-10T12:00:00Z"));
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("./today");
+  await expect(page.getByTestId("day-2026-12-10")).toBeVisible();
+  await page.evaluate(() => {
+    const won = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" };
+    const lost = { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" };
+    const days = (r: object, count: number) =>
+      JSON.stringify(Object.fromEntries([6, 7, 8, 9].slice(0, count).map((d) => [`2026-12-0${d}`, r])));
+    localStorage.setItem("whereabout:further-north-daily", days(won, 4));
+    localStorage.setItem("whereabout:odd-one-out-daily", days(lost, 2));
+  });
+  await page.reload();
+  const best = page.getByTestId("full-day-month-best-game");
+  const worst = page.getByTestId("full-day-month-worst-game");
+  await expect(best).toHaveText("Your best game against Atlas: Further North, 4 wins.");
+  await expect(worst).toHaveText("Atlas's best game against you: Odd one out, 2 wins.");
+  // Every month, run and game line wraps inside the page, none cut off.
+  for (const id of [
+    "full-day-month",
+    "full-day-month-atlas",
+    "full-day-atlas-run",
+    "full-day-month-best-game",
+    "full-day-month-worst-game",
+  ]) {
+    const box = (await page.getByTestId(id).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  // The two game links don't overlap, so each takes its own tap.
+  const bestBox = (await page.getByTestId("full-day-month-best-game-link").boundingBox())!;
+  const worstBox = (await page.getByTestId("full-day-month-worst-game-link").boundingBox())!;
+  expect(bestBox.y + bestBox.height).toBeLessThanOrEqual(worstBox.y + 1);
+  await page.getByTestId("full-day-month-worst-game-link").click();
+  await expect(page).toHaveURL(/\/odd-one-out\/daily\/?$/);
+});
