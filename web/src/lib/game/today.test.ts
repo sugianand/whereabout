@@ -63,6 +63,7 @@ import {
   dayWinsWords,
   dayLossesWords,
   lastMonthAtlasWords,
+  lastMonthBestGame,
   lastMonthWords,
   monthAtlasLead,
   monthBestGame,
@@ -2067,6 +2068,45 @@ describe("monthBestGame", () => {
     expect(monthBestGame([on("2026-10-31", { "which-way": v("you") })], "2026-11-02")).toBeNull();
     expect(monthBestGame([on("2026-11-01", { "which-way": v("atlas") })], "2026-11-02")).toBeNull();
     expect(monthBestGame([on("2026-11-01", undefined)], "2026-11-02")).toBeNull();
+  });
+});
+
+describe("lastMonthBestGame", () => {
+  const v = (call: "you" | "atlas" | "level") => ({ you: 1, atlas: 1, unit: "right", call });
+  const on = (day: string, versus: DayTally["versus"]): DayTally => ({
+    day,
+    done: 5,
+    of: 23,
+    versus,
+  });
+  const name = (t: { game: { name: string }; wins: number; month: string } | null) =>
+    t && `${t.month}: ${t.game.name} ${t.wins}`;
+
+  it("names last month's game won on the most days, in the new month's first week", () => {
+    const tallies = [
+      on("2026-12-02", { "which-way": v("you"), "further-north": v("you") }),
+      on("2026-12-30", { "which-way": v("you"), "further-north": v("atlas") }),
+      on("2027-01-01", { "further-north": v("you") }),
+      on("2027-01-02", { "further-north": v("you") }),
+    ];
+    expect(name(lastMonthBestGame(tallies, "2027-01-03"))).toBe("December: Which way? 2");
+    expect(name(lastMonthBestGame(tallies, "2027-01-07"))).toBe("December: Which way? 2");
+  });
+
+  it("gives a tie to the earlier game in Today's order", () => {
+    const tallies = [on("2026-11-30", { "which-way": v("you"), "further-north": v("you") })];
+    expect(name(lastMonthBestGame(tallies, "2026-12-01"))).toBe("November: Further North 1");
+  });
+
+  it("says nothing after the first week, or when last month won no game", () => {
+    const won = [on("2026-11-30", { "which-way": v("you") })];
+    expect(lastMonthBestGame(won, "2026-12-08")).toBeNull();
+    expect(
+      lastMonthBestGame([on("2026-11-30", { "which-way": v("atlas") })], "2026-12-02"),
+    ).toBeNull();
+    expect(
+      lastMonthBestGame([on("2026-12-01", { "which-way": v("you") })], "2026-12-02"),
+    ).toBeNull();
   });
 });
 

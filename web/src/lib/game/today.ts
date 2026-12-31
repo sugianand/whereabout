@@ -1369,12 +1369,31 @@ export function monthWorstGame(
   return monthTopGame(tallies, today, "atlas");
 }
 
+/**
+ * In a new month's first week (UTC), the game you beat Atlas at on the most days last month, with
+ * its wins and the month's name ("December"), the earlier game in Today's order taking a tie. Null
+ * after the first week, and when no game was won against Atlas last month on the days kept.
+ */
+export function lastMonthBestGame(
+  tallies: readonly DayTally[],
+  today: string,
+): { game: TodayGameInfo; wins: number; month: string } | null {
+  if (Number(today.slice(8, 10)) > LAST_MONTH_DAYS) return null;
+  const first = new Date(`${today.slice(0, 7)}-01T12:00:00Z`);
+  first.setUTCMonth(first.getUTCMonth() - 1);
+  const month = first.toISOString().slice(0, 7);
+  const top = monthTopGame(tallies, today, "you", month);
+  if (!top) return null;
+  return { ...top, month: first.toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }) };
+}
+
 function monthTopGame(
   tallies: readonly DayTally[],
   today: string,
   winner: "you" | "atlas",
+  monthKey = today.slice(0, 7),
 ): { game: TodayGameInfo; wins: number } | null {
-  const month = tallies.filter((t) => t.day.slice(0, 7) === today.slice(0, 7) && t.day <= today);
+  const month = tallies.filter((t) => t.day.slice(0, 7) === monthKey && t.day <= today);
   let top: { game: TodayGameInfo; wins: number } | null = null;
   for (const game of TODAY_GAMES) {
     const wins = month.filter((t) => t.versus?.[game.id]?.call === winner).length;

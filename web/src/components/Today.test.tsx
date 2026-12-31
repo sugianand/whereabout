@@ -484,6 +484,31 @@ describe("Today", () => {
     expect(screen.queryByTestId("full-day-month-best-game")).toBeNull();
   });
 
+  it("names last month's best game against Atlas in the new month's first week, linked", async () => {
+    const won = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" as const };
+    rememberNorthDay("2026-11-28", won);
+    rememberNorthDay("2026-11-30", won);
+    rememberOddDay("2026-11-30", won);
+    render(<Today deckIds={IDS} now={at("2026-12-02T12:00:00Z")} />);
+    const line = await screen.findByTestId("full-day-last-month-best-game");
+    expect(line).toHaveTextContent(
+      "Your best game against Atlas in November: Further North, 2 wins.",
+    );
+    expect(screen.getByTestId("full-day-last-month-best-game-link")).toHaveAttribute(
+      "href",
+      "/further-north/daily",
+    );
+  });
+
+  it("names no game from last month once the new month's first week is over", async () => {
+    const won = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" as const };
+    rememberNorthDay("2026-11-30", won);
+    rememberNorthDay("2026-12-08", won);
+    render(<Today deckIds={IDS} now={at("2026-12-08T12:00:00Z")} />);
+    await screen.findByTestId("full-day-month-best-game");
+    expect(screen.queryByTestId("full-day-last-month-best-game")).toBeNull();
+  });
+
   it("names the game Atlas beats you at most this month, linked to win it back", async () => {
     const won = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" as const };
     const lost = { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" as const };
