@@ -500,6 +500,31 @@ describe("Today", () => {
     );
   });
 
+  it("names Atlas's best game last month in the new month's first week, linked", async () => {
+    const won = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" as const };
+    const lost = { streak: 1, atlasRight: 2, atlasPlayed: 2, ended: "miss" as const };
+    rememberNorthDay("2026-11-29", won);
+    rememberOddDay("2026-11-29", lost);
+    rememberOddDay("2026-11-30", lost);
+    render(<Today deckIds={IDS} now={at("2026-12-02T12:00:00Z")} />);
+    const line = await screen.findByTestId("full-day-last-month-worst-game");
+    expect(line).toHaveTextContent(
+      "Atlas's best game against you in November: Odd one out, 2 wins.",
+    );
+    expect(screen.getByTestId("full-day-last-month-worst-game-link")).toHaveAttribute(
+      "href",
+      "/odd-one-out/daily",
+    );
+  });
+
+  it("names no game of Atlas's from a last month it won none of", async () => {
+    const won = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" as const };
+    rememberNorthDay("2026-11-30", won);
+    render(<Today deckIds={IDS} now={at("2026-12-02T12:00:00Z")} />);
+    await screen.findByTestId("full-day-last-month-best-game");
+    expect(screen.queryByTestId("full-day-last-month-worst-game")).toBeNull();
+  });
+
   it("names no game from last month once the new month's first week is over", async () => {
     const won = { streak: 2, atlasRight: 1, atlasPlayed: 3, ended: "miss" as const };
     rememberNorthDay("2026-11-30", won);

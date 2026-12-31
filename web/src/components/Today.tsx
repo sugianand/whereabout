@@ -38,6 +38,7 @@ import {
   dayLossesWords,
   lastMonthAtlasWords,
   lastMonthBestGame,
+  lastMonthWorstGame,
   lastMonthWords,
   monthAtlasLead,
   monthBestGame,
@@ -513,6 +514,8 @@ function FullDays({
   const lastMonthAtlas = lastMonth ? lastMonthAtlasWords(tallies, today) : null;
   // And the game last month was won on most against Atlas, a tap from playing it again.
   const lastMonthGame = lastMonthBestGame(tallies, today);
+  // And the game Atlas won most last month, a tap from winning it back in the new one.
+  const lastMonthAtlasGame = lastMonthWorstGame(tallies, today);
   const total = tallies[0]?.of ?? TODAY_GAMES.length;
   const left = total - (tallies[0]?.done ?? 0);
   const cells = calendarWeeks(tallies).flat();
@@ -793,6 +796,19 @@ function FullDays({
               {lastMonthGame.game.name}
             </Link>
             {`, ${lastMonthGame.wins} ${lastMonthGame.wins === 1 ? "win" : "wins"}.`}
+          </p>
+        )}
+        {lastMonthAtlasGame && (
+          <p className="mt-1 text-sm text-chalk-dim" data-testid="full-day-last-month-worst-game">
+            {`Atlas's best game against you in ${lastMonthAtlasGame.month}: `}
+            <Link
+              href={lastMonthAtlasGame.game.href}
+              data-testid="full-day-last-month-worst-game-link"
+              className="-my-3 inline-block py-3 font-semibold text-chalk underline decoration-chalk/40 underline-offset-2 hover:decoration-chalk"
+            >
+              {lastMonthAtlasGame.game.name}
+            </Link>
+            {`, ${lastMonthAtlasGame.wins} ${lastMonthAtlasGame.wins === 1 ? "win" : "wins"}.`}
           </p>
         )}
         <div ref={said}>

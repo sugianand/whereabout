@@ -1378,11 +1378,31 @@ export function lastMonthBestGame(
   tallies: readonly DayTally[],
   today: string,
 ): { game: TodayGameInfo; wins: number; month: string } | null {
+  return lastMonthTopGame(tallies, today, "you");
+}
+
+/**
+ * In a new month's first week (UTC), the game Atlas beat you at on the most days last month, with
+ * Atlas's wins and the month's name, the earlier game in Today's order taking a tie. Null after
+ * the first week, and when Atlas won no game last month on the days kept.
+ */
+export function lastMonthWorstGame(
+  tallies: readonly DayTally[],
+  today: string,
+): { game: TodayGameInfo; wins: number; month: string } | null {
+  return lastMonthTopGame(tallies, today, "atlas");
+}
+
+function lastMonthTopGame(
+  tallies: readonly DayTally[],
+  today: string,
+  winner: "you" | "atlas",
+): { game: TodayGameInfo; wins: number; month: string } | null {
   if (Number(today.slice(8, 10)) > LAST_MONTH_DAYS) return null;
   const first = new Date(`${today.slice(0, 7)}-01T12:00:00Z`);
   first.setUTCMonth(first.getUTCMonth() - 1);
   const month = first.toISOString().slice(0, 7);
-  const top = monthTopGame(tallies, today, "you", month);
+  const top = monthTopGame(tallies, today, winner, month);
   if (!top) return null;
   return { ...top, month: first.toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }) };
 }
